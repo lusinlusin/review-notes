@@ -108,6 +108,10 @@
         {
           "title": "Reversible Markov chains",
           "file": "stochastic/ch07-reversible-markov-chains.json"
+        },
+        {
+          "title": "Brownian motion",
+          "file": "stochastic/ch08-brownian-motion.json"
         }
       ]
     },

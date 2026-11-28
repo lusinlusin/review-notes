@@ -1,0 +1,950 @@
+{
+  "title": "Brownian motion",
+  "notes": [
+    {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "Where it sits",
+          "d": [
+            "Before: reversible chains, detailed balance, $\\lambda_2$, MCMC, recurrence of walks via escape probabilities ($h_n = 1/n$ on $\\mathbb{Z}$).",
+            "This chapter: definition and limit of random walk, rough paths (8.1) → Markov and strong Markov property, reflection principle (8.2) → zero set of dimension $\\tfrac12$ (8.3) → several dimensions and the heat equation (8.4) → recurrence for $d \\le 2$, transience for $d \\ge 3$ (8.5) → path dimension 2 (8.6) → why the exponent is $\\tfrac12$ (8.7) → drift (8.8).",
+            "After: stochastic integrals $\\int A_t\\,dX_t$, Itô's formula, the Black–Scholes setting."
+          ],
+          "cards": [
+            "STO-08-01"
+          ]
+        },
+        {
+          "t": "The question",
+          "d": [
+            "The right model for random continuous motion in continuous time, and what can be computed. Four physical assumptions force normal increments with variance proportional to time: Brownian motion, the limit of random walk scaled by $\\sqrt{\\Delta t}$.",
+            "Three tools: independent normal increments; the strong Markov property and the reflection principle $\\mathbb{P}\\{\\max_{s \\le t}X_s \\ge b\\} = 2\\mathbb{P}\\{X_t \\ge b\\}$; scaling, $a^{-1/2}X_{at}$ is again Brownian motion. With the heat equation they settle recurrence (yes in $d = 1, 2$, no in $d \\ge 3$), the size of the zero set ($\\tfrac12$) and of the path (2).",
+            "New compared with walks: continuous time and space; moves of size $\\sqrt{\\Delta t}$; a density instead of a matrix; differential equations ($\\Delta v = 0$, heat) instead of linear systems; in $d = 2$ only neighbourhood recurrence."
+          ],
+          "cards": [
+            "STO-08-01"
+          ]
+        },
+        {
+          "t": "Running example",
+          "d": [
+            "One standard path, level 1, time interval $[0, 1]$, next to the walk with $N$ steps of size $1/\\sqrt N$. Probability of reaching 1 by time 1: $0.3750, 0.3323, 0.3197, 0.3173$ for $N = 4, 16, 100, 10^4$; Brownian $2\\mathbb{P}\\{X_1 \\ge 1\\} = 0.3173$.",
+            "It reappears for crossings of 0 (8.2), the zero set (8.3), exit from an interval (8.4), two and three dimensions (8.5) and drift (8.8)."
+          ],
+          "cards": [
+            "STO-08-04",
+            "STO-08-08"
+          ]
+        },
+        {
+          "t": "Insights",
+          "d": [
+            "Time scales like space squared: every formula has √t or t in the right place for this reason.",
+            "The reflection principle turns a whole-path question (maximum, first hitting time) into a question about one normal variable.",
+            "Probability solves PDEs and vice versa: $\\mathbb{P}^x\\{\\text{hit } b \\text{ before } a\\}$ is the steady temperature with ends held at 0 and 1.",
+            "Finance reading: $\\log S_t$ as Brownian motion with drift is the Black–Scholes model; touching a barrier before expiry is a reflection-principle probability."
+          ],
+          "cards": [
+            "STO-08-08",
+            "STO-08-16",
+            "STO-08-22"
+          ]
+        },
+        {
+          "t": "Key symbols",
+          "d": [
+            "$X_t$: Brownian motion (standard: $\\sigma^2 = 1$, $X_0 = 0$). $\\sigma^2$: variance parameter. $p_t(x, y)$: transition density. $\\mathcal{F}_t$, $\\mathcal{F}_T$: information up to $t$ or a stopping time $T$.",
+            "$T_x$: first time at $x$. $\\mathbb{P}^x$, $\\mathbb{E}^x$: path started at $x$. $Z$: zero set. $D$: box dimension. $\\Delta$: Laplacian. $B$, $\\partial B$, $\\tau$: region, boundary, first hit of the boundary. $\\mu$: drift.",
+            "Flow: assumptions → normal increments (8.1) → strong Markov → reflection (8.2) → scaling → zero set (8.3) → heat equation, $\\Delta v = 0$ (8.4) → radial harmonic functions → recurrence (8.5) → dimensions and exponent (8.6–8.7) → drift (8.8)."
+          ],
+          "cards": [
+            "STO-08-03"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.1 Introduction",
+      "items": [
+        {
+          "t": "Assumptions force normality",
+          "d": [
+            "$X_0 = 0$; independent increments; increment law depends only on elapsed time, mean 0; continuous paths. Without continuity, $Y_t - t$ (Poisson) qualifies.",
+            "Cut $X_1$ into $n$ i.i.d. pieces; continuity forces the largest $M_n \\to 0$, which only the normal law allows. Normal pieces: $\\mathbb{P}\\{M_n > 0.25\\} = 0.996, 0.713, \\approx 0$ at $n = 10, 100, 1000$; Poisson: $\\mathbb{P}\\{M_n \\ge 1\\} = 0.632$ always."
+          ],
+          "cards": [
+            "STO-08-02"
+          ]
+        },
+        {
+          "t": "Definition",
+          "d": [
+            "$X_0 = 0$; independent increments; $X_t - X_s \\sim N(0, (t-s)\\sigma^2)$; continuous paths. Standard: $\\sigma^2 = 1$. Started at $x$: $X_t + x$."
+          ],
+          "cards": [
+            "STO-08-03"
+          ]
+        },
+        {
+          "t": "Limit of random walk",
+          "d": [
+            "$W^{(N)}_{k/N} = N^{-1/2}S_k$: space step $= \\sqrt{\\text{time step}}$; central limit theorem gives the limit. Walk identity $\\mathbb{P}\\{\\max_{k \\le N}S_k \\ge m\\} = \\mathbb{P}\\{S_N \\ge m\\} + \\mathbb{P}\\{S_N > m\\}$."
+          ],
+          "cards": [
+            "STO-08-04"
+          ]
+        },
+        {
+          "t": "Rough paths",
+          "d": [
+            "Increments of size $\\sqrt{\\Delta t}$, quotients of size $1/\\sqrt{\\Delta t}$: nowhere differentiable (Fact). “Differentiable somewhere” is an uncountable union of null events, which need not be null."
+          ],
+          "cards": [
+            "STO-08-05"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.2 Markov property",
+      "items": [
+        {
+          "t": "Markov and strong Markov",
+          "d": [
+            "$E(X_t \\mid \\mathcal{F}_s) = X_s$; $X_{s+t} - X_s$ is Brownian and independent of $\\mathcal{F}_s$. $p_t(x, y) = \\tfrac{1}{\\sqrt{2\\pi t}}e^{-(y-x)^2/2t}$, $p_{s+t}(x, y) = \\int p_s(x, z)p_t(z, y)dz$.",
+            "Stopping time: $\\{T \\le t\\}$ determined by $\\mathcal{F}_t$; e.g. $T_x$. Strong Markov: $X_{T+t} - X_T$ is Brownian, independent of $\\mathcal{F}_T$."
+          ],
+          "cards": [
+            "STO-08-06",
+            "STO-08-07"
+          ]
+        },
+        {
+          "t": "Reflection principle",
+          "d": [
+            "$\\{X_1 \\ge 1\\} \\subset \\{T_1 < 1\\}$ and, given $T_1 < 1$, $X_1 - 1$ is symmetric: $\\mathbb{P}\\{T_1 < 1\\} = 2\\mathbb{P}\\{X_1 \\ge 1\\} = 2 \\times 0.1587 = 0.3173$.",
+            "General: $\\mathbb{P}\\{X_s \\ge b \\text{ for some } s \\le t\\} = 2\\mathbb{P}\\{X_t \\ge b \\mid X_0 = a\\}$ for $a < b$, variance $\\sigma^2$."
+          ],
+          "cards": [
+            "STO-08-08"
+          ]
+        },
+        {
+          "t": "Example 1: zero in [1, t]",
+          "d": [
+            "Condition on $X_1 = b$, reflect, average, polar coordinates: $1 - \\tfrac2\\pi\\arctan\\tfrac{1}{\\sqrt{t-1}}$. Values $\\tfrac12, \\tfrac23, 0.795, 0.936$ at $t = 2, 4, 10, 100$; limit 1."
+          ],
+          "cards": [
+            "STO-08-09"
+          ]
+        },
+        {
+          "t": "Example 2: Xₜ/t → 0",
+          "d": [
+            "Strong law at integers; $M_n = \\sup_{[n, n+1]}|X_t - X_n|$ has $\\mathbb{P}\\{M_n \\ge a\\} \\le \\tfrac{8}{a\\sqrt{2\\pi}}e^{-a^2/2}$; take $a = 2\\sqrt{\\ln n}$ and apply Borel–Cantelli."
+          ],
+          "cards": [
+            "STO-08-10"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.3 Zero set",
+      "items": [
+        {
+          "t": "Scaling and the zero set",
+          "d": [
+            "$a^{-1/2}X_{at}$ and $tX_{1/t}$ are standard Brownian motions. Zeros at arbitrarily large and arbitrarily small times; $Z$ is closed with no isolated points, like a Cantor set."
+          ],
+          "cards": [
+            "STO-08-11"
+          ]
+        },
+        {
+          "t": "Box dimension",
+          "d": [
+            "About $\\varepsilon^{-D}$ balls of diameter $\\varepsilon$ cover the set. Cantor (middle thirds) $\\tfrac{\\ln 2}{\\ln 3} = 0.631$; middle fifths $\\tfrac{\\ln 2}{\\ln 2.5} = 0.757$."
+          ],
+          "cards": [
+            "STO-08-12"
+          ]
+        },
+        {
+          "t": "Dimension ½",
+          "d": [
+            "$P(k, n) = 1 - \\tfrac2\\pi\\arctan\\sqrt{k-1}$ ($\\tfrac12$ at $k = 2$, $0.295$ at $k = 5$), about $\\tfrac2\\pi(k-1)^{-1/2}$. Expected count $\\approx \\tfrac4\\pi\\sqrt n$: 12.37 at $n = 100$, 126.95 at $n = 10^4$. So $\\dim Z = \\tfrac12$."
+          ],
+          "cards": [
+            "STO-08-13"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.4 Several dimensions",
+      "items": [
+        {
+          "t": "Definition and density",
+          "d": [
+            "Independent standard coordinates; $p_t(x, y) = (2\\pi t)^{-d/2}e^{-|y-x|^2/2t}$. Particle density $f(t, y) = \\mathbb{E}^y[f(X_t)]$."
+          ],
+          "cards": [
+            "STO-08-14"
+          ]
+        },
+        {
+          "t": "Heat equation",
+          "d": [
+            "Taylor plus $\\mathbb{E}^x[X_t - x] = 0$, $\\mathbb{E}^x[(X_t - x)^2] = t$: $\\partial_tf = \\tfrac12\\Delta f$ ($\\tfrac D2\\Delta f$ with variance $D$). Check $f = y^2$: $\\tfrac{d}{dt}(x^2 + t) = 1 = \\tfrac12 \\cdot 2$."
+          ],
+          "cards": [
+            "STO-08-15"
+          ]
+        },
+        {
+          "t": "Bounded regions",
+          "d": [
+            "$u(t, x) = \\mathbb{E}^x[f(X_t)I\\{\\tau > t\\} + g(X_\\tau)I\\{\\tau \\le t\\}]$; steady state $v(x) = \\mathbb{E}^x[g(X_\\tau)]$ with $\\Delta v = 0$, $v = g$ on $\\partial B$."
+          ],
+          "cards": [
+            "STO-08-16"
+          ]
+        },
+        {
+          "t": "Examples 1–3",
+          "d": [
+            "Ruin: $v(x) = \\tfrac{x-a}{b-a}$; from 1 in $(0, 4)$: $\\tfrac14$.",
+            "Survival in $(0, \\pi)$: $u = \\tfrac2\\pi\\sum e^{-n^2t/2}\\sin(ny)\\sin(nx) \\sim \\tfrac2\\pi e^{-t/2}\\sin y\\sin x$; from $\\pi/2$ at $t = 1$: $0.7675$ (leading term $0.7723$).",
+            "General region: Dirichlet eigenfunctions, $u \\sim e^{-\\lambda_1t/2}\\varphi_1(y)\\varphi_1(x)$; $\\lambda_1/2$ is the escape rate."
+          ],
+          "cards": [
+            "STO-08-17"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.5 Recurrence and transience",
+      "items": [
+        {
+          "t": "Annulus",
+          "d": [
+            "Radial $\\varphi'' + \\tfrac{d-1}r\\varphi' = 0$: $\\ln r$ ($d = 2$), $r^{2-d}$ ($d \\ge 3$). From $|x| = 2$, $R_1 = 1$: reaching $R_2$ first has probability $0.301, 0.151, 0.050$ ($d = 2$, $R_2 = 10, 100, 10^6$) → 0, and $0.556, 0.505, 0.500$ ($d = 3$) → $\\tfrac12$."
+          ],
+          "cards": [
+            "STO-08-18"
+          ]
+        },
+        {
+          "t": "By dimension",
+          "d": [
+            "$d = 1$: point recurrent. $d = 2$: neighbourhood recurrent; hitting a point has probability 0 ($0.350, 0.175, 0.100$ for $\\varepsilon = 0.1, 10^{-3}, 10^{-6}$ from $|x| = 2$, $R_2 = 10$). $d \\ge 3$: never returns to the $\\varepsilon$-ball with probability $1 - (\\varepsilon/|x|)^{d-2}$."
+          ],
+          "cards": [
+            "STO-08-19"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "8.6–8.8 Dimension, scaling, drift",
+      "items": [
+        {
+          "t": "Path dimension 2",
+          "d": [
+            "$d = 2$: every disc visited, $\\varepsilon^{-2}$ balls. $d \\ge 3$: each small ball visited with probability about $\\varepsilon^{d-2}$; count $\\varepsilon^{-d} \\cdot \\varepsilon^{d-2} = \\varepsilon^{-2}$. Zero set $\\tfrac12$, Cantor $0.631$, smooth curve 1, path 2."
+          ],
+          "cards": [
+            "STO-08-20"
+          ]
+        },
+        {
+          "t": "Why ½",
+          "d": [
+            "$\\operatorname{Var}X_1 = n^{1-2\\lambda}\\operatorname{Var}X_1$ forces $\\lambda = \\tfrac12$. Without finite variance the tail is $\\approx y^{-1/\\lambda}$; $\\lambda < \\tfrac12$ impossible, $\\lambda > \\tfrac12$ stable laws, $\\lambda = 1$ Cauchy.",
+            "Average of 10: normal $\\mathbb{P}\\{|\\cdot| \\le 1\\} = 0.998$, Cauchy $0.5$ (unchanged)."
+          ],
+          "cards": [
+            "STO-08-21"
+          ]
+        },
+        {
+          "t": "Drift",
+          "d": [
+            "$Y_t = X_t + t\\mu + x$: mean $x + t\\mu$; density $(2\\pi t\\sigma^2)^{-d/2}e^{-|y - x - t\\mu|^2/2t\\sigma^2}$; $\\partial_tf = \\sum\\mu_i\\partial_if + \\tfrac{\\sigma^2}2\\Delta f$.",
+            "$f = y^2$, $x = 1$, $\\mu = 0.1$, $\\sigma^2 = 0.04$: $0.24$ against $1$ with no drift."
+          ],
+          "cards": [
+            "STO-08-22"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Exercise map",
+      "items": [
+        {
+          "t": "With a numerical answer",
+          "d": [
+            "8.3: $1 - e^{-1}$. 8.4: $0.0786$, $\\tfrac12$, $\\tfrac18$, $0.392$, $0.979$, 0. 8.9: $\\tfrac34$, not independent. 8.10: $\\sigma^2 = 2$, meet infinitely often.",
+            "8.11: $M \\sim |X_1|$, mean $0.798$, variance $0.363$. 8.12: $\\mathbb{E}T = 1$; $\\tilde T$ density $\\tfrac{t^{-3/2}}{\\sqrt{2\\pi}}e^{-1/2t}$, $\\mathbb{E}\\tilde T = \\infty$. 8.13: $\\tfrac73$ vs 5, mean 3.",
+            "8.14: $\\beta = \\tfrac{\\pi^2}2$, $h = \\tfrac4\\pi\\sin\\pi x$. 8.15: $0.757$. 8.16: scale $1/a$; average Cauchy; $0 < r < 1$. 8.17: jumps, $\\lambda = 1$."
+          ],
+          "cards": [
+            "STO-08-23",
+            "STO-08-24",
+            "STO-08-25",
+            "STO-08-26",
+            "STO-08-27",
+            "STO-08-28"
+          ]
+        },
+        {
+          "t": "Proofs",
+          "d": [
+            "8.1: $x^2 \\ge ax$ for the normal tail. 8.2: union bound. 8.5–8.6: joint normality, covariance $\\min(s, t)$. 8.7–8.8: scaling and time inversion by the four properties.",
+            "Extra tool: $\\mathbb{P}\\{U > 0, V > 0\\} = \\tfrac14 + \\tfrac{\\arcsin\\rho}{2\\pi}$ for jointly normal mean-zero $U, V$."
+          ],
+          "cards": [
+            "STO-08-23",
+            "STO-08-25"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Summary and checklist",
+      "items": [
+        {
+          "t": "Three tools",
+          "d": [
+            "Normal increments (8.1); strong Markov ⇒ reflection (8.2); scaling (8.3, 8.7); Taylor plus moments ⇒ PDE (8.4, 8.8); radial $\\Delta\\varphi = 0$ ⇒ recurrence (8.5)."
+          ],
+          "cards": [
+            "STO-08-29"
+          ]
+        },
+        {
+          "t": "Checklist",
+          "d": [
+            "Fixed times: increments, joint normality, quadrant formula. Maximum or hitting time: reflection. Zero in $[s, t]$: condition and reflect, or scale. Which boundary first or mean exit time: $\\Delta v = 0$, $\\tfrac12u'' = -1$. Survivors' density: heat equation with eigenfunctions. Time scale: time $\\times a$, space $\\times\\sqrt a$."
+          ],
+          "cards": [
+            "STO-08-29",
+            "STO-08-30"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Mₙ",
+          "d": [
+            "Largest of $n$ pieces (8.1, 8.7); $\\sup_{[n, n+1]}|X_t - X_n|$ (8.2); $M$ the maximum on $[0, 1]$ in Exercise 8.11."
+          ],
+          "cards": [
+            "STO-08-02",
+            "STO-08-10",
+            "STO-08-26"
+          ]
+        },
+        {
+          "t": "f",
+          "d": [
+            "Initial density and its evolution (8.4); the annulus hitting probability (8.5); the Cauchy density (8.7)."
+          ],
+          "cards": [
+            "STO-08-15",
+            "STO-08-18"
+          ]
+        },
+        {
+          "t": "T, τ, Tₓ",
+          "d": [
+            "A stopping time; the first visit to $x$; the first hit of $\\partial B$; Exercise 8.12 reuses $T$ for the exit time of $(-1, 1)$."
+          ],
+          "cards": [
+            "STO-08-07",
+            "STO-08-16"
+          ]
+        },
+        {
+          "t": "a, b, λ, D",
+          "d": [
+            "$a, b$ are scaling constants and interval ends; $\\lambda$ the scaling exponent and $\\lambda_n$ an eigenvalue; $D$ the box dimension and the diffusion constant."
+          ],
+          "cards": [
+            "STO-08-21",
+            "STO-08-12"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Errata",
+      "items": [
+        {
+          "t": "LW p173",
+          "d": [
+            "A stray “+” in the list defining $M_n$."
+          ],
+          "cards": [
+            "STO-08-02"
+          ]
+        },
+        {
+          "t": "LW p180",
+          "d": [
+            "$\\mathbb{P}\\{|M_n| \\ge a\\} \\le 2\\mathbb{P}\\{M_n \\ge a\\}$: the right side should use the one-sided supremum. The sum $I = \\sum_{n \\ge 0}I_n$ should start at $n = 2$ ($\\ln 0$)."
+          ],
+          "cards": [
+            "STO-08-10"
+          ]
+        },
+        {
+          "t": "LW p183",
+          "d": [
+            "$X_{nt/(k-1)}$ should be $X_{t(k-1)/n}$."
+          ],
+          "cards": [
+            "STO-08-13"
+          ]
+        },
+        {
+          "t": "LW p187",
+          "d": [
+            "$\\partial_tu = \\tfrac12\\partial_xu$ should be $\\tfrac12\\partial_x^2u$."
+          ],
+          "cards": [
+            "STO-08-17"
+          ]
+        },
+        {
+          "t": "LW p190",
+          "d": [
+            "“$y = R_1$” should be $|y| = R_1$."
+          ],
+          "cards": [
+            "STO-08-18"
+          ]
+        },
+        {
+          "t": "LW p194",
+          "d": [
+            "$\\mathbb{E}(Y_t) = t\\mu$ holds only for $x = 0$; in general $x + t\\mu$."
+          ],
+          "cards": [
+            "STO-08-22"
+          ]
+        },
+        {
+          "t": "LW p198",
+          "d": [
+            "Exercise 8.17(b): “the same distribution as $Y_{at}$” should be $Y_t$."
+          ],
+          "cards": [
+            "STO-08-28"
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "STO-08-01",
+      "g": "8.1 Introduction",
+      "k": "What is new",
+      "q": "(1) Which question does the theory of Brownian motion answer? (2) Name the three tools that almost every computation uses. (3) Compare with random walk: time and space, size of a move in time $\\Delta t$, transition law, hitting probabilities, recurrence. (4) What is the one-line slogan behind the formulas?",
+      "pts": [
+        "(1) The right model for a quantity moving randomly and continuously in continuous time (a particle, a log-price), and what can be computed about it.",
+        "(2) Independent normal increments; the strong Markov property, giving the reflection principle $\\mathbb{P}\\{\\max_{s \\le t}X_s \\ge b\\} = 2\\mathbb{P}\\{X_t \\ge b\\}$; scaling, $a^{-1/2}X_{at}$ is again Brownian motion.",
+        "(3) Walk: discrete steps $\\pm1$, size 1 per step, a matrix $P$, linear equations, recurrent iff $d \\le 2$. Brownian motion: continuous, size about $\\sqrt{\\Delta t}$ (nowhere differentiable), density $p_t(x, y) = \\tfrac{1}{\\sqrt{2\\pi t}}e^{-(y-x)^2/2t}$, the equations $\\Delta v = 0$ and the heat equation, recurrence the same but in $d = 2$ only near points.",
+        "(4) Time scales like space squared."
+      ],
+      "pit": "",
+      "src": "LW p173–198",
+      "seen": []
+    },
+    {
+      "id": "STO-08-02",
+      "g": "8.1 Introduction",
+      "k": "Why normal",
+      "q": "A particle position $X_t$ satisfies: (i) $X_0 = 0$; (ii) increments over disjoint intervals are independent; (iii) the law of $X_t - X_s$ depends only on $t - s$, mean 0; (iv) $t \\mapsto X_t$ is continuous. (1) Give a process satisfying (i)–(iii) but not (iv). (2) Explain why (i)–(iv) force normal increments. (3) Contrast normal and Poisson pieces numerically. (4) What is the role of continuity?",
+      "pts": [
+        "(1) $Y_t - t$ with $Y_t$ a Poisson process with rate 1: it jumps.",
+        "(2) $X_1$ is the sum of $n$ independent identically distributed pieces $X_{k/n} - X_{(k-1)/n}$; continuity forces the largest piece $M_n \\to 0$; the only such law is the normal.",
+        "(3) Normal pieces of variance $1/n$: $\\mathbb{P}\\{M_n > 0.25\\} = 0.996, 0.713, \\approx 0$ for $n = 10, 100, 1000$. Poisson pieces of mean $1/n$: $\\mathbb{P}\\{M_n \\ge 1\\} = 1 - e^{-1} \\approx 0.632$ for every $n$.",
+        "(4) It rules out jumps, and with them every non-normal law: the model is a consequence, not a choice."
+      ],
+      "pit": "The book prints a stray “+” inside the list defining $M_n$; it is a list of absolute values separated by commas.",
+      "src": "LW p173–174",
+      "seen": [
+        "Ex 8.2",
+        "Ex 8.3"
+      ]
+    },
+    {
+      "id": "STO-08-03",
+      "g": "8.1 Introduction",
+      "k": "Definition",
+      "q": "(1) Define a Brownian motion with variance parameter $\\sigma^2$. (2) What is standard Brownian motion, and one started at $x$? (3) Why are the positions $X_s$, $X_t$ not independent, and which of the defining properties replaces that?",
+      "pts": [
+        "(1) $X_0 = 0$; increments over disjoint intervals are independent; $X_t - X_s$ is normal with mean 0 and variance $(t - s)\\sigma^2$ for $s < t$; continuous paths.",
+        "(2) $\\sigma^2 = 1$. Started at $x$: the same with $X_0 = x$, e.g. $X_t + x$.",
+        "(3) $X_t = X_s + (X_t - X_s)$ contains $X_s$; what is independent of $X_s$ is the motion after $s$."
+      ],
+      "pit": "",
+      "src": "LW p174",
+      "seen": []
+    },
+    {
+      "id": "STO-08-04",
+      "g": "8.1 Introduction",
+      "k": "Limit of random walk",
+      "q": "$S_n = Y_1 + \\dots + Y_n$ with independent $Y_i = \\pm1$, and $W^{(N)}_{k/N} = a_NS_k$, linear in between. (1) Choose $a_N$ and state the rule. (2) Why is the limit a Brownian motion? (3) Give the walk's probability of reaching level 1 by time 1 for $N = 4, 16, 100, 10^4$, and the Brownian value. (4) What reflection identity does the walk satisfy?",
+      "pts": [
+        "(1) $\\operatorname{Var}(a_NS_N) = 1$ gives $a_N = N^{-1/2}$: space step $= \\sqrt{\\text{time step}}$.",
+        "(2) By the central limit theorem $W^{(N)}_t$ tends to a normal with variance $t$, with independent increments.",
+        "(3) $0.3750, 0.3323, 0.3197, 0.3173$, tending to $2\\mathbb{P}\\{X_1 \\ge 1\\} = 0.3173$.",
+        "(4) $\\mathbb{P}\\{\\max_{k \\le N}S_k \\ge m\\} = \\mathbb{P}\\{S_N \\ge m\\} + \\mathbb{P}\\{S_N > m\\}$; at $N = 100$, $m = 10$: $0.1841 + 0.1356$. The gap $\\mathbb{P}\\{S_N = m\\}$ vanishes in the limit, leaving the factor 2."
+      ],
+      "pit": "",
+      "src": "LW p174–175",
+      "seen": []
+    },
+    {
+      "id": "STO-08-05",
+      "g": "8.1 Introduction",
+      "k": "Rough paths",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) What is the typical size of an increment over a short time $\\Delta t$? (2) Why are the paths not differentiable? Give numbers. (3) State the Fact. (4) Why is the Fact stronger than “for each $t$, the path is not differentiable at $t$ with probability 1”?",
+      "pts": [
+        "(1) $\\mathbb{E}|X_{t+\\Delta t} - X_t|^2 = \\Delta t$: size $\\sqrt{\\Delta t}$, which tends to 0 (continuity).",
+        "(2) The difference quotient is of order $1/\\sqrt{\\Delta t} \\to \\infty$: $\\Delta t = 0.01$ gives increments 0.1 and quotients 10; $\\Delta t = 10^{-4}$ gives 0.01 and 100.",
+        "(3) With probability one the path is nowhere differentiable.",
+        "(4) The event “differentiable somewhere” is an uncountable union of null events, and only countable unions of null events are null. Example: $\\mathbb{P}\\{X_t \\ne 1\\} = 1$ for each $t$, yet $\\mathbb{P}\\{X_t = 1 \\text{ for some } t \\le 1\\} > 0$."
+      ],
+      "pit": "",
+      "src": "LW p175",
+      "seen": []
+    },
+    {
+      "id": "STO-08-06",
+      "g": "8.2 Markov property",
+      "k": "Markov property",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1), $\\mathcal{F}_t$ the information in the path up to time $t$. (1) Compute $E(X_t \\mid \\mathcal{F}_s)$ for $s < t$. (2) State the Markov property and the stronger statement behind it. (3) Give the transition density. (4) State and read the Chapman–Kolmogorov equation.",
+      "pts": [
+        "(1) $X_t = X_s + (X_t - X_s)$: the first is known, the second independent of $\\mathcal{F}_s$ with mean 0, so $E(X_t \\mid \\mathcal{F}_s) = X_s$.",
+        "(2) $E[f(X_t) \\mid \\mathcal{F}_s] = E[f(X_t) \\mid X_s]$; behind it, $X_{s+t} - X_s$ is a Brownian motion independent of $\\mathcal{F}_s$.",
+        "(3) $p_t(x, y) = \\dfrac{1}{\\sqrt{2\\pi t}}e^{-(y-x)^2/2t}$.",
+        "(4) $p_{s+t}(x, y) = \\int p_s(x, z)p_t(z, y)\\,dz$: at time $s$ the path is at some $z$, then a new Brownian motion; the continuous version of $P^{s+t} = P^sP^t$."
+      ],
+      "pit": "",
+      "src": "LW p176–177",
+      "seen": []
+    },
+    {
+      "id": "STO-08-07",
+      "g": "8.2 Markov property",
+      "k": "Strong Markov",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) Define a stopping time. (2) Give the main example and a random time that is not a stopping time. (3) State the strong Markov property. (4) Where was it used implicitly before?",
+      "pts": [
+        "(1) $T \\in [0, \\infty]$ with $\\{T \\le t\\}$ determined by $\\mathcal{F}_t$ for each $t$.",
+        "(2) First hitting times $T_x = \\inf\\{t : X_t = x\\}$. Not: the last time before 1 that the path is at 0, which needs the future.",
+        "(3) $Y_t = X_{T+t} - X_T$ is a Brownian motion independent of $\\mathcal{F}_T$: at a stopping time the path starts afresh.",
+        "(4) Gambler's-ruin arguments for walks: once the walk is at 1, it is a new walk from 1."
+      ],
+      "pit": "",
+      "src": "LW p178",
+      "seen": []
+    },
+    {
+      "id": "STO-08-08",
+      "g": "8.2 Markov property",
+      "k": "Reflection principle",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1); $T = T_1$ is the first time the path is at 1. (1) Write $\\{X_t \\ge 1 \\text{ for some } t \\le 1\\}$ in terms of $T$. (2) Relate $\\mathbb{P}\\{X_1 \\ge 1\\}$ to $\\mathbb{P}\\{T < 1\\}$. (3) Use the strong Markov property and solve. (4) Give the number. (5) State the general principle.",
+      "pts": [
+        "(1) By continuity, $\\{T \\le 1\\}$; and $\\mathbb{P}\\{T = 1\\} = 0$.",
+        "(2) Ending above 1 requires hitting 1 first: $\\mathbb{P}\\{X_1 \\ge 1\\} = \\mathbb{P}\\{T < 1\\}\\,\\mathbb{P}\\{X_1 \\ge 1 \\mid T < 1\\}$.",
+        "(3) Given $T < 1$, $X_1 - 1$ is normal with mean 0 (variance $1 - T$), so $\\ge 0$ with probability $\\tfrac12$: $\\mathbb{P}\\{T < 1\\} = 2\\mathbb{P}\\{X_1 \\ge 1\\}$.",
+        "(4) $2(1 - \\Phi(1)) = 2 \\times 0.1587 = 0.3173$.",
+        "(5) Variance $\\sigma^2$, start $a < b$: $\\mathbb{P}\\{X_s \\ge b \\text{ for some } s \\le t\\} = 2\\mathbb{P}\\{X_t \\ge b \\mid X_0 = a\\}$. Each path that hits $b$ and ends below is paired with its mirror image after $T$."
+      ],
+      "pit": "In finance, with zero drift: touching a barrier before expiry has twice the probability of ending above it.",
+      "src": "LW p178–179",
+      "seen": [
+        "Ex 8.4",
+        "Ex 8.11"
+      ]
+    },
+    {
+      "id": "STO-08-09",
+      "g": "8.2 Markov property",
+      "k": "Zero between 1 and t",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1); $t > 1$. (1) Condition on $X_1 = b > 0$ and give the probability of hitting 0 in $[1, t]$. (2) Average over $b$ and reduce to a planar integral. (3) Evaluate it. (4) Give values for $t = 2, 4, 10, 100$ and the limit.",
+      "pts": [
+        "(1) Reaching 0 from $b$ within $t - 1$ = reaching $b$ from 0 within $t - 1$: $2\\int_b^\\infty\\tfrac{1}{\\sqrt{2\\pi(t-1)}}e^{-x^2/2(t-1)}dx$.",
+        "(2) Double over $b > 0$ by symmetry, substitute $y = x/\\sqrt{t-1}$: $4\\int_0^\\infty\\int_{b/\\sqrt{t-1}}^\\infty\\tfrac1{2\\pi}e^{-(b^2+y^2)/2}dy\\,db$.",
+        "(3) Polar coordinates: a wedge $\\arctan\\tfrac1{\\sqrt{t-1}} < \\theta < \\tfrac\\pi2$, radial integral 1: $\\mathbb{P} = 1 - \\dfrac2\\pi\\arctan\\dfrac{1}{\\sqrt{t-1}}$.",
+        "(4) $\\tfrac12$, $\\tfrac23$, $0.795$, $0.936$; tends to 1: the path returns to 0 with probability 1. It depends only on the ratio of times."
+      ],
+      "pit": "",
+      "src": "LW p179",
+      "seen": []
+    },
+    {
+      "id": "STO-08-10",
+      "g": "8.2 Markov property",
+      "k": "Xₜ/t → 0",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). Prove $X_t/t \\to 0$ with probability one. (1) Handle integer times. (2) Reduce to $M_n = \\sup\\{|X_t - X_n| : n \\le t \\le n+1\\}$. (3) Bound the tail of $M_n$. (4) Choose the level and conclude.",
+      "pts": [
+        "(1) $X_n$ is a sum of $n$ independent standard normals: strong law, $X_n/n \\to 0$.",
+        "(2) For $n \\le t \\le n+1$, $|X_t|/t \\le (|X_n| + M_n)/n$; need $M_n/n \\to 0$.",
+        "(3) Up or down by $a$ within time 1, each $2\\mathbb{P}\\{X_1 \\ge a\\}$ by reflection, and $x^2 \\ge xa$ for $x \\ge a$: $\\mathbb{P}\\{M_n \\ge a\\} \\le \\dfrac{8}{a\\sqrt{2\\pi}}e^{-a^2/2}$.",
+        "(4) $a = 2\\sqrt{\\ln n}$ makes it $O(n^{-2})$ ($7.4 \\times 10^{-5}$ at $n = 100$), summable: by Borel–Cantelli $M_n < 2\\sqrt{\\ln n}$ eventually, and $2\\sqrt{\\ln n}/n \\to 0$."
+      ],
+      "pit": "The book writes $\\mathbb{P}\\{|M_n| \\ge a\\} \\le 2\\mathbb{P}\\{M_n \\ge a\\}$; the right side should use the one-sided supremum. It also starts the sum at $n = 0$, where $\\ln 0$ is undefined; start at $n = 2$.",
+      "src": "LW p180",
+      "seen": [
+        "Ex 8.1"
+      ]
+    },
+    {
+      "id": "STO-08-11",
+      "g": "8.3 Zero set",
+      "k": "Two scalings",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) State the two scaling properties. (2) Check each on variances or covariances. (3) What does the first say in words? (4) What do they imply about the zero set $Z = \\{t : X_t = 0\\}$ near $t = \\infty$ and near $t = 0$?",
+      "pts": [
+        "(1) $Y_t = a^{-1/2}X_{at}$ ($a > 0$) and $Y_t = tX_{1/t}$ (with $Y_0 = 0$) are standard Brownian motions.",
+        "(2) $\\operatorname{Var}(a^{-1/2}X_{at}) = a^{-1}at = t$; $\\mathbb{E}(Y_sY_t) = st\\min(\\tfrac1s, \\tfrac1t) = \\min(s, t)$.",
+        "(3) Speeding time up by $a$ and shrinking space by $\\sqrt a$ gives the same process.",
+        "(4) Returns to 0 at arbitrarily large times (the crossing probability tends to 1); by time inversion, also at arbitrarily small $t > 0$. $Z$ is closed with no isolated points, like a Cantor set."
+      ],
+      "pit": "",
+      "src": "LW p181",
+      "seen": [
+        "Ex 8.7",
+        "Ex 8.8"
+      ]
+    },
+    {
+      "id": "STO-08-12",
+      "g": "8.3 Zero set",
+      "k": "Box dimension",
+      "q": "(1) Define the box dimension $D$ of a bounded set. (2) Give $D$ for a segment, a square and a $k$-dimensional set. (3) Compute it for the middle-thirds Cantor set. (4) For the set obtained by removing middle fifths.",
+      "pts": [
+        "(1) About $\\varepsilon^{-D}$ balls of diameter $\\varepsilon$ are needed to cover the set as $\\varepsilon \\to 0$.",
+        "(2) 1, 2, $k$.",
+        "(3) Step $n$: $2^n$ intervals of length $3^{-n}$: $2^n = 3^{nD}$, $D = \\tfrac{\\ln 2}{\\ln 3} \\approx 0.631$.",
+        "(4) $2^n$ intervals of length $(\\tfrac25)^n$: $D = \\tfrac{\\ln 2}{\\ln 2.5} \\approx 0.757$. Removing less keeps more."
+      ],
+      "pit": "",
+      "src": "LW p181–182",
+      "seen": [
+        "Ex 8.15"
+      ]
+    },
+    {
+      "id": "STO-08-13",
+      "g": "8.3 Zero set",
+      "k": "Zero set: dimension ½",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). Cover $Z \\cap [0, 1]$ by intervals $[\\tfrac{k-1}{n}, \\tfrac kn]$. (1) Compute $P(k, n)$, the probability that the $k$-th interval contains a zero, for $k \\ge 2$. (2) Evaluate for $k = 2, 5$ and for large $k$. (3) Find the expected number of intervals needed. (4) Give numbers and conclude.",
+      "pts": [
+        "(1) Rescale by $c = \\tfrac{k-1}{n}$: zero of a standard Brownian motion in $[1, \\tfrac{k}{k-1}]$, so $P(k, n) = 1 - \\tfrac2\\pi\\arctan\\sqrt{k-1}$, independent of $n$.",
+        "(2) $\\tfrac12$ and $0.295$; for large $k$, $\\arctan x \\approx \\tfrac\\pi2 - \\tfrac1x$ gives $P \\approx \\tfrac2\\pi(k-1)^{-1/2}$.",
+        "(3) $\\sum_kP(k, n) \\approx \\tfrac2\\pi\\int_1^n(x-1)^{-1/2}dx \\approx \\tfrac4\\pi\\sqrt n$.",
+        "(4) $n = 100$: 12.37 (formula 12.73); $n = 10^4$: 126.95 (127.32). Growth $\\varepsilon^{-1/2}$: $\\dim Z = \\tfrac12$."
+      ],
+      "pit": "The book writes $X_{nt/(k-1)}$ in the rescaling; it should be $X_{t(k-1)/n}$.",
+      "src": "LW p182–184",
+      "seen": []
+    },
+    {
+      "id": "STO-08-14",
+      "g": "8.4 Several dims",
+      "k": "d-dimensional motion",
+      "q": "(1) Define standard $d$-dimensional Brownian motion. (2) Give its properties. (3) Give the transition density. (4) Many particles start with density $f$ and move independently: express the density $f(t, y)$ at time $t$.",
+      "pts": [
+        "(1) $X_t = (X^1_t, \\dots, X^d_t)$ with independent standard one-dimensional coordinates.",
+        "(2) $X_0 = 0$; independent increments; $X_t - X_s$ jointly normal, mean 0, covariance $(t - s)I$; continuous paths.",
+        "(3) $p_t(x, y) = (2\\pi t)^{-d/2}e^{-|y - x|^2/2t}$, with Chapman–Kolmogorov as before.",
+        "(4) $f(t, y) = \\int f(x)p_t(x, y)dx = \\mathbb{E}^y[f(X_t)]$, using $p_t(x, y) = p_t(y, x)$."
+      ],
+      "pit": "",
+      "src": "LW p184–185",
+      "seen": []
+    },
+    {
+      "id": "STO-08-15",
+      "g": "8.4 Several dims",
+      "k": "Heat equation",
+      "q": "$f(t, x) = \\mathbb{E}^x[f(X_t)]$ for a standard Brownian motion $X_t$. (1) Expand $f$ to second order around $x$. (2) Take expectations, using the two moments of an increment. (3) State the heat equation in $d$ dimensions and with variance $D$. (4) Check with $f(y) = y^2$ in one dimension.",
+      "pts": [
+        "(1) $f(y) = f(x) + f'(x)(y - x) + \\tfrac12f''(x)(y - x)^2 + o((y-x)^2)$.",
+        "(2) $\\mathbb{E}^x[X_t - x] = 0$, $\\mathbb{E}^x[(X_t - x)^2] = t$: $\\partial_tf\\big|_{t=0} = \\tfrac12f''(x)$.",
+        "(3) $\\dfrac{\\partial f}{\\partial t} = \\dfrac12\\Delta f$, $\\Delta = \\sum_i\\partial^2/\\partial x_i^2$ (cross terms vanish by independence); with $\\sigma^2 = D$: $\\partial_tf = \\tfrac D2\\Delta f$.",
+        "(4) $\\mathbb{E}^x[X_t^2] = x^2 + t$, derivative 1 $= \\tfrac12 \\cdot 2$."
+      ],
+      "pit": "",
+      "src": "LW p185–186",
+      "seen": []
+    },
+    {
+      "id": "STO-08-16",
+      "g": "8.4 Several dims",
+      "k": "Boundary problems",
+      "q": "$B$ is a bounded region, temperature $f$ initially in $B$, boundary held at $g$; $X_t$ a Brownian motion with $\\sigma^2 = D$ and $\\tau$ its first hitting time of $\\partial B$. (1) State the heat problem for $u(t, x)$. (2) Give its probabilistic solution and read it. (3) What is the steady state? (4) Relate it to harmonic functions on graphs.",
+      "pts": [
+        "(1) $\\partial_tu = \\tfrac D2\\Delta u$ in $B$; $u = g$ on $\\partial B$; $u(0, x) = f(x)$.",
+        "(2) $u(t, x) = \\mathbb{E}^x\\big[f(X_t)I\\{\\tau > t\\} + g(X_\\tau)I\\{\\tau \\le t\\}\\big]$: paths still inside carry the initial temperature, paths that hit carry the boundary temperature.",
+        "(3) $v(x) = \\mathbb{E}^x[g(X_\\tau)]$, solving $\\Delta v = 0$ in $B$, $v = g$ on $\\partial B$.",
+        "(4) The continuous version of a hitting probability as a weighted average of neighbours: $v(x)$ is the average of $v$ over any small sphere around $x$."
+      ],
+      "pit": "",
+      "src": "LW p186–187",
+      "seen": []
+    },
+    {
+      "id": "STO-08-17",
+      "g": "8.4 Several dims",
+      "k": "Ruin and survival",
+      "q": "Standard one-dimensional Brownian motion. (1) Find the probability of hitting $b$ before $a$ from $x \\in (a, b)$; evaluate for $x = 1$ in $(0, 4)$. (2) Started at $y \\in (0, \\pi)$ and killed at 0 and $\\pi$, solve for the density $u(t, x)$ of surviving paths. (3) Its long-time form. (4) Survival probability at $t = 1$ from $y = \\pi/2$.",
+      "pts": [
+        "(1) $v'' = 0$, $v(a) = 0$, $v(b) = 1$: $v(x) = \\tfrac{x - a}{b - a}$; $\\tfrac14$, as for the fair walk.",
+        "(2) $e^{-n^2t/2}\\sin nx$ solve the equation with zero boundary values; matching a point mass at $y$ by orthogonality: $u(t, x) = \\tfrac2\\pi\\sum_{n \\ge 1}e^{-n^2t/2}\\sin(ny)\\sin(nx)$.",
+        "(3) $u \\sim \\tfrac2\\pi e^{-t/2}\\sin y\\sin x$; in general $e^{-\\lambda_1t/2}\\varphi_1(y)\\varphi_1(x)$ with the first Dirichlet eigenfunction, $\\lambda_1/2$ the escape rate.",
+        "(4) $0.7675$ (leading term alone $\\tfrac4\\pi e^{-1/2} = 0.7723$)."
+      ],
+      "pit": "The book prints the equation as $\\partial_tu = \\tfrac12\\partial_xu$; the right side is the second derivative.",
+      "src": "LW p187–188",
+      "seen": [
+        "Ex 8.14"
+      ]
+    },
+    {
+      "id": "STO-08-18",
+      "g": "8.5 Recurrence",
+      "k": "Annulus probabilities",
+      "q": "$d$-dimensional Brownian motion in the annulus $R_1 < |x| < R_2$; $f(x)$ is the probability of hitting $|y| = R_2$ before $|y| = R_1$. (1) Which equation does $f$ solve? (2) Reduce to a radial equation and solve it. (3) Give $f$ for $d = 2$ and $d \\ge 3$. (4) Evaluate from $|x| = 2$, $R_1 = 1$, $R_2 = 10$ in $d = 2, 3$, and the limits as $R_2 \\to \\infty$.",
+      "pts": [
+        "(1) $\\Delta f = 0$ in the annulus, $f = 0$ on $|y| = R_1$, $f = 1$ on $|y| = R_2$.",
+        "(2) $f = \\varphi(|x|)$ with $\\varphi'' + \\tfrac{d-1}{r}\\varphi' = 0$; $w = \\varphi'$ gives $w = cr^{1-d}$: $\\varphi = c_1\\ln r + c_2$ ($d = 2$), $c_1r^{2-d} + c_2$ ($d \\ge 3$).",
+        "(3) $\\dfrac{\\ln|x| - \\ln R_1}{\\ln R_2 - \\ln R_1}$ and $\\dfrac{R_1^{2-d} - |x|^{2-d}}{R_1^{2-d} - R_2^{2-d}}$.",
+        "(4) $d = 2$: $0.301$, tending to 0. $d = 3$: $0.556$, tending to $1 - \\tfrac{R_1}{|x|} = \\tfrac12$."
+      ],
+      "pit": "The book writes “$g(y) = 0$ for $y = R_1$”; it means $|y| = R_1$.",
+      "src": "LW p189–190",
+      "seen": []
+    },
+    {
+      "id": "STO-08-19",
+      "g": "8.5 Recurrence",
+      "k": "Recurrence by d",
+      "q": "$d$-dimensional Brownian motion. (1) Show that in $d = 2$ it returns to every disc around 0. (2) Does it hit the point 0? Give numbers from $|x| = 2$, $R_2 = 10$. (3) Show transience in $d \\ge 3$. (4) Compare $d = 1, 2, \\ge 3$ with random walk.",
+      "pts": [
+        "(1) Never returning to the disc of radius $\\varepsilon$ needs reaching $R_2$ first for every $R_2$: probability $\\lim_{R_2}\\tfrac{\\ln|x| - \\ln\\varepsilon}{\\ln R_2 - \\ln\\varepsilon} = 0$.",
+        "(2) No: hitting $\\varepsilon$ before $R_2$ has probability $\\tfrac{\\ln R_2 - \\ln|x|}{\\ln R_2 - \\ln\\varepsilon} \\to 0$ as $\\varepsilon \\to 0$: $0.350, 0.175, 0.100$ for $\\varepsilon = 0.1, 10^{-3}, 10^{-6}$ (slowly, like $1/\\ln\\tfrac1\\varepsilon$).",
+        "(3) Probability of never returning to the ball of radius $\\varepsilon$: $1 - (\\varepsilon/|x|)^{d-2} > 0$.",
+        "(4) $d = 1$: point recurrent (radial function $r$). $d = 2$: neighbourhood recurrent, never hits a point ($\\ln r$). $d \\ge 3$: transient ($r^{2-d}$ bounded). Walks: recurrent, recurrent, transient."
+      ],
+      "pit": "",
+      "src": "LW p190–191",
+      "seen": []
+    },
+    {
+      "id": "STO-08-20",
+      "g": "8.6–8.8 Dim, drift",
+      "k": "Path dimension 2",
+      "q": "$X_t$ is a $d$-dimensional Brownian motion, $d \\ge 2$, and $A_1$ the set of points in the unit ball that the path visits. (1) Argue the dimension in $d = 2$. (2) In $d \\ge 3$, estimate the probability that a small ball of diameter $\\varepsilon$ is visited, and the expected number needed. (3) Give numbers for $d = 3$, $\\varepsilon = 0.1$, $|x| = 1$. (4) Explain the answer from scaling.",
+      "pts": [
+        "(1) Every open disc is visited (neighbourhood recurrence): about $\\varepsilon^{-2}$ balls.",
+        "(2) Visit probability $(\\tfrac{\\varepsilon/2}{|x|})^{d-2}$, about $\\varepsilon^{d-2}$: count $\\varepsilon^{-d} \\times \\varepsilon^{d-2} = \\varepsilon^{-2}$. Dimension 2 in every $d \\ge 2$.",
+        "(3) Each small ball visited with probability 0.05; count of order 100, not 1000.",
+        "(4) The path moves distance $\\varepsilon$ in time $\\varepsilon^2$, so a unit of time needs $\\varepsilon^{-2}$ pieces of size $\\varepsilon$."
+      ],
+      "pit": "",
+      "src": "LW p191–192",
+      "seen": []
+    },
+    {
+      "id": "STO-08-21",
+      "g": "8.6–8.8 Dim, drift",
+      "k": "Why exponent ½",
+      "q": "A process with independent stationary symmetric increments scales with exponent $\\lambda$ if $b^{-\\lambda}X_{bt}$ has the law of $X_t$. (1) Show finite positive variance forces $\\lambda = \\tfrac12$. (2) Without finite variance, what tail does the largest piece argument suggest? (3) Why are there no examples with $\\lambda < \\tfrac12$, and what exists for $\\lambda > \\tfrac12$? (4) Compare the normal and Cauchy laws: sums, averages of 10, variance, paths.",
+      "pts": [
+        "(1) $\\operatorname{Var}X_1 = n\\operatorname{Var}X_{1/n} = n \\cdot n^{-2\\lambda}\\operatorname{Var}X_1$, so $n^{1-2\\lambda} = 1$.",
+        "(2) $\\mathbb{P}\\{M_n \\le r\\} = \\mathbb{P}\\{|X_1| \\le rn^\\lambda\\}^n$ has a nontrivial limit when $\\mathbb{P}\\{|X_1| > y\\} \\approx cy^{-1/\\lambda}$.",
+        "(3) $\\lambda < \\tfrac12$: the tail gives finite variance, then $\\lambda = \\tfrac12$, a contradiction. $\\lambda > \\tfrac12$: symmetric stable laws; explicit for $\\lambda = 1$, the Cauchy density $\\tfrac{1}{\\pi(1 + x^2)}$ with tail $\\approx \\tfrac2\\pi y^{-1}$.",
+        "(4) Sum of $n$ copies: $n^{1/2}X_1$ vs $nX_1$. $\\mathbb{P}\\{|\\text{average of 10}| \\le 1\\}$: $0.998$ vs $0.5$ (unchanged). Variance finite vs infinite. Paths continuous vs jumps."
+      ],
+      "pit": "Fat-tailed return models give up the square-root-of-time scaling of volatility.",
+      "src": "LW p192–193",
+      "seen": [
+        "Ex 8.16",
+        "Ex 8.17"
+      ]
+    },
+    {
+      "id": "STO-08-22",
+      "g": "8.6–8.8 Dim, drift",
+      "k": "Drift",
+      "q": "$X_t$ is a $d$-dimensional Brownian motion with variance $\\sigma^2$, $\\mu \\in \\mathbb{R}^d$, and $Y_t = X_t + t\\mu + x$. (1) List its properties and mean. (2) Give its transition density. (3) Derive the equation for $f(t, x) = \\mathbb{E}^x[f(Y_t)]$. (4) Check with $f(y) = y^2$, $x = 1$, $\\mu = 0.1$, $\\sigma^2 = 0.04$.",
+      "pts": [
+        "(1) $Y_0 = x$; independent increments; $Y_t - Y_s$ normal with mean $\\mu(t - s)$ and covariance $\\sigma^2(t - s)I$; continuous; $\\mathbb{E}Y_t = x + t\\mu$.",
+        "(2) $p_t(x, y) = (2\\pi t\\sigma^2)^{-d/2}e^{-|y - x - t\\mu|^2/2t\\sigma^2}$.",
+        "(3) Moments $\\mathbb{E}^x[Y_t - x] = t\\mu$ and $\\mathbb{E}^x[(Y_t - x)^2] = (t\\mu)^2 + \\sigma^2t$; divide by $t$: $\\partial_tf = \\sum_i\\mu_i\\partial_if + \\tfrac{\\sigma^2}{2}\\Delta f$. Drift adds a first derivative.",
+        "(4) $\\tfrac{d}{dt}[(x + t\\mu)^2 + \\sigma^2t]_{t=0} = 2x\\mu + \\sigma^2 = 0.24 = 0.1 \\cdot 2 + 0.02 \\cdot 2$."
+      ],
+      "pit": "The book writes $\\mathbb{E}(Y_t) = t\\mu$; that is the case $x = 0$.",
+      "src": "LW p193–195",
+      "seen": []
+    },
+    {
+      "id": "STO-08-23",
+      "g": "Exercises",
+      "k": "Ex 8.1–8.3: tails",
+      "q": "(1) For a standard normal $X$ and $a > 0$, show $\\mathbb{P}\\{X \\ge a\\} \\le \\dfrac{2}{a\\sqrt{2\\pi}}e^{-a^2/2}$. (2) With independent normal pieces of variance $1/n$, show the largest $M_n$ satisfies $\\mathbb{P}\\{M_n > \\varepsilon\\} \\to 0$. (3) With Poisson pieces of mean $1/n$, find $\\lim\\mathbb{P}\\{M_n > \\tfrac12\\}$.",
+      "pts": [
+        "(1) For $x \\ge a$, $x^2 \\ge ax$, so the integral is at most $\\tfrac{1}{\\sqrt{2\\pi}}\\int_a^\\infty e^{-ax/2}dx = \\tfrac{2}{a\\sqrt{2\\pi}}e^{-a^2/2}$.",
+        "(2) Union bound and part 1: $\\mathbb{P}\\{M_n > \\varepsilon\\} \\le n \\cdot 2\\mathbb{P}\\{X > \\varepsilon\\sqrt n\\} \\le \\tfrac{4}{\\varepsilon\\sqrt{2\\pi}}\\sqrt n\\,e^{-\\varepsilon^2n/2} \\to 0$.",
+        "(3) $M_n > \\tfrac12$ iff some piece is at least 1; no piece is with probability $(e^{-1/n})^n$: $1 - e^{-1} \\approx 0.632$ for every $n$."
+      ],
+      "pit": "",
+      "src": "LW p195",
+      "seen": [
+        "Ex 8.1",
+        "Ex 8.2",
+        "Ex 8.3"
+      ]
+    },
+    {
+      "id": "STO-08-24",
+      "g": "Exercises",
+      "k": "Ex 8.4: six numbers",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1), $\\Phi$ is the standard normal distribution function. Find: (1) $\\mathbb{P}\\{X_2 > 2\\}$; (2) $\\mathbb{P}\\{X_2 > X_1\\}$; (3) $\\mathbb{P}\\{X_2 > X_1 > X_3\\}$; (4) the probability of a zero in $[2, 3]$; (5) $\\mathbb{P}\\{X_t < 4 \\text{ for all } t \\le 3\\}$; (6) $\\mathbb{P}\\{X_t > 0 \\text{ for all } t > 10\\}$.",
+      "pts": [
+        "(1) $X_2 \\sim N(0, 2)$: $1 - \\Phi(\\sqrt2) = 0.0786$.",
+        "(2) $X_2 - X_1 \\sim N(0, 1)$: $\\tfrac12$.",
+        "(3) $B = X_2 - X_1$, $C = X_3 - X_2$: need $B > 0$, $B + C < 0$. Correlation of $B$ and $B + C$ is $\\tfrac1{\\sqrt2}$, and $\\mathbb{P}\\{U > 0, V > 0\\} = \\tfrac14 + \\tfrac{\\arcsin\\rho}{2\\pi} = \\tfrac38$: answer $\\tfrac12 - \\tfrac38 = \\tfrac18$, not $\\tfrac16$.",
+        "(4) Scale by 2: zero in $[1, \\tfrac32]$: $1 - \\tfrac2\\pi\\arctan\\sqrt2 = 0.392$.",
+        "(5) Reflection: $1 - 2(1 - \\Phi(4/\\sqrt3)) = 0.979$.",
+        "(6) 0, by recurrence."
+      ],
+      "pit": "",
+      "src": "LW p195",
+      "seen": [
+        "Ex 8.4"
+      ]
+    },
+    {
+      "id": "STO-08-25",
+      "g": "Exercises",
+      "k": "Ex 8.5–8.10: structure",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) Why are $X_{s_1}, \\dots, X_{s_n}$ jointly normal? (2) Give their covariance and why uncorrelated jointly normal variables are independent. (3) Find $\\mathbb{P}\\{X_2 > 0 \\mid X_1 > 0\\}$; are the events independent? (4) $X_t$, $Y_t$ are independent standard Brownian motions: what is $X_t - Y_t$, and do they meet infinitely often?",
+      "pts": [
+        "(1) $X_{s_i} = \\sum_{k \\le i}\\sqrt{s_k - s_{k-1}}Z_k$: a linear combination of independent normals.",
+        "(2) $\\operatorname{Cov}(X_{s_i}, X_{s_j}) = \\min(s_i, s_j)$; the moment generating function $\\exp\\{\\tfrac12t^\\top\\Gamma t\\}$ factorises when $\\Gamma$ is diagonal.",
+        "(3) Correlation $\\tfrac{1}{\\sqrt2}$, joint probability $\\tfrac38$: $\\tfrac{3/8}{1/2} = \\tfrac34$; not independent ($\\tfrac38 \\ne \\tfrac14$).",
+        "(4) A Brownian motion with $\\sigma^2 = 2$; it returns to 0 infinitely often, so yes."
+      ],
+      "pit": "Scaling (8.7) and time inversion (8.8) are proved by checking the four properties; for time inversion, continuity at 0 is X(u)/u → 0.",
+      "src": "LW p196–197",
+      "seen": [
+        "Ex 8.5",
+        "Ex 8.6",
+        "Ex 8.9",
+        "Ex 8.10"
+      ]
+    },
+    {
+      "id": "STO-08-26",
+      "g": "Exercises",
+      "k": "Ex 8.11–8.12: max",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) Find the density, mean and variance of $M = \\max_{t \\le 1}X_t$. (2) $T$ is the exit time of $(-1, 1)$: show an exponential tail and find $\\mathbb{E}T$. (3) $\\tilde T$ is the first time at 1: find its density and $\\mathbb{E}\\tilde T$. (4) Why do $T$ and $\\tilde T$ differ so much?",
+      "pts": [
+        "(1) $\\mathbb{P}\\{M \\ge a\\} = 2\\mathbb{P}\\{X_1 \\ge a\\}$, so $M$ has the law of $|X_1|$: density $\\sqrt{2/\\pi}e^{-a^2/2}$ on $a \\ge 0$, mean $\\sqrt{2/\\pi} = 0.798$, variance $1 - \\tfrac2\\pi = 0.363$.",
+        "(2) From any $|x| \\le 1$, an up-move of 2 in one unit of time exits, so $\\mathbb{P}\\{\\text{stay}\\} \\le q = \\Phi(2) = 0.977$ per unit: $\\mathbb{P}\\{T > t\\} \\le ce^{-\\beta t}$. With the martingale $X_t^2 - t$: $\\mathbb{E}T = \\mathbb{E}X_T^2 = 1$.",
+        "(3) Differentiate $2(1 - \\Phi(t^{-1/2}))$: $f(t) = \\dfrac{t^{-3/2}}{\\sqrt{2\\pi}}e^{-1/(2t)}$; the $t^{-3/2}$ tail gives $\\mathbb{E}\\tilde T = \\infty$.",
+        "(4) $\\tilde T$ only counts one side; the path may wander on the negative side for a very long time (null recurrence)."
+      ],
+      "pit": "",
+      "src": "LW p197",
+      "seen": [
+        "Ex 8.11",
+        "Ex 8.12"
+      ]
+    },
+    {
+      "id": "STO-08-27",
+      "g": "Exercises",
+      "k": "Ex 8.13: exit time",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) $T$ is the exit time of $(-1, 1)$: why are $T$ and $X_T$ independent? (2) $T^*$ is the exit time of $(-3, 1)$: find $\\mathbb{P}\\{X_{T^*} = 1\\}$ and $\\mathbb{E}T^*$. (3) Find $\\mathbb{E}[T^*; X_{T^*} = 1]$. (4) Conclude.",
+      "pts": [
+        "(1) $X \\mapsto -X$ preserves the law, keeps $T$ and flips $X_T$: $\\mathbb{P}\\{T \\in A, X_T = 1\\} = \\mathbb{P}\\{T \\in A, X_T = -1\\} = \\tfrac12\\mathbb{P}\\{T \\in A\\}$.",
+        "(2) $\\tfrac{b}{a+b} = \\tfrac34$ with $a = 1$, $b = 3$; $\\mathbb{E}T^* = ab = 3$.",
+        "(3) $u(x) = \\mathbb{E}^x[T^*; X_{T^*} = 1]$ solves $\\tfrac12u'' = -\\mathbb{P}^x\\{X_{T^*} = 1\\}$, $u(-3) = u(1) = 0$: $u(0) = \\tfrac{ab(a+2b)}{3(a+b)} = \\tfrac74$.",
+        "(4) $\\mathbb{E}[T^* \\mid X = 1] = \\tfrac73$, $\\mathbb{E}[T^* \\mid X = -3] = 5$, while $\\mathbb{E}T^* = 3$: not independent. Reaching the far side takes longer."
+      ],
+      "pit": "",
+      "src": "LW p197",
+      "seen": [
+        "Ex 8.13"
+      ]
+    },
+    {
+      "id": "STO-08-28",
+      "g": "Exercises",
+      "k": "Ex 8.14–8.16: more",
+      "q": "(1) A standard Brownian motion starts uniformly in $(0, 1)$ and is killed at 0 and 1: find the density $u(t, x)$ of survivors and its form $e^{-\\beta t}h(x)$. (2) $X$ is Cauchy: law of $a^{-1}X$, of the average of two independent copies, and for which $r$ is $\\mathbb{E}|X|^r < \\infty$? (3) $Y_t = X^1_{\\sigma_t}$, where $\\sigma_t$ is the first time the second coordinate of a planar Brownian motion reaches $t$: which Brownian properties hold, and with which exponent does it scale?",
+      "pts": [
+        "(1) $u = \\tfrac4\\pi\\sum_{n\\,\\text{odd}}\\tfrac1ne^{-n^2\\pi^2t/2}\\sin(n\\pi x)$; $\\beta = \\tfrac{\\pi^2}2 \\approx 4.935$, $h = \\tfrac4\\pi\\sin\\pi x$.",
+        "(2) Density $\\tfrac{a}{\\pi(1 + a^2y^2)}$ (scale $1/a$); characteristic function $e^{-|t|}$ shows the average is again Cauchy; $0 < r < 1$.",
+        "(3) $Y_0 = 0$, independent and stationary increments hold; continuity fails (jumps). $\\sigma_{at}$ has the law of $a^2\\sigma_t$, so $\\lambda = 1$: the Cauchy process ($Y_1 \\sim Z'/|Z|$)."
+      ],
+      "pit": "Exercise 8.17(b) asks when $a^{-\\lambda}Y_{at}$ has the law of $Y_{at}$; it should be $Y_t$.",
+      "src": "LW p197–198",
+      "seen": [
+        "Ex 8.14",
+        "Ex 8.16",
+        "Ex 8.17"
+      ]
+    },
+    {
+      "id": "STO-08-29",
+      "g": "Recipe",
+      "k": "Checklist",
+      "q": "Say which tool answers each Brownian question: (1) values at fixed times; (2) the maximum or a first hitting time on $[0, t]$; (3) a zero or crossing in $[s, t]$; (4) which boundary is hit first, or the mean exit time; (5) density of paths still inside a region; (6) how the answer changes with the time scale.",
+      "pts": [
+        "(1) Rewrite with independent increments; jointly normal; the quadrant formula $\\tfrac14 + \\tfrac{\\arcsin\\rho}{2\\pi}$ for two signs.",
+        "(2) The reflection principle, after conditioning on the start if needed.",
+        "(3) Condition on $X_s$ and reflect, or scale to $[1, t/s]$ and use $1 - \\tfrac2\\pi\\arctan\\tfrac{1}{\\sqrt{t/s - 1}}$.",
+        "(4) $\\Delta v = 0$ with boundary values; $\\tfrac12u'' = -1$ for $\\mathbb{E}^x\\tau$.",
+        "(5) The heat equation with zero boundary values and an eigenfunction expansion.",
+        "(6) Scaling: time $\\times a$, space $\\times\\sqrt a$."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    },
+    {
+      "id": "STO-08-30",
+      "g": "Recipe",
+      "k": "Practice",
+      "q": "$X_t$ is a standard Brownian motion ($X_0 = 0$, variance parameter 1). (1) Random walk with time step 0.01: which step size gives this limit? (2) $\\mathbb{P}\\{\\max_{s \\le 4}X_s \\ge 2\\}$. (3) Probability of a zero in $[2, 4]$. (4) From 3 in $(0, 10)$: probability of hitting 10 first. (5) In $d = 3$ from $|x| = 5$: probability of ever reaching the unit ball. (6) With drift $-0.5$ and $\\sigma^2 = 1$: $\\partial_tf$ at $t = 0$, $x = 2$ for $f(y) = y^2$.",
+      "pts": [
+        "(1) $\\sqrt{0.01} = 0.1$.",
+        "(2) $2\\mathbb{P}\\{X_4 \\ge 2\\} = 2\\mathbb{P}\\{Z \\ge 1\\} = 0.3173$: level 1 by time 1, scaled by 4.",
+        "(3) Scale by 2: zero in $[1, 2]$, $\\tfrac12$.",
+        "(4) $v'' = 0$: $0.3$.",
+        "(5) $(R_1/|x|)^{d-2} = \\tfrac15$.",
+        "(6) $-0.5f' + \\tfrac12f'' = -0.5 \\cdot 4 + 1 = -1$."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    }
+  ]
+}
