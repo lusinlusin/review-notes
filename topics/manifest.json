@@ -100,6 +100,10 @@
         {
           "title": "Martingales",
           "file": "stochastic/ch05-martingales.json"
+        },
+        {
+          "title": "Renewal processes",
+          "file": "stochastic/ch06-renewal-processes.json"
         }
       ]
     },

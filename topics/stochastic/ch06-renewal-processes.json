@@ -1,0 +1,1121 @@
+{
+  "title": "Renewal processes",
+  "notes": [
+    {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "Where it sits",
+          "d": [
+            "Before: martingales. One by-product is used here, Wald's equation: for independent, identically distributed $X_i$ with mean $m$ and a stopping time $T$ with $\\mathbb{E}T < \\infty$, $\\mathbb{E}(X_1 + \\dots + X_T) = m\\,\\mathbb{E}T$.",
+            "This chapter: renewal processes, counts of events with independent gaps, law of large numbers and CLT (6.1) → the renewal equation, renewal theorems, long-run age, residual and total life (6.2) → discrete time, where the age is a Markov chain (6.3) → M/G/1 and G/M/1 queues (6.4).",
+            "After: chains that look the same run backwards, speed of convergence, Markov chain Monte Carlo."
+          ],
+          "cards": [
+            "STO-06-01"
+          ]
+        },
+        {
+          "t": "The question",
+          "d": [
+            "A component is replaced the moment it fails; lifetimes $T_1, T_2, \\dots$ are independent with a common law that need not be exponential. How many replacements by time $t$, and what does the system look like at a large time: how old is the current component, how long will it last, how long is its whole life?",
+            "Without loss of memory, $N_t$ is not Markov. The one idea: condition on the first renewal, after which everything starts afresh (first-step analysis in continuous time). That gives the renewal equation, solved by the renewal function $U$.",
+            "New compared with Markov chains: any lifetime law $F$ instead of geometric or exponential; the count and the age predict the future; the tool is $\\varphi = h + \\varphi * F$; long-run answers are a rate $1/\\mu$ and limit laws for age, residual and total life."
+          ],
+          "cards": [
+            "STO-06-01"
+          ]
+        },
+        {
+          "t": "Running example",
+          "d": [
+            "Bulb lifetimes in months, both with mean $\\mu = 5$. Version E: exponential with mean 5 ($\\sigma^2 = 25$, $\\mathbb{E}T^2 = 50$). Version U: uniform on $[0, 10]$ ($\\sigma^2 = \\tfrac{25}{3}$, $\\mathbb{E}T^2 = \\tfrac{100}{3}$).",
+            "Same rate $\\tfrac15$ failures per month. Spread of $N_{1000}$: sd 14.14 (E), 8.17 (U). $U(t)$: exactly $1 + t/5$ (E); about $t/5 + \\tfrac23$ (U).",
+            "Long-run mean age = mean residual life: 5 (E), $\\tfrac{10}{3}$ (U). Mean total life of the bulb in place: 10 (E, twice $\\mu$), $\\tfrac{20}{3}$ (U). Age and residual life independent: yes (E), no (U).",
+            "Same mean, so they agree on everything first-order (the rate) and differ in everything that depends on the shape of F."
+          ],
+          "cards": [
+            "STO-06-05",
+            "STO-06-09",
+            "STO-06-17"
+          ]
+        },
+        {
+          "t": "Insights",
+          "d": [
+            "Condition on the first renewal: every long-run question becomes “write h, integrate it, divide by μ”.",
+            "Inspection paradox: a random time is more likely to fall in a long lifetime, so the component in place is on average longer-lived than a typical one: $\\mathbb{E}(C) = \\mathbb{E}(T^2)/\\mu \\ge \\mu$.",
+            "The exponential is the only lifetime whose long-run age has the same law as a lifetime.",
+            "Finance reading: waiting for the next trade, default or coupon after a random look-in time is a residual life; sampling the position you happen to hold over-weights long holding periods."
+          ],
+          "cards": [
+            "STO-06-18",
+            "STO-06-14"
+          ]
+        },
+        {
+          "t": "Key symbols",
+          "d": [
+            "$T_i$: lifetimes; $F$, $f$: their distribution function and density; $\\mu$, $\\sigma^2$: mean and variance. $N_t$: events in $(0, t]$.",
+            "$A_t$, $B_t$, $C_t = A_t + B_t$: age, residual life, total life of the component in place. $U(t) = \\mathbb{E}(N_t + 1)$: renewal function.",
+            "$F * G$, $F^{(n)}$: convolution (law of a sum); law of $T_1 + \\dots + T_n$, with $F^{(0)}$ the point mass at 0. $h$, $\\varphi$: known term and unknown of $\\varphi = h + \\varphi * F$.",
+            "$\\Psi_A, \\Psi_B, \\Psi_C$ and $\\psi_A, \\psi_B, \\psi_C$: long-run distribution functions and densities (probabilities in discrete time).",
+            "Flow: $F$ → $N_t$ (6.1) → $U = \\sum F^{(n)}$ (6.2) → $\\varphi = h * U$ → limit $\\tfrac1\\mu\\int h$ → $\\psi_A, \\psi_B, \\psi_C$ (6.2–6.3) → queues (6.4)."
+          ],
+          "cards": [
+            "STO-06-02",
+            "STO-06-10",
+            "STO-06-11"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "6.1 Introduction",
+      "items": [
+        {
+          "t": "Definition",
+          "d": [
+            "$N_t = 0$ for $t < T_1$, otherwise $N_t = \\max\\{n : T_1 + \\dots + T_n \\le t\\}$; $\\mu = \\mathbb{E}T_i \\in (0, \\infty)$.",
+            "Lifetimes 3, 8, 1: events at 3, 11, 12; $N_t = 0, 1, 1, 2, 3$ at $t = 2, 3, 10, 11.5, 12$. At $t = 10$: $A = 7$, $B = 1$, $C = 8$.",
+            "Delayed start (6.1): first event after an independent delay $Y$, then gaps $T_i$; $N_t = \\min\\{n : Y + T_1 + \\dots + T_n > t\\}$ for $t \\ge Y$, counting the event at $Y$."
+          ],
+          "cards": [
+            "STO-06-02"
+          ]
+        },
+        {
+          "t": "Examples 1–4",
+          "d": [
+            "1. Poisson process: exponential gaps, $\\mu = 1/\\lambda$. 2. Returns of a positive recurrent chain to $x$: $\\mu = 1/\\pi(x)$, $F$ hard. 3. Continuous-time chain: holding time at $x$ plus time away. 4. M/G/1 queue: idle time (exponential, rate $\\lambda$) plus busy period.",
+            "The age $A_t$ (time since the last event) makes $(N_t, A_t)$ Markov; for the Poisson process $N_t$ alone is Markov."
+          ],
+          "cards": [
+            "STO-06-03"
+          ]
+        },
+        {
+          "t": "Law of large numbers",
+          "d": [
+            "With probability one $N_t/t \\to 1/\\mu$ (6.2). From the strong law: for large $t$, $\\tfrac{t}{\\mu(1+\\varepsilon)} \\le N_t \\le \\tfrac{t}{\\mu(1-\\varepsilon)}$."
+          ],
+          "cards": [
+            "STO-06-04"
+          ]
+        },
+        {
+          "t": "Central limit theorem",
+          "d": [
+            "$\\dfrac{N_t - t/\\mu}{\\sigma\\mu^{-3/2}\\sqrt t}$ is approximately standard normal. Derivation: the $n$-th event is late by $\\sigma\\sqrt nB$, which holds $\\sigma\\sqrt n|B|/\\mu$ events; put $t = n\\mu$.",
+            "Check: Poisson has $\\sigma = \\mu$ and variance $t/\\mu$. $t = 1000$: sd $\\sqrt{200} \\approx 14.14$ (E) and $\\sqrt{200/3} \\approx 8.17$ (U)."
+          ],
+          "cards": [
+            "STO-06-05"
+          ]
+        },
+        {
+          "t": "Example 5: time in one state",
+          "d": [
+            "Two-state chain, rates $\\alpha_1$ ($1 \\to 2$) and $\\alpha_2$ ($2 \\to 1$); $Y_t$ = time in state 1. $\\dfrac{Y_t - \\frac{\\alpha_2}{\\alpha_1 + \\alpha_2}t}{\\bar\\sigma\\sqrt t}$ is approximately normal with $\\bar\\sigma^2 = \\dfrac{2\\alpha_1\\alpha_2}{(\\alpha_1 + \\alpha_2)^3}$.",
+            "$\\alpha_1 = 1$, $\\alpha_2 = 2$: share $\\tfrac23$, $\\bar\\sigma^2 = \\tfrac4{27}$; at $t = 1000$, $666.7 \\pm 12.17$."
+          ],
+          "cards": [
+            "STO-06-06"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "6.2 Renewal equation",
+      "items": [
+        {
+          "t": "Renewal theorems",
+          "d": [
+            "$U(t) = \\mathbb{E}(N_t + 1)$. Theorem I: $U(t)/t \\to 1/\\mu$ (6.3); needs a tail bound beyond the law of large numbers (Exercise 6.5).",
+            "Theorem II: nonlattice, $U(t + r) - U(t) \\to r/\\mu$ (6.4); lattice with period $a$ (the largest $a$ with values in $\\{0, a, 2a, \\dots\\}$), $U((n+1)a) - U(na) \\to a/\\mu$. Integer lifetimes give no events in $(n, n + \\tfrac12]$."
+          ],
+          "cards": [
+            "STO-06-07",
+            "STO-06-08"
+          ]
+        },
+        {
+          "t": "U for the example",
+          "d": [
+            "E: $U(t) = 1 + t/5$. U: $U(t) = e^{t/10}$ on $[0, 10]$ (from $U' = U/10$); $U(5, 10, 20, 50) = 1.649, 2.718, 4.671, 10.667$.",
+            "Offsets $U(t) - t/\\mu \\to \\mathbb{E}T^2/(2\\mu^2)$: 1 (E), $\\tfrac23$ (U). For U, $U(t + 5) - U(t) = 1.070, 0.939, 0.995, 1.000$ at $t = 5, 10, 20, 40$."
+          ],
+          "cards": [
+            "STO-06-09"
+          ]
+        },
+        {
+          "t": "Convolutions",
+          "d": [
+            "$F * G(t) = \\int_0^tF(t - s)dG(s)$ is the law of $X + Y$. $\\{N_t \\ge n\\} = \\{T_1 + \\dots + T_n \\le t\\}$ gives $U = \\sum_{n \\ge 0}F^{(n)}$.",
+            "Uniform on $[0, 10]$: $F^{(n)}(10) = \\tfrac1{n!}$, so $U(10) = e$."
+          ],
+          "cards": [
+            "STO-06-10"
+          ]
+        },
+        {
+          "t": "The renewal equation",
+          "d": [
+            "Condition on $T_1$: $\\mathbb{P}\\{A_t \\le x\\} = 1_{[0,x]}(t)[1 - F(t)] + \\int_0^t\\mathbb{P}\\{A_{t-s} \\le x\\}dF(s)$ (6.5). General form $\\varphi = h + \\varphi * F$ (6.6); $U = 1 + U * F$.",
+            "Associativity $(\\varphi * F) * G = \\varphi * (F * G)$ (6.7). Unique solution $\\varphi = h * U$: a difference of solutions satisfies $\\psi = \\psi * F^{(n)}$, bounded by $2MF^{(n)}(t) \\to 0$.",
+            "Limit (6.8), $F$ nonlattice, $h$ bounded and integrable: $\\varphi(t) \\to \\tfrac1\\mu\\int_0^\\infty h$. Rigorously $h$ should be directly Riemann integrable; every $h$ here is."
+          ],
+          "cards": [
+            "STO-06-11",
+            "STO-06-12",
+            "STO-06-13"
+          ]
+        },
+        {
+          "t": "Long-run age",
+          "d": [
+            "$\\Psi_A(x) = \\tfrac1\\mu\\int_0^x[1 - F(s)]ds$, density $\\psi_A = \\tfrac{1 - F(x)}{\\mu}$; it integrates to $\\tfrac1\\mu\\int r\\,dF(r) = 1$.",
+            "Exponential: the age is again exponential. Uniform on $[0, 10]$: $\\Psi_A = \\tfrac x5 - \\tfrac{x^2}{100}$ (6.9), $\\mathbb{P}\\{A \\le 5\\} = 0.75$, mean $\\tfrac{10}{3}$: young ages more likely."
+          ],
+          "cards": [
+            "STO-06-14"
+          ]
+        },
+        {
+          "t": "Residual and total life",
+          "d": [
+            "Residual: $h(t) = F(t + x) - F(t)$, and $\\Psi_B = \\Psi_A$ (for each split $r + s = T_i$, the moment with age $r$, residual $s$ pairs with the one with age $s$, residual $r$).",
+            "Total: $h(t) = 1_{[0,x]}(t)[F(x) - F(t)]$, $\\Psi_C(x) = \\tfrac1\\mu\\big[xF(x) - \\int_0^xF\\big]$, density $\\psi_C = \\tfrac{xf(x)}{\\mu}$ (6.10): length bias.",
+            "E vs U: $\\psi_A = \\psi_B$ is $\\tfrac15e^{-x/5}$ vs $\\tfrac15 - \\tfrac x{50}$; means 5 vs $\\tfrac{10}{3}$; $\\psi_C$ is Gamma(2, $\\tfrac15$) vs $\\tfrac x{50}$; means 10 vs $\\tfrac{20}{3}$; $\\mathbb{P}\\{C \\le 5\\} = 0.264$ vs $\\tfrac14$; $\\mathbb{P}\\{A > 8, B > 8\\} = 0.041 = 0.202^2$ vs 0."
+          ],
+          "cards": [
+            "STO-06-15",
+            "STO-06-16",
+            "STO-06-17"
+          ]
+        },
+        {
+          "t": "Inspection paradox",
+          "d": [
+            "Mean residual life $\\tfrac{\\mathbb{E}T^2}{2\\mu}$; larger than $\\mu$ iff $\\sigma^2 > \\mu^2$. E sits on the boundary (5); U gives $\\tfrac{10}{3} < 5$; Exercise 6.6 gives about $3\\mu$; Exercise 6.9 gives infinity with $\\mu < \\infty$."
+          ],
+          "cards": [
+            "STO-06-18"
+          ]
+        },
+        {
+          "t": "Stationary process",
+          "d": [
+            "Delay $Y$ with law $\\Psi_B$: then $N_t - N_s$ has the law of $N_{t-s}$. The Poisson process is already stationary; version U needs a first bulb with density $\\tfrac15 - \\tfrac x{50}$."
+          ],
+          "cards": [
+            "STO-06-19"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "6.3 Discrete renewal processes",
+      "items": [
+        {
+          "t": "The age chain",
+          "d": [
+            "Integer lifetimes, $p_n = \\mathbb{P}\\{T = n\\}$, period 1. Hazard $\\lambda_n = \\tfrac{p_n}{1 - F(n-1)}$. From age $n$: to 0 with probability $\\lambda_{n+1}$, to $n + 1$ otherwise. Irreducible, aperiodic, positive recurrent on $\\{0, \\dots, K - 1\\}$.",
+            "Uniform on $\\{1, \\dots, 10\\}$: $\\mu = \\tfrac{11}{2}$, $\\lambda_n = \\tfrac1{11 - n}$; $\\lambda_1 = \\tfrac1{10}$, $\\lambda_5 = \\tfrac16$, $\\lambda_{10} = 1$."
+          ],
+          "cards": [
+            "STO-06-20"
+          ]
+        },
+        {
+          "t": "Invariant probability",
+          "d": [
+            "$\\pi(n+1) = \\tfrac{1 - F(n+1)}{1 - F(n)}\\pi(n)$ for $n \\ge 0$, so $\\pi(n) = [1 - F(n)]\\pi(0)$; $\\sum_n[1 - F(n)] = \\mu$ gives $\\pi(0) = 1/\\mu$.",
+            "Event at $j$ ⇔ $A_j = 0$: $\\mathbb{P}\\{\\text{event at } j\\} \\to 1/\\mu$ (theorem II, period 1), and $\\psi_A(n) = \\tfrac{1 - F(n)}{\\mu}$.",
+            "Uniform example: $u_j = 0.1, 0.1464, 0.2358, 0.1829, 0.1818$ at $j = 1, 5, 10, 20, 60$, limit $\\tfrac2{11}$."
+          ],
+          "cards": [
+            "STO-06-21",
+            "STO-06-22"
+          ]
+        },
+        {
+          "t": "Residual and total life",
+          "d": [
+            "$\\psi_B(n) = \\tfrac{1 - F(n-1)}{\\mu} = \\psi_A(n - 1)$ (residual at least 1, age can be 0); $\\psi_C(n) = \\tfrac{np_n}{\\mu}$."
+          ],
+          "cards": [
+            "STO-06-23"
+          ]
+        },
+        {
+          "t": "Examples",
+          "d": [
+            "Bernoulli($p$): $\\psi_A(n) = p(1-p)^n$, $\\psi_B(n) = p(1-p)^{n-1}$, $\\psi_C(n) = np^2(1-p)^{n-1}$; age and residual independent. $p = 0.3$: $\\psi_C(3) = 0.1323$.",
+            "Uniform on $\\{1, \\dots, 10\\}$: $\\psi_A = \\tfrac{10 - n}{55}$, $\\psi_B = \\tfrac{11 - n}{55}$, $\\psi_C = \\tfrac n{55}$; means 3, 4, 7 (against $\\tfrac{10}3, \\tfrac{10}3, \\tfrac{20}3$ for uniform on $[0, 10]$). Not independent: $A = 9$ forces $B = 1$."
+          ],
+          "cards": [
+            "STO-06-24",
+            "STO-06-25"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "6.4 M/G/1 and G/M/1 queues",
+      "items": [
+        {
+          "t": "M/G/1: busy period",
+          "d": [
+            "Poisson arrivals (rate $\\lambda$), service law $F$ with mean $\\mu$, $\\lambda\\mu < 1$. Busy period $S_1 = U_1 + \\dots + U_\\tau$; Wald gives $\\mathbb{E}S_1 = \\mu\\,\\mathbb{E}\\tau$ (6.11).",
+            "Embedded chain $Y_n$ (left after the $n$-th departure): steps $\\ge -1$ with mean $\\lambda\\mu - 1$, so $\\mathbb{E}\\tau = \\tfrac{1}{1 - \\lambda\\mu}$ and $\\mathbb{E}S_1 = \\tfrac{\\mu}{1 - \\lambda\\mu} = \\tfrac{1}{\\rho - \\lambda}$ with the book's $\\rho = 1/\\mu$.",
+            "Busy fraction $\\lambda\\mu$; recurrent at $\\lambda = \\rho$ (idle fraction → 0), transient for $\\lambda > \\rho$."
+          ],
+          "cards": [
+            "STO-06-26",
+            "STO-06-27"
+          ]
+        },
+        {
+          "t": "M/G/1: two versions",
+          "d": [
+            "$\\lambda = 0.1$/min, mean service 5. Uniform service on $[0, 10]$: $q_k = 1 - e^{-1}\\sum_{i \\le k}\\tfrac1{i!}$ = 0.632, 0.264, 0.080, 0.019. Exponential: $q_k = \\tfrac23(\\tfrac13)^k$ = 0.667, 0.222, 0.074, 0.025.",
+            "Both: $\\mathbb{E}\\tau = 2$, $\\mathbb{E}S_1 = 10$ min, idle mean 10 min, busy fraction $\\tfrac12$. Only $\\mu$ matters."
+          ],
+          "cards": [
+            "STO-06-28"
+          ]
+        },
+        {
+          "t": "G/M/1",
+          "d": [
+            "General gaps (mean $1/\\lambda$), exponential service at rate $\\rho > \\lambda$. $Y_n$ = number present just before the $n$-th arrival is Markov; $q_k$ = probability of $k$ services in a gap, mean $\\rho/\\lambda > 1$.",
+            "Invariant $\\pi(j) = \\beta^j(1 - \\beta)$, $\\beta \\in (0, 1)$ the root of $\\beta = \\sum_jq_j\\beta^j = \\mathbb{E}e^{-\\rho(1-\\beta)T}$.",
+            "Mean gap 10, service mean 5: exponential gaps $\\beta = \\tfrac12$; gaps uniform on $[0, 20]$, $\\beta = \\tfrac{1 - e^{-4(1-\\beta)}}{4(1-\\beta)} \\approx 0.361$, so arrivals find the server free 64% of the time against 50%."
+          ],
+          "cards": [
+            "STO-06-29",
+            "STO-06-30"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Exercise map",
+      "items": [
+        {
+          "t": "6.1–6.4: one question, four laws",
+          "d": [
+            "In equilibrium: (a) $\\mathbb{P}\\{A \\ge 50\\}$, (b) $\\mathbb{P}\\{B \\ge 50\\}$ = (a), (c) $\\mathbb{P}\\{C \\ge 150\\}$, (d) $\\mathbb{P}\\{B \\ge 50 \\mid A = 90\\}$.",
+            "6.1 uniform $[100, 200]$: $\\tfrac23, \\tfrac23, \\tfrac7{12}, \\tfrac35$. 6.2 exponential mean 150: $e^{-1/3}, e^{-1/3}, 2e^{-1}, e^{-1/3}$.",
+            "6.3 $f = \\tfrac1{t\\ln 2}$: $1 - \\tfrac{\\ln 2}2 \\approx 0.653$ twice, $\\tfrac12$ ($C$ uniform), $\\log_2\\tfrac{10}7 \\approx 0.515$. 6.4 100 or 200: $\\tfrac23, \\tfrac23, \\tfrac23, \\tfrac12$ (lattice: time average)."
+          ],
+          "cards": [
+            "STO-06-31",
+            "STO-06-32"
+          ]
+        },
+        {
+          "t": "Other exercises",
+          "d": [
+            "6.5: blocks give $\\mathbb{P}\\{N_t \\ge jk\\} \\le \\mathbb{P}\\{N_t \\ge j\\}^k$, a geometric tail, hence theorem I.",
+            "6.6: 1 or $10\\pi$: $\\mathbb{P}\\{C = 10\\pi\\} \\approx 0.777$; mean residual $\\tfrac{9 + 100\\pi^2}{18 + 20\\pi} \\approx 12.32 \\approx 3.05\\mu$.",
+            "6.7: alternating brands: $\\tfrac37$; $\\psi_A = \\tfrac{(1 - F_X) + (1 - F_Y)}{3.5}$; $\\psi_C = \\tfrac{c(f_X + f_Y)}{3.5}$, mean $\\tfrac{40}{21}$; random choice changes nothing.",
+            "6.8: M/G/1, $\\lambda = 1$, $\\mu = \\tfrac7{12}$: $\\tfrac7{12}$ h, $\\tfrac75$ h, $\\tfrac5{12}$. 6.9: $f = 2t^{-3}$ on $[1, \\infty)$: $\\mu = 2$, $\\mathbb{E}B = \\infty$. 6.10: $\\tilde U = (1 - q)U$."
+          ],
+          "cards": [
+            "STO-06-33",
+            "STO-06-34",
+            "STO-06-35",
+            "STO-06-36",
+            "STO-06-37",
+            "STO-06-38"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Summary and recipe",
+      "items": [
+        {
+          "t": "The renewal-equation recipe",
+          "d": [
+            "1. Condition on $T_1$. 2. Write $h(t)$, the answer if no renewal has happened by $t$. 3. Solve: $\\varphi = h * U$. 4. Limit: $\\tfrac1\\mu\\int_0^\\infty h$ (nonlattice).",
+            "$U$: $h = 1$. Age: $1_{[0,x]}(t)[1 - F(t)]$, law $\\tfrac{1 - F}{\\mu}$, mean $\\tfrac{\\mathbb{E}T^2}{2\\mu}$. Residual: $F(t + x) - F(t)$, same law (discrete: shifted by 1). Total: $1_{[0,x]}(t)[F(x) - F(t)]$, law $\\tfrac{xf}{\\mu}$ (discrete $\\tfrac{np_n}\\mu$), mean $\\tfrac{\\mathbb{E}T^2}{\\mu}$."
+          ],
+          "cards": [
+            "STO-06-39"
+          ]
+        },
+        {
+          "t": "Which tool",
+          "d": [
+            "Events by $t$: law of large numbers, CLT with sd $\\sigma\\mu^{-3/2}\\sqrt t$, theorem I. Events in a late window: theorem II. State at a late time: renewal equation and (6.8), or the age chain's $\\pi$. Queues: renewal cycles with Wald; embedded chain for G/M/1."
+          ],
+          "cards": [
+            "STO-06-40"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Y",
+          "d": [
+            "The delay in (6.1); the queue length in Example 4; time in state 1 in Example 5; the embedded chain in 6.4, where the book's “$\\mathbb{E}(Y_i)$” means the mean step."
+          ],
+          "cards": [
+            "STO-06-02",
+            "STO-06-06",
+            "STO-06-26"
+          ]
+        },
+        {
+          "t": "μ and ρ",
+          "d": [
+            "$\\mu$ is the mean lifetime, in M/G/1 the mean service time. The book's $\\rho = 1/\\mu$ is a service rate, not the utilisation $\\lambda\\mu$."
+          ],
+          "cards": [
+            "STO-06-27"
+          ]
+        },
+        {
+          "t": "λ",
+          "d": [
+            "Poisson rate (6.1–6.2); hazard $\\lambda_n$ (6.3); arrival rate (6.4)."
+          ],
+          "cards": [
+            "STO-06-20"
+          ]
+        },
+        {
+          "t": "U and q",
+          "d": [
+            "$U(t)$ is the renewal function, $U_i$ are service times in 6.4. $q_k$: arrivals per service in M/G/1, services per gap in G/M/1."
+          ],
+          "cards": [
+            "STO-06-26",
+            "STO-06-29"
+          ]
+        },
+        {
+          "t": "ψ",
+          "d": [
+            "Densities in continuous time (6.2), probabilities in discrete time (6.3). Example numbers restart in each section."
+          ],
+          "cards": [
+            "STO-06-21"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Errata",
+      "items": [
+        {
+          "t": "LW p132",
+          "d": [
+            "Example 3: $S_1 = \\inf\\{t > R_1 : X_t = x\\}$ is a clock time; it should be $S_1 = \\inf\\{t > 0 : X_{R_1+t} = x\\}$."
+          ],
+          "cards": [
+            "STO-06-03"
+          ]
+        },
+        {
+          "t": "LW p135",
+          "d": [
+            "CLT denominator $\\sigma\\mu^{3/2}\\sqrt t$ should be $\\sigma\\mu^{-3/2}\\sqrt t$."
+          ],
+          "cards": [
+            "STO-06-05"
+          ]
+        },
+        {
+          "t": "LW p136–137",
+          "d": [
+            "“For $T \\ge 0$” should be “for $t \\ge 0$”. The period is the largest, not the smallest, $a$ with values in $\\{ak\\}$."
+          ],
+          "cards": [
+            "STO-06-08"
+          ]
+        },
+        {
+          "t": "LW p144",
+          "d": [
+            "Exercise 6.6 is cited for “distributions of densities $f(x)$”; it is discrete."
+          ],
+          "cards": [
+            "STO-06-18"
+          ]
+        },
+        {
+          "t": "LW p145",
+          "d": [
+            "The recursion for $\\pi(n+1)$ is stated for $n > 0$; it holds for $n \\ge 0$."
+          ],
+          "cards": [
+            "STO-06-21"
+          ]
+        },
+        {
+          "t": "LW p147",
+          "d": [
+            "$\\psi_A(n) = p\\sum_{j=m+1}^\\infty(1-p)^{m-1}p$ should sum over $m$ from $n + 1$; $\\varphi_A, \\varphi_B, \\varphi_C$ should be $\\psi_A, \\psi_B, \\psi_C$."
+          ],
+          "cards": [
+            "STO-06-24"
+          ]
+        },
+        {
+          "t": "LW p149",
+          "d": [
+            "$\\mathbb{E}(\\tau) = -1/\\mathbb{E}(Y_i)$: here $\\mathbb{E}(Y_i)$ means the mean step $\\lambda\\mu - 1$."
+          ],
+          "cards": [
+            "STO-06-26"
+          ]
+        },
+        {
+          "t": "LW p152",
+          "d": [
+            "Exercise 6.6(a) calls $\\Psi_C$ the age distribution; it is the total-life distribution."
+          ],
+          "cards": [
+            "STO-06-34"
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "STO-06-01",
+      "g": "6.1 Introduction",
+      "k": "What is new",
+      "q": "(1) Which question does the theory of renewal processes answer? (2) Why is the count $N_t$ not a Markov process in general, and what must be added? (3) What is the chapter's one method, and where has it appeared before? (4) Compare with Markov chains: time between events, what predicts the future, main tool, long-run answer.",
+      "pts": [
+        "(1) A component is replaced as soon as it fails, with independent lifetimes of any distribution (not necessarily exponential). How many replacements happen by time $t$, and what does the system look like at a large time: how old is the current component, how long will it still last, how long is its whole life?",
+        "(2) Without the exponential's loss of memory, the chance of the next failure depends on how long ago the last one was. Add the age $A_t$: the pair $(N_t, A_t)$ is Markov.",
+        "(3) Condition on the first renewal: after it the process starts afresh. This is first-step analysis again, in continuous time; it gives the renewal equation.",
+        "(4) Markov chains: geometric or exponential gaps; the current state; a linear system; $\\pi$ with mean return time $1/\\pi(x)$. Renewal: any lifetime law $F$; the count and the age; the renewal equation $\\varphi = h + \\varphi * F$; about $1/\\mu$ events per unit time and limit laws for age, residual and total life."
+      ],
+      "pit": "",
+      "src": "LW p131–133",
+      "seen": []
+    },
+    {
+      "id": "STO-06-02",
+      "g": "6.1 Introduction",
+      "k": "Definition",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. (1) Write $N_t$ as a formula. (2) Lifetimes $3, 8, 1$: give $N_t$ at $t = 2, 3, 10, 11.5, 12$. (3) At $t = 10$ give the age, residual life and total life of the component in place. (4) How is a delayed start defined, and which event does it count?",
+      "pts": [
+        "(1) $N_t = 0$ for $t < T_1$, and otherwise $N_t = \\max\\{n : T_1 + \\dots + T_n \\le t\\}$; the $n$-th event happens at $T_1 + \\dots + T_n$.",
+        "(2) Events at 3, 11, 12: $N_t = 0, 1, 1, 2, 3$.",
+        "(3) The component was installed at 3 and fails at 11: $A_{10} = 7$, $B_{10} = 1$, $C_{10} = 8 = T_2$.",
+        "(4) A first event after an independent delay $Y \\ge 0$ (possibly with another law), then gaps $T_1, T_2, \\dots$: $N_t = 0$ for $t < Y$ and $N_t = \\min\\{n : Y + T_1 + \\dots + T_n > t\\}$ for $t \\ge Y$ (6.1). It counts the event at $Y$ too."
+      ],
+      "pit": "",
+      "src": "LW p131",
+      "seen": []
+    },
+    {
+      "id": "STO-06-03",
+      "g": "6.1 Introduction",
+      "k": "Examples 1–4",
+      "q": "Name the lifetimes $T_i$, and what is known about them, in each example of a renewal process: (1) a Poisson process with rate $\\lambda$; (2) an irreducible positive recurrent discrete-time Markov chain with $X_0 = x$; (3) a continuous-time Markov chain with $X_0 = x$; (4) an M/G/1 queue started empty. (5) What does a chain started at $y \\ne x$ add?",
+      "pts": [
+        "(1) Exponential gaps, $F(t) = 1 - e^{-\\lambda t}$, $\\mu = 1/\\lambda$.",
+        "(2) Times between successive returns to $x$; $F$ is hard to compute from $P$, but $\\mu = 1/\\pi(x)$.",
+        "(3) $T_i = R_i + S_i$: a holding time at $x$, exponential with rate $\\alpha(x)$, then the time away until the return; $S_i$ is hard.",
+        "(4) $T_i = R_i + S_i$: an idle time, exponential with rate $\\lambda$, then a busy period; $S_i$ is found later in the chapter. The queue length is not Markov, but the cycles are independent and identically distributed.",
+        "(5) A delayed start: the first visit to $x$ is the delay $Y$."
+      ],
+      "pit": "Example 3 in the book defines $S_1 = \\inf\\{t > R_1 : X_t = x\\}$, a clock time, so $R_1 + S_1$ counts $R_1$ twice. It should be the duration $S_1 = \\inf\\{t > 0 : X_{R_1 + t} = x\\}$.",
+      "src": "LW p131–133",
+      "seen": []
+    },
+    {
+      "id": "STO-06-04",
+      "g": "6.1 Introduction",
+      "k": "Law of large numbers",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. (1) State the law of large numbers for $N_t$. (2) Starting from the strong law for $T_1 + \\dots + T_n$, bound $N_t$ at the times $\\mu n(1 \\pm \\varepsilon)$. (3) Turn this into bounds for $N_t$ at a large time $t$. (4) Give the answer for the running example (bulbs with mean life 5 months).",
+      "pts": [
+        "(1) With probability one, $\\lim_{t \\to \\infty}\\dfrac{N_t}{t} = \\dfrac1\\mu$ (6.2).",
+        "(2) For large $n$ the $n$-th event time lies between $\\mu n(1 - \\varepsilon)$ and $\\mu n(1 + \\varepsilon)$: $N_{\\mu n(1-\\varepsilon)} \\le n$ and $N_{\\mu n(1+\\varepsilon)} \\ge n$.",
+        "(3) Solve for $n$ in each: for all large $t$, $\\dfrac{t}{\\mu(1+\\varepsilon)} \\le N_t \\le \\dfrac{t}{\\mu(1-\\varepsilon)}$.",
+        "(4) One failure every 5 months on average: $N_t/t \\to 0.2$, whatever the shape of $F$."
+      ],
+      "pit": "",
+      "src": "LW p133–134",
+      "seen": []
+    },
+    {
+      "id": "STO-06-05",
+      "g": "6.1 Introduction",
+      "k": "Central limit theorem",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. (1) State the central limit theorem for $N_t$. (2) Derive it from $T_1 + \\dots + T_n \\approx n\\mu + \\sigma\\sqrt nB$ with $B$ a unit normal. (3) Check it against the Poisson process. (4) Give the standard deviation of $N_{1000}$ for the running example, version E (exponential, mean 5) and version U (uniform on $[0, 10]$).",
+      "pts": [
+        "(1) $\\dfrac{N_t - t/\\mu}{\\sigma\\mu^{-3/2}\\sqrt t}$ approaches a standard normal distribution as $t \\to \\infty$.",
+        "(2) The $n$-th event is late by $\\sigma\\sqrt nB$; that stretch holds about $\\sigma\\sqrt n|B|/\\mu$ events, so $N_{n\\mu} \\approx n - \\tfrac\\sigma\\mu\\sqrt nB$. Put $t = n\\mu$ and replace $-B$ by $B$: $$N_t \\approx \\frac t\\mu + \\frac{\\sigma}{\\mu^{3/2}}\\sqrt t\\,B.$$",
+        "(3) Exponential: $\\sigma^2 = \\mu^2$, so the variance is $\\sigma^2t/\\mu^3 = t/\\mu$, the Poisson variance.",
+        "(4) Mean 200 in both. E: $5 \\cdot 5^{-3/2}\\sqrt{1000} = \\sqrt{200} \\approx 14.14$. U: $\\sqrt{25/3} \\cdot 5^{-3/2}\\sqrt{1000} = \\sqrt{200/3} \\approx 8.17$: more regular lifetimes, a steadier count."
+      ],
+      "pit": "The book prints the denominator as $\\sigma\\mu^{3/2}\\sqrt t$; it should be $\\sigma\\mu^{-3/2}\\sqrt t$, as in the line above it. The printed version gives about 1768 instead of 14 for version E.",
+      "src": "LW p134–135",
+      "seen": []
+    },
+    {
+      "id": "STO-06-06",
+      "g": "6.1 Introduction",
+      "k": "Time in one state",
+      "q": "A continuous-time chain on $\\{1, 2\\}$ jumps $1 \\to 2$ at rate $\\alpha_1$ and $2 \\to 1$ at rate $\\alpha_2$, $X_0 = 1$; $Y_t = \\int_0^tI\\{X_s = 1\\}ds$ is the time spent in state 1 up to $t$. (1) Which renewal cycles are used, with means and variances? (2) What long-run fraction of time is spent in state 1? (3) State the central limit theorem for $Y_t$. (4) Evaluate for $\\alpha_1 = 1$, $\\alpha_2 = 2$, $t = 1000$.",
+      "pts": [
+        "(1) Cycle = time in 1 (mean $\\mu_1 = 1/\\alpha_1$, variance $1/\\alpha_1^2$) + time in 2 (mean $\\mu_2 = 1/\\alpha_2$, variance $1/\\alpha_2^2$), all independent.",
+        "(2) $\\dfrac{\\mu_1}{\\mu_1 + \\mu_2} = \\dfrac{\\alpha_2}{\\alpha_1 + \\alpha_2}$.",
+        "(3) $\\dfrac{Y_t - \\frac{\\alpha_2}{\\alpha_1 + \\alpha_2}t}{\\bar\\sigma\\sqrt t}$ approaches a unit normal, with $\\bar\\sigma^2 = \\dfrac{2\\alpha_1\\alpha_2}{(\\alpha_1 + \\alpha_2)^3}$. Same argument as for $N_t$: after $n$ cycles both the clock and the time in 1 are normal, and the clock error is converted into time in 1 at the rate $\\tfrac{\\mu_1}{\\mu_1 + \\mu_2}$.",
+        "(4) Share $\\tfrac23$ (the invariant probability $\\pi(1)$), $\\bar\\sigma^2 = \\tfrac{4}{27}$: $Y_{1000} \\approx 666.7$ give or take $\\sqrt{4000/27} \\approx 12.17$."
+      ],
+      "pit": "",
+      "src": "LW p135–136",
+      "seen": []
+    },
+    {
+      "id": "STO-06-07",
+      "g": "6.2 Renewal eq.",
+      "k": "Renewal function",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. (1) Define the renewal function $U(t)$. (2) State renewal theorem I. (3) Why does it not follow at once from $N_t/t \\to 1/\\mu$? (4) State renewal theorem II in words.",
+      "pts": [
+        "(1) $U(t) = \\mathbb{E}(N_t + 1)$, the expected number of events in $[0, t]$, counting one at time 0 (a new component is put in at 0).",
+        "(2) $\\lim_{t \\to \\infty}\\dfrac{U(t)}{t} = \\dfrac1\\mu$ (6.3).",
+        "(3) Convergence with probability one does not by itself give convergence of the means (it needs uniform integrability); Exercise 6.5 shows the upper tail of $N_t$ is small enough.",
+        "(4) For large $t$ every window of length $r$ holds about $r/\\mu$ events on average: $\\lim_{t \\to \\infty}\\big[U(t + r) - U(t)\\big] = \\dfrac r\\mu$ (6.4)."
+      ],
+      "pit": "",
+      "src": "LW p136",
+      "seen": [
+        "Ex 6.5"
+      ]
+    },
+    {
+      "id": "STO-06-08",
+      "g": "6.2 Renewal eq.",
+      "k": "Lattice distributions",
+      "q": "(1) Show by an example why renewal theorem II $U(t + r) - U(t) \\to r/\\mu$ can fail. (2) Define a lattice distribution and its period. (3) State renewal theorem II in full. (4) What does the book prove?",
+      "pts": [
+        "(1) Integer lifetimes: events only at integer times, so $U(n + \\tfrac12) = U(n)$ for every integer $n$; the window $(n, n + \\tfrac12]$ never holds an event.",
+        "(2) $X \\ge 0$ is lattice if for some $a > 0$ its values lie in $\\{0, a, 2a, \\dots\\}$ with probability one; the period is the largest such $a$.",
+        "(3) Nonlattice: $U(t + r) - U(t) \\to r/\\mu$ for every $r > 0$. Lattice with period $a$: $U((n+1)a) - U(na) \\to a/\\mu$.",
+        "(4) Only the lattice case, from the Markov chain convergence theorem (discrete renewal processes)."
+      ],
+      "pit": "The book defines the period as the smallest such $a$. There is none: values in $\\{0, 1, 2, \\dots\\}$ also lie in $\\{0, \\tfrac12, 1, \\dots\\}$. It must be the largest.",
+      "src": "LW p136–137",
+      "seen": []
+    },
+    {
+      "id": "STO-06-09",
+      "g": "6.2 Renewal eq.",
+      "k": "U(t) for the example",
+      "q": "Running example, bulb lifetimes in months with mean $\\mu = 5$: version E is exponential with mean 5; version U is uniform on $[0, 10]$. (1) Find $U(t)$ for version E. (2) For version U and $0 \\le t \\le 10$, use $U = 1 + U * F$ to find $U(t)$. (3) Compare the values at $t = 5, 10, 20, 50$ with $t/5$. (4) To what do $U(t) - t/5$ and $U(t+5) - U(t)$ tend?",
+      "pts": [
+        "(1) A Poisson process with rate $\\tfrac15$: $N_t$ is Poisson with mean $t/5$, so $U(t) = 1 + t/5$ exactly.",
+        "(2) For $t \\le 10$, $U(t) = 1 + \\tfrac1{10}\\int_0^tU(r)dr$; differentiate: $U' = U/10$, $U(0) = 1$, so $U(t) = e^{t/10}$.",
+        "(3) E: $2, 3, 5, 11$. U: $1.649, 2.718, 4.671, 10.667$. Against $t/5 = 1, 2, 4, 10$.",
+        "(4) Offsets 1 (E) and $\\tfrac23$ (U), i.e. $\\mathbb{E}(T^2)/(2\\mu^2)$ (a standard refinement, not in the book). Windows of length 5 hold $r/\\mu = 1$ event in the limit; for U: $1.070, 0.939, 0.995, 1.000$ at $t = 5, 10, 20, 40$."
+      ],
+      "pit": "",
+      "src": "LW p136–137, p140",
+      "seen": []
+    },
+    {
+      "id": "STO-06-10",
+      "g": "6.2 Renewal eq.",
+      "k": "Convolutions",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. (1) Define the convolution $F * G$ of two distribution functions of nonnegative variables, and say what it is. (2) Define $F^{(n)}$ and $F^{(0)}$. (3) Prove $U(t) = \\sum_{n \\ge 0}F^{(n)}(t)$. (4) Check it for lifetimes uniform on $[0, 10]$ at $t = 10$.",
+      "pts": [
+        "(1) $F * G(t) = \\int_0^tF(t - s)\\,dG(s)$: the distribution function of $X + Y$ for independent $X \\sim F$, $Y \\sim G$ (condition on $Y = s$, need $X \\le t - s$).",
+        "(2) $F^{(n)}$ is the law of $T_1 + \\dots + T_n$ ($F$ convolved $n$ times); $F^{(0)}$ is the point mass at 0.",
+        "(3) $\\mathbb{E}(N_t) = \\sum_{n \\ge 1}\\mathbb{P}\\{N_t \\ge n\\}$, and $\\{N_t \\ge n\\} = \\{T_1 + \\dots + T_n \\le t\\}$: $U(t) = 1 + \\sum_{n \\ge 1}F^{(n)}(t) = \\sum_{n \\ge 0}F^{(n)}(t)$.",
+        "(4) $F^{(n)}(10)$ is the volume of a simplex, $\\tfrac{1}{n!}$; so $U(10) = \\sum_n\\tfrac1{n!} = e$, matching $e^{t/10}$."
+      ],
+      "pit": "",
+      "src": "LW p137–138",
+      "seen": []
+    },
+    {
+      "id": "STO-06-11",
+      "g": "6.2 Renewal eq.",
+      "k": "Renewal equation",
+      "q": "For a renewal process with lifetime distribution $F$ (mean $\\mu$), $A_t$ is the age of the component in place at time $t$ (time since the last renewal), $B_t$ its residual life (time to the next renewal) and $C_t = A_t + B_t$ its total life. (1) Split $\\mathbb{P}\\{A_t \\le x\\}$ on the first renewal $T_1$ and write both cases. (2) Write the resulting equation. (3) What is the general form of a renewal equation, and what are its parts? (4) Which renewal equation does $U$ itself solve?",
+      "pts": [
+        "(1) $T_1 > t$: the first component is still in place, $A_t = t$, contributing $1_{[0,x]}(t)[1 - F(t)]$. First renewal at $s \\le t$: everything restarts with $t - s$ left, contributing $\\int_0^t\\mathbb{P}\\{A_{t-s} \\le x\\}dF(s)$.",
+        "(2) $\\mathbb{P}\\{A_t \\le x\\} = 1_{[0,x]}(t)[1 - F(t)] + \\int_0^t\\mathbb{P}\\{A_{t-s} \\le x\\}dF(s)$ (6.5).",
+        "(3) $\\varphi(t) = h(t) + \\int_0^t\\varphi(t - s)dF(s)$, i.e. $\\varphi = h + \\varphi * F$ (6.6): $h$ is the known “no renewal yet” term, $\\varphi$ the unknown function.",
+        "(4) $U = 1 + U * F$: one event at 0, then a fresh copy after $T_1$."
+      ],
+      "pit": "",
+      "src": "LW p138",
+      "seen": []
+    },
+    {
+      "id": "STO-06-12",
+      "g": "6.2 Renewal eq.",
+      "k": "Solving it",
+      "q": "Consider the renewal equation $\\varphi = h + \\varphi * F$ for $t \\ge 0$, with $\\varphi$ bounded on each $[0, t]$, and the associativity rule $(\\varphi * F) * G = \\varphi * (F * G)$ (6.7). (1) Prove there is at most one solution. (2) Give the solution. (3) Verify it. (4) Read the solution in words.",
+      "pts": [
+        "(1) The difference $\\psi$ of two solutions satisfies $\\psi = \\psi * F$, so $\\psi = \\psi * F^{(n)}$ for every $n$ by (6.7), and $|\\psi(t)| \\le 2M F^{(n)}(t) \\to 0$ since $\\mathbb{P}\\{T_1 + \\dots + T_n \\le t\\} \\to 0$.",
+        "(2) $\\varphi(t) = \\int_0^th(t - s)\\,dU(s) = \\sum_{n \\ge 0}h * F^{(n)}(t)$, i.e. $\\varphi = h * U$.",
+        "(3) $\\varphi * F = \\sum_{n \\ge 0}h * F^{(n+1)} = \\sum_{n \\ge 1}h * F^{(n)} = \\varphi - h$.",
+        "(4) $h$ is the answer if no renewal has happened yet; $dU(s)$ adds up the chances of a renewal at each earlier time $s$, after which $h$ applies to the remaining time $t - s$."
+      ],
+      "pit": "",
+      "src": "LW p139–140",
+      "seen": []
+    },
+    {
+      "id": "STO-06-13",
+      "g": "6.2 Renewal eq.",
+      "k": "The limit (6.8)",
+      "q": "$\\varphi = h * U$ solves the renewal equation $\\varphi = h + \\varphi * F$, where $F$ is nonlattice with mean $\\mu$. (1) State the limit of $\\varphi(t)$ and its hypotheses. (2) Explain why it holds. (3) Why is there a minus sign in the middle form $-\\int_0^th(s)\\,dU(t - s)$? (4) What is the rigorous hypothesis?",
+      "pts": [
+        "(1) If $h$ is bounded with $\\int_0^\\infty|h| < \\infty$: $\\lim_{t \\to \\infty}\\varphi(t) = \\dfrac1\\mu\\int_0^\\infty h(s)\\,ds$ (6.8).",
+        "(2) Renewal theorem II: at late times renewals arrive at rate $1/\\mu$, $dU(s) \\approx ds/\\mu$. Only renewals shortly before $t$ matter, because $h$ is integrable.",
+        "(3) After substituting $s \\to t - s$, $U(t - s)$ decreases in $s$, so $-dU(t - s)$ is a positive measure.",
+        "(4) $h$ directly Riemann integrable. Bounded and integrable is not quite enough in general, but every $h$ in this chapter (differences of monotone functions, or zero outside a finite interval) qualifies."
+      ],
+      "pit": "Every long-run question becomes: write h, integrate it, divide by μ.",
+      "src": "LW p140",
+      "seen": []
+    },
+    {
+      "id": "STO-06-14",
+      "g": "6.2 Renewal eq.",
+      "k": "Long-run age",
+      "q": "For a renewal process with lifetime distribution $F$ (mean $\\mu$), $A_t$ is the age of the component in place at time $t$ (time since the last renewal), $B_t$ its residual life (time to the next renewal) and $C_t = A_t + B_t$ its total life. (1) Apply (6.8) to the age equation, where $h(s) = 1_{[0,x]}(s)[1 - F(s)]$. (2) Show the result is a distribution function. (3) Give its density. (4) Evaluate for lifetimes exponential with rate $\\lambda$, and for lifetimes uniform on $[0, 10]$.",
+      "pts": [
+        "(1) $\\Psi_A(x) = \\lim_t\\mathbb{P}\\{A_t \\le x\\} = \\dfrac1\\mu\\int_0^x[1 - F(s)]\\,ds$.",
+        "(2) As $x \\to \\infty$: write $1 - F(s) = \\int_s^\\infty dF(r)$ and swap the order, $\\tfrac1\\mu\\int_0^\\infty r\\,dF(r) = 1$.",
+        "(3) $\\psi_A(x) = \\dfrac{1 - F(x)}{\\mu}$: proportional to the fraction of components still alive at age $x$.",
+        "(4) Exponential: $\\Psi_A(x) = 1 - e^{-\\lambda x}$, again exponential. Uniform: $\\Psi_A(x) = \\tfrac x5 - \\tfrac{x^2}{100}$ for $x \\le 10$ (6.9), density $\\tfrac15 - \\tfrac{x}{50}$; e.g. $\\mathbb{P}\\{A \\le 5\\} = 0.75$, mean age $\\tfrac{10}{3}$."
+      ],
+      "pit": "The exponential is the only lifetime whose long-run age has the same law as a lifetime.",
+      "src": "LW p140–141",
+      "seen": []
+    },
+    {
+      "id": "STO-06-15",
+      "g": "6.2 Renewal eq.",
+      "k": "Residual life",
+      "q": "For a renewal process with lifetime distribution $F$ (mean $\\mu$), $A_t$ is the age of the component in place at time $t$ (time since the last renewal), $B_t$ its residual life (time to the next renewal) and $C_t = A_t + B_t$ its total life. (1) Write the renewal equation for $\\mathbb{P}\\{B_t \\le x\\}$ and name $h$. (2) Give the solution. (3) Find the long-run law. (4) Explain why it equals the long-run law of the age.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{B_t \\le x\\} = [F(t + x) - F(t)] + \\int_0^t\\mathbb{P}\\{B_{t-s} \\le x\\}dF(s)$, with $h(t) = F(t + x) - F(t)$: no renewal by $t$ and the first component fails in $(t, t + x]$.",
+        "(2) $\\mathbb{P}\\{B_t \\le x\\} = \\int_0^t[F(t - s + x) - F(t - s)]\\,dU(s)$.",
+        "(3) By (6.8), writing $F(s + x) - F(s) = [1 - F(s)] - [1 - F(s + x)]$: $\\Psi_B(x) = \\dfrac1\\mu\\int_0^x[1 - F(s)]\\,ds$.",
+        "(4) Within one lifetime, for every split $r + s = T_i$ there is one moment with age $r$ and residual $s$, and one with age $s$ and residual $r$."
+      ],
+      "pit": "",
+      "src": "LW p141–142",
+      "seen": []
+    },
+    {
+      "id": "STO-06-16",
+      "g": "6.2 Renewal eq.",
+      "k": "Total life",
+      "q": "For a renewal process with lifetime distribution $F$ (mean $\\mu$), $A_t$ is the age of the component in place at time $t$ (time since the last renewal), $B_t$ its residual life (time to the next renewal) and $C_t = A_t + B_t$ its total life. (1) Write the renewal equation for $\\mathbb{P}\\{C_t \\le x\\}$. (2) Find the long-run law $\\Psi_C$. (3) Find its density when $F$ has density $f$. (4) Explain the factor $x$.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{C_t \\le x\\} = 1_{[0,x]}(t)[F(x) - F(t)] + \\int_0^t\\mathbb{P}\\{C_{t-s} \\le x\\}dF(s)$: with no renewal by $t$, $C_t = T_1$ and we need $t < T_1 \\le x$.",
+        "(2) $\\Psi_C(x) = \\dfrac1\\mu\\int_0^x[F(x) - F(s)]\\,ds = \\dfrac1\\mu\\Big[xF(x) - \\int_0^xF(s)\\,ds\\Big]$.",
+        "(3) Differentiate: $\\psi_C(x) = \\dfrac{xf(x)}{\\mu}$ (6.10).",
+        "(4) Length bias: lifetimes near $x$ occur in proportion to $f(x)$, but each one occupies $x$ units of time, so a random moment lands in them in proportion to $xf(x)$."
+      ],
+      "pit": "",
+      "src": "LW p142–143",
+      "seen": []
+    },
+    {
+      "id": "STO-06-17",
+      "g": "6.2 Renewal eq.",
+      "k": "E and U compared",
+      "q": "Running example, bulb lifetimes in months with mean $\\mu = 5$: version E is exponential with mean 5; version U is uniform on $[0, 10]$. In the long run compare: (1) the densities of age and residual life; (2) their means; (3) the density and mean of the total life; (4) $\\mathbb{P}\\{C \\le 5\\}$; (5) whether age and residual life are independent, using $\\mathbb{P}\\{A > 8\\}$ and $\\mathbb{P}\\{A > 8, B > 8\\}$.",
+      "pts": [
+        "(1) E: $\\tfrac15e^{-x/5}$. U: $\\tfrac15 - \\tfrac{x}{50}$ on $(0, 10)$.",
+        "(2) E: 5. U: $\\int_0^{10}x(\\tfrac15 - \\tfrac x{50})dx = \\tfrac{10}{3}$.",
+        "(3) E: $\\lambda^2xe^{-\\lambda x}$, Gamma with parameters 2 and $\\lambda$ (sum of two independent exponentials), mean 10. U: $\\tfrac{x}{50}$ on $(0, 10)$, mean $\\tfrac{20}{3}$. Both are $\\mathbb{E}(T^2)/\\mu$.",
+        "(4) E: $1 - 2e^{-1} \\approx 0.264$. U: $\\tfrac14$.",
+        "(5) E: $e^{-1.6} \\approx 0.202$ and $e^{-3.2} \\approx 0.041 = 0.202^2$, independent. U: $\\tfrac1{25}$ but 0, since $A + B = C \\le 10$: not independent."
+      ],
+      "pit": "A typical bulb lives 5 months; the bulb you find in place lives longer on average (10 and 20/3).",
+      "src": "LW p143",
+      "seen": []
+    },
+    {
+      "id": "STO-06-18",
+      "g": "6.2 Renewal eq.",
+      "k": "Inspection paradox",
+      "q": "For a renewal process with lifetime distribution $F$ (mean $\\mu$), $A_t$ is the age of the component in place at time $t$ (time since the last renewal), $B_t$ its residual life (time to the next renewal) and $C_t = A_t + B_t$ its total life; assume $\\mathbb{E}(T^2) < \\infty$. (1) Compute the long-run mean residual life. (2) When is it larger than the mean life $\\mu$ of a new component? (3) Check the running example (version E exponential with mean 5, version U uniform on $[0, 10]$). (4) Explain the paradox.",
+      "pts": [
+        "(1) Integrate by parts with $u = 1 - F(x)$: $\\dfrac1\\mu\\int_0^\\infty x[1 - F(x)]dx = \\dfrac{\\mathbb{E}(T^2)}{2\\mu}$.",
+        "(2) Exactly when $\\mathbb{E}(T^2) > 2\\mu^2$, i.e. $\\sigma^2 > \\mu^2$.",
+        "(3) E is on the boundary ($\\sigma^2 = \\mu^2 = 25$): 5 months left, as much as a new bulb. U: $\\sigma^2 = \\tfrac{25}{3}$, residual $\\tfrac{100/3}{10} = \\tfrac{10}{3} < 5$.",
+        "(4) You sample a moment, not a component, and a moment is more likely to fall in a long lifetime; the mean total life $\\mathbb{E}(T^2)/\\mu \\ge \\mu$ always. With heavy tails the residual life can exceed $\\mu$ many times, or have infinite mean."
+      ],
+      "pit": "The book cites Exercise 6.6 for “distributions of densities $f(x)$”; that distribution is discrete. The inequality holds with $\\int x^2dF(x)$.",
+      "src": "LW p144",
+      "seen": [
+        "Ex 6.6",
+        "Ex 6.9"
+      ]
+    },
+    {
+      "id": "STO-06-19",
+      "g": "6.2 Renewal eq.",
+      "k": "Stationary process",
+      "q": "$F$ is a nonlattice lifetime distribution with mean $\\mu$. (1) How is a renewal process started already in equilibrium? (2) What property does it have? (3) What is needed for exponential lifetimes with mean 5? (4) For lifetimes uniform on $[0, 10]$?",
+      "pts": [
+        "(1) A delayed process (6.1) whose delay $Y$ has the long-run residual-life law $\\Psi_B$, independent of the $T_i$.",
+        "(2) For every $s < t$, $N_t - N_s$ has the law of $N_{t-s}$: counts in a window depend only on its length.",
+        "(3) Nothing: $\\Psi_B$ is again exponential with mean 5, so the Poisson process is already stationary.",
+        "(4) A first bulb with density $\\tfrac15 - \\tfrac{x}{50}$ on $[0, 10]$."
+      ],
+      "pit": "",
+      "src": "LW p144",
+      "seen": []
+    },
+    {
+      "id": "STO-06-20",
+      "g": "6.3 Discrete",
+      "k": "The age chain",
+      "q": "Lifetimes take values in $\\{1, 2, \\dots\\}$ with $p_n = \\mathbb{P}\\{T_i = n\\}$, distribution function $F$, period 1 and mean $\\mu < \\infty$; $A_j$ is the age at time $j$. (1) Define the hazard $\\lambda_n$. (2) Give the transition probabilities of $A_j$. (3) On which states does it live, and what kind of chain is it? (4) Compute $\\lambda_1, \\lambda_5, \\lambda_{10}$ for $T$ uniform on $\\{1, \\dots, 10\\}$.",
+      "pts": [
+        "(1) $\\lambda_n = \\mathbb{P}\\{T = n \\mid T > n - 1\\} = \\dfrac{p_n}{1 - F(n-1)}$.",
+        "(2) From age $n$: to 0 (replaced) with probability $\\lambda_{n+1}$, to $n + 1$ with probability $1 - \\lambda_{n+1}$.",
+        "(3) On $\\{0, \\dots, K - 1\\}$, $K$ the largest value with $p_K > 0$ (possibly $\\infty$). Irreducible, aperiodic, positive recurrent: the returns to 0 from $A_0 = 0$ are at $T_1 + \\dots + T_n$.",
+        "(4) $\\lambda_n = \\tfrac{1}{11 - n}$: $\\tfrac1{10}, \\tfrac16, 1$. Old bulbs fail more often, and at age 9 for sure, so the chain lives on $\\{0, \\dots, 9\\}$."
+      ],
+      "pit": "",
+      "src": "LW p144–145",
+      "seen": []
+    },
+    {
+      "id": "STO-06-21",
+      "g": "6.3 Discrete",
+      "k": "Invariant = age law",
+      "q": "For the age chain of integer lifetimes ($p_n = \\mathbb{P}\\{T = n\\}$, $F$, mean $\\mu$, period 1): (1) Write the equations $\\pi P = \\pi$. (2) Solve them up to $\\pi(0)$. (3) Find $\\pi(0)$. (4) What two results follow?",
+      "pts": [
+        "(1) $\\pi(n+1) = (1 - \\lambda_{n+1})\\pi(n) = \\dfrac{1 - F(n+1)}{1 - F(n)}\\pi(n)$ for $n \\ge 0$, and $\\pi(0) = \\sum_n\\lambda_{n+1}\\pi(n)$.",
+        "(2) The fractions telescope, with $F(0) = 0$: $\\pi(n) = [1 - F(n)]\\pi(0)$.",
+        "(3) $\\sum_{n \\ge 0}[1 - F(n)] = \\sum_{n \\ge 0}\\sum_{m > n}p_m = \\sum_mmp_m = \\mu$, so $\\pi(0) = 1/\\mu$.",
+        "(4) An event at $j$ means $A_j = 0$, so by the convergence theorem $\\mathbb{P}\\{\\text{event at } j\\} \\to 1/\\mu$: renewal theorem II for period 1. And the long-run age is $\\psi_A(n) = \\pi(n) = \\dfrac{1 - F(n)}{\\mu}$."
+      ],
+      "pit": "The book states the recursion for $n > 0$; it holds, and is needed, for $n = 0$ too.",
+      "src": "LW p145–146",
+      "seen": []
+    },
+    {
+      "id": "STO-06-22",
+      "g": "6.3 Discrete",
+      "k": "Event probabilities",
+      "q": "Lifetimes uniform on $\\{1, \\dots, 10\\}$, $u_j = \\mathbb{P}\\{\\text{event at } j\\}$ with an event at time 0. (1) Give the recursion for $u_j$. (2) Give $u_1, u_5, u_{10}, u_{20}, u_{60}$. (3) What is the limit and why? (4) How else can the same numbers be computed?",
+      "pts": [
+        "(1) Split on the first lifetime: $u_0 = 1$, $u_j = \\sum_kp_ku_{j-k}$.",
+        "(2) $0.1, 0.1464, 0.2358, 0.1829, 0.1818$.",
+        "(3) $1/\\mu = \\tfrac{2}{11} \\approx 0.1818$, by renewal theorem II for period 1 (the age chain's $\\pi(0)$).",
+        "(4) As $(P^j)_{00}$ for the 10-state age chain."
+      ],
+      "pit": "",
+      "src": "LW p146",
+      "seen": []
+    },
+    {
+      "id": "STO-06-23",
+      "g": "6.3 Discrete",
+      "k": "Residual and total",
+      "q": "Integer lifetimes with $p_n = \\mathbb{P}\\{T = n\\}$, $F$, mean $\\mu$; in the long run the age has law $\\pi(m) = [1 - F(m)]/\\mu$, and the residual life $B_j \\ge 1$ is the time to the next event. (1) Find $\\psi_B(n)$ by conditioning on the age. (2) How does it compare with the age law, and why? (3) Find the total-life law $\\psi_C(n)$. (4) What is its continuous analogue?",
+      "pts": [
+        "(1) Given age $m$, $B = n$ needs life exactly $m + n$: probability $\\tfrac{p_{m+n}}{1 - F(m)}$. So $\\psi_B(n) = \\tfrac1\\mu\\sum_{m \\ge 0}p_{n+m} = \\dfrac{1 - F(n-1)}{\\mu}$.",
+        "(2) $\\psi_B(n) = \\psi_A(n - 1)$: shifted by one, because the residual life is at least 1 while the age can be 0.",
+        "(3) Given age $m \\le n - 1$, life exactly $n$: $\\psi_C(n) = \\sum_{m=0}^{n-1}\\tfrac{p_n}{\\mu} = \\dfrac{np_n}{\\mu}$.",
+        "(4) $\\psi_C(x) = xf(x)/\\mu$: length bias."
+      ],
+      "pit": "",
+      "src": "LW p146",
+      "seen": []
+    },
+    {
+      "id": "STO-06-24",
+      "g": "6.3 Discrete",
+      "k": "Bernoulli process",
+      "q": "Trials succeed independently with probability $p$, and $N_j$ counts successes in the first $j$ trials. (1) What are the lifetimes and $\\mu$? (2) Give the long-run laws of age, residual life and total life. (3) Are age and residual life independent? (4) Check one value for $p = 0.3$.",
+      "pts": [
+        "(1) Geometric: $\\mathbb{P}\\{T = n\\} = (1-p)^{n-1}p$, $n \\ge 1$; $\\mu = 1/p$.",
+        "(2) $\\psi_A(n) = p(1-p)^n$ for $n \\ge 0$ (a geometric minus 1); $\\psi_B(n) = p(1-p)^{n-1}$ (geometric); $\\psi_C(n) = np^2(1-p)^{n-1}$.",
+        "(3) Yes: $\\psi_C$ is the law of the sum of independent variables with laws $\\psi_A$ and $\\psi_B$, the discrete form of the exponential case.",
+        "(4) $\\psi_C(3) = 3 \\cdot 0.09 \\cdot 0.49 = 0.1323$, which equals $\\sum_{m=0}^{2}\\psi_A(m)\\psi_B(3 - m)$."
+      ],
+      "pit": "The book writes the sum for $\\psi_A$ as $\\sum_{j=m+1}^\\infty(1-p)^{m-1}p$; the index should be $m$ from $n + 1$. It also writes $\\varphi_A, \\varphi_B, \\varphi_C$ for $\\psi_A, \\psi_B, \\psi_C$.",
+      "src": "LW p147",
+      "seen": []
+    },
+    {
+      "id": "STO-06-25",
+      "g": "6.3 Discrete",
+      "k": "Discrete vs uniform",
+      "q": "Compare lifetimes uniform on $\\{1, \\dots, 10\\}$ with lifetimes uniform on $[0, 10]$: (1) $\\mu$; (2) long-run laws of age, residual life and total life; (3) their means; (4) whether age and residual life are independent in the discrete case.",
+      "pts": [
+        "(1) $\\tfrac{11}{2}$ and 5.",
+        "(2) Discrete: $\\psi_A(n) = \\tfrac{10 - n}{55}$ ($n = 0, \\dots, 9$), $\\psi_B(n) = \\tfrac{11 - n}{55}$ ($n = 1, \\dots, 10$), $\\psi_C(n) = \\tfrac{n}{55}$. Continuous: $\\tfrac{10 - x}{50}$ for age and residual, $\\tfrac{x}{50}$ for total.",
+        "(3) Discrete: 3, 4, 7, with $3 + 4 = 7 = \\mathbb{E}(T^2)/\\mu = 38.5/5.5$. Continuous: $\\tfrac{10}{3}, \\tfrac{10}{3}, \\tfrac{20}{3}$.",
+        "(4) No: $\\mathbb{P}\\{A = 9\\} = \\mathbb{P}\\{B = 10\\} = \\tfrac1{55}$, but $A = 9$ forces $C = 10$ and $B = 1$."
+      ],
+      "pit": "In discrete time the present step counts in the residual life, not in the age.",
+      "src": "LW p147",
+      "seen": []
+    },
+    {
+      "id": "STO-06-26",
+      "g": "6.4 Queues",
+      "k": "M/G/1 busy period",
+      "q": "Customers arrive as a Poisson process with rate $\\lambda$; one server; service times $U_1, U_2, \\dots$ are independent with law $F$ and mean $\\mu$, $\\lambda\\mu < 1$. In a busy period started by one customer, $Y_n$ is the number left right after the $n$-th departure ($Y_0 = 1$), and $\\tau = \\min\\{n : Y_n = 0\\}$. (1) Write the length $S_1$ of the busy period. (2) Why is $\\mathbb{E}(S_1) = \\mathbb{E}(U_i)\\mathbb{E}(\\tau)$ although $\\tau$ depends on the $U_i$? (3) Find $\\mathbb{E}(\\tau)$ with Wald's equation. (4) Find the mean step.",
+      "pts": [
+        "(1) $S_1 = U_1 + \\dots + U_\\tau$, with $Y_i = Y_{i-1} + (\\text{arrivals during service } i) - 1$.",
+        "(2) $\\tau$ is a stopping time for the information in $Y_1..Y_n$ and $U_1..U_n$, and later services are independent of it: Wald's equation (6.11), given $\\mathbb{E}(\\tau) < \\infty$.",
+        "(3) Steps $\\xi_i = Y_i - Y_{i-1} \\ge -1$ with mean $m < 0$; $Y_\\tau - Y_0 = -1$, so $m\\,\\mathbb{E}(\\tau) = -1$ and $\\mathbb{E}(\\tau) = -1/m$.",
+        "(4) Given a service of length $s$, arrivals are Poisson with mean $\\lambda s$: $q_k = \\int e^{-\\lambda s}\\tfrac{(\\lambda s)^k}{k!}dF(s)$, $\\sum kq_k = \\lambda\\mu$, so $m = \\lambda\\mu - 1$."
+      ],
+      "pit": "The book writes $\\mathbb{E}(\\tau) = -1/\\mathbb{E}(Y_i)$ and “if $\\mathbb{E}(Y_i) < 0$”: there $Y_i$ means the step $Y_i - Y_{i-1}$, not the queue length.",
+      "src": "LW p148–149",
+      "seen": []
+    },
+    {
+      "id": "STO-06-27",
+      "g": "6.4 Queues",
+      "k": "Busy fraction",
+      "q": "M/G/1 queue: arrival rate $\\lambda$, mean service time $\\mu$, $\\lambda\\mu < 1$; the book writes $\\rho = 1/\\mu$. (1) Give $\\mathbb{E}(\\tau)$ and $\\mathbb{E}(S_1)$ in terms of $\\lambda, \\mu$ and of $\\lambda, \\rho$. (2) Find the long-run fraction of time the server is busy. (3) What happens when $\\lambda = \\rho$ and when $\\lambda > \\rho$? (4) What does the answer depend on?",
+      "pts": [
+        "(1) $\\mathbb{E}(\\tau) = \\dfrac{1}{1 - \\lambda\\mu} = \\dfrac{\\rho}{\\rho - \\lambda}$, $\\mathbb{E}(S_1) = \\dfrac{\\mu}{1 - \\lambda\\mu} = \\dfrac{1}{\\rho - \\lambda}$.",
+        "(2) Cycles are idle (mean $1/\\lambda$) + busy: $\\dfrac{\\mathbb{E}S_1}{1/\\lambda + \\mathbb{E}S_1} = \\dfrac\\lambda\\rho = \\lambda\\mu$.",
+        "(3) $\\lambda = \\rho$: $Y_n$ is recurrent, the queue empties infinitely often but the idle fraction tends to 0. $\\lambda > \\rho$: transient, the queue grows without bound.",
+        "(4) Only on the mean service time, not on the shape of $F$."
+      ],
+      "pit": "The book's $\\rho = 1/\\mu$ is a service rate, not the utilisation $\\lambda\\mu$ that many queueing texts call $\\rho$.",
+      "src": "LW p149–150",
+      "seen": []
+    },
+    {
+      "id": "STO-06-28",
+      "g": "6.4 Queues",
+      "k": "Queue: two versions",
+      "q": "Arrivals every 10 minutes on average ($\\lambda = 0.1$), mean service 5 minutes. Version 1: service uniform on $[0, 10]$. Version 2: service exponential with mean 5. (1) Give $q_k$ (arrivals during one service) for each. (2) Give $q_0, \\dots, q_3$. (3) Give $\\mathbb{E}(\\tau)$, $\\mathbb{E}(S_1)$ and the busy fraction. (4) What is the lesson?",
+      "pts": [
+        "(1) Uniform: $q_k = 1 - e^{-1}\\sum_{i=0}^k\\tfrac1{i!}$. Exponential: $q_k = \\tfrac23\\big(\\tfrac13\\big)^k$.",
+        "(2) Uniform: $0.632, 0.264, 0.080, 0.019$. Exponential: $0.667, 0.222, 0.074, 0.025$. Both have mean $\\lambda\\mu = \\tfrac12$.",
+        "(3) Both: 2 customers, 10 minutes, $\\tfrac12$.",
+        "(4) The $q_k$ differ, but everything in this section depends on the service law only through $\\mu$."
+      ],
+      "pit": "",
+      "src": "LW p148–150",
+      "seen": []
+    },
+    {
+      "id": "STO-06-29",
+      "g": "6.4 Queues",
+      "k": "G/M/1 chain",
+      "q": "G/M/1 queue: gaps between arrivals are independent with law $F$ and mean $1/\\lambda$; service is exponential with rate $\\rho > \\lambda$. $Y_n$ is the number present just before the $n$-th arrival, $Y_0 = 0$. (1) Why is $Y_n$ a Markov chain? (2) Define $q_k$ and find its mean. (3) Give the transition probabilities. (4) State the invariant probability.",
+      "pts": [
+        "(1) Service is memoryless, so the past matters only through the current count.",
+        "(2) $q_k = \\int_0^\\infty e^{-\\rho t}\\tfrac{(\\rho t)^k}{k!}dF(t)$, the chance of $k$ services in one gap if the queue never empties; mean $\\rho/\\lambda > 1$.",
+        "(3) From $j$, the arrival makes $j + 1$: $\\mathbb{P}\\{Y_{n+1} = k \\mid Y_n = j\\} = q_{j+1-k}$ for $1 \\le k \\le j + 1$, and $\\mathbb{P}\\{Y_{n+1} = 0 \\mid Y_n = j\\} = \\sum_{i \\ge j+1}q_i$.",
+        "(4) $\\pi(j) = \\beta^j(1 - \\beta)$, where $\\beta \\in (0, 1)$ is the unique root of $\\beta = \\sum_jq_j\\beta^j = \\mathbb{E}\\big(e^{-\\rho(1-\\beta)T}\\big)$; $1 - \\beta$ is the fraction of arrivals that find the server free."
+      ],
+      "pit": "These $q_k$ are services per gap, not the M/G/1 $q_k$ (arrivals per service).",
+      "src": "LW p150–151",
+      "seen": []
+    },
+    {
+      "id": "STO-06-30",
+      "g": "6.4 Queues",
+      "k": "G/M/1 numbers",
+      "q": "G/M/1 queue: $\\pi(j) = \\beta^j(1 - \\beta)$ with $\\beta = \\sum_jq_j\\beta^j$, where $q_k$ is the probability of $k$ services in one gap. (1) Check $\\pi$ is invariant at a state $k \\ge 1$. (2) Mean gap 10 minutes, exponential service with mean 5: solve for $\\beta$ when gaps are exponential. (3) When gaps are uniform on $[0, 20]$. (4) Compare.",
+      "pts": [
+        "(1) State $k$ is entered from $j \\ge k - 1$ with probability $q_{j+1-k}$; with $i = j + 1 - k$: $\\sum_i(1 - \\beta)\\beta^{i+k-1}q_i = (1 - \\beta)\\beta^{k-1}\\beta = \\pi(k)$. The equation at 0 follows because the probabilities sum to 1.",
+        "(2) $\\beta = \\dfrac{0.1}{0.1 + 0.2(1 - \\beta)}$, root $\\beta = \\lambda/\\rho = \\tfrac12$.",
+        "(3) $\\beta = \\dfrac{1 - e^{-4(1-\\beta)}}{4(1 - \\beta)}$, root $\\beta \\approx 0.361$; arrivals find the server free with probability $\\approx 0.639$.",
+        "(4) Same mean gap, but more regular arrivals give the server time to clear: free 64% of the time against 50%."
+      ],
+      "pit": "β = 1 is always a root; the one wanted lies in (0, 1).",
+      "src": "LW p150–151",
+      "seen": []
+    },
+    {
+      "id": "STO-06-31",
+      "g": "Exercises",
+      "k": "Ex 6.1: uniform",
+      "q": "A component is replaced at failure and the process is in equilibrium (a large time). Find (a) $\\mathbb{P}\\{A \\ge 50\\}$; (b) $\\mathbb{P}\\{B \\ge 50\\}$; (c) $\\mathbb{P}\\{C \\ge 150\\}$; (d) $\\mathbb{P}\\{B \\ge 50 \\mid A = 90\\}$, where $A, B, C$ are the age, residual life and total life of the component in place, for lifetimes uniform on $[100, 200]$ hours. (1) Give $\\mu$ and the age density. (2) Answer (a) and (b). (3) Answer (c). (4) Answer (d), and compare with (b).",
+      "pts": [
+        "(1) $\\mu = 150$; $\\psi_A = \\tfrac1{150}$ on $[0, 100)$ and $\\tfrac{200 - x}{15000}$ on $[100, 200]$.",
+        "(2) $1 - \\tfrac{50}{150} = \\tfrac23$ for both, since $\\psi_B = \\psi_A$.",
+        "(3) $\\psi_C = \\tfrac{x}{15000}$ on $[100, 200]$: $\\tfrac{200^2 - 150^2}{30000} = \\tfrac{7}{12}$.",
+        "(4) $T > 90$ is certain, so the age tells nothing: $\\mathbb{P}\\{T \\ge 140\\} = \\tfrac35$. Smaller than $\\tfrac23$: knowing the age removes the length-bias advantage."
+      ],
+      "pit": "",
+      "src": "LW p151",
+      "seen": [
+        "Ex 6.1"
+      ]
+    },
+    {
+      "id": "STO-06-32",
+      "g": "Exercises",
+      "k": "Ex 6.2–6.4: variants",
+      "q": "A component is replaced at failure and the process is in equilibrium (a large time). Find (a) $\\mathbb{P}\\{A \\ge 50\\}$; (b) $\\mathbb{P}\\{B \\ge 50\\}$; (c) $\\mathbb{P}\\{C \\ge 150\\}$; (d) $\\mathbb{P}\\{B \\ge 50 \\mid A = 90\\}$, where $A, B, C$ are the age, residual life and total life of the component in place. Answer for (1) lifetimes exponential with mean 150; (2) density $f(t) = \\tfrac{1}{t\\ln 2}$ on $(100, 200)$; (3) lifetimes 100 or 200 with probability $\\tfrac12$ each. (4) What does comparing with uniform lifetimes on $[100, 200]$ (answers $\\tfrac23, \\tfrac23, \\tfrac7{12}, \\tfrac35$) show?",
+      "pts": [
+        "(1) Memoryless: (a)(b)(d) $e^{-1/3} \\approx 0.717$; $C$ is Gamma with parameters 2 and $\\tfrac1{150}$: (c) $2e^{-1} \\approx 0.736$.",
+        "(2) $\\mu = \\tfrac{100}{\\ln 2} \\approx 144.3$. (a)(b) $1 - \\tfrac{\\ln 2}{2} \\approx 0.653$. $xf(x)$ is constant, so $C$ is uniform on $[100, 200]$: (c) $\\tfrac12$. (d) $\\mathbb{P}\\{T \\ge 140\\} = \\log_2\\tfrac{10}{7} \\approx 0.515$.",
+        "(3) Lattice, so read equilibrium as a long-run time average. (a)(b) $\\tfrac23$; (c) $\\mathbb{P}\\{C = 200\\} = \\tfrac{200 \\cdot 1/2}{150} = \\tfrac23$; (d) $\\tfrac12$.",
+        "(4) $\\mathbb{P}\\{A \\ge 50\\}$ stays near $\\tfrac23$ (similar means), but $\\mathbb{P}\\{C \\ge 150\\}$ varies from 0.5 to 0.74: the total-life law is sensitive to the shape of $F$."
+      ],
+      "pit": "In part 2 the length bias turns a lifetime skewed to short values into a uniform total life; with uniform lifetimes it is the other way round.",
+      "src": "LW p152",
+      "seen": [
+        "Ex 6.2",
+        "Ex 6.3",
+        "Ex 6.4"
+      ]
+    },
+    {
+      "id": "STO-06-33",
+      "g": "Exercises",
+      "k": "Ex 6.5: theorem I",
+      "q": "$T_1, T_2, \\dots$ are independent nonnegative lifetimes with distribution function $F$, mean $\\mu \\in (0, \\infty)$ and variance $\\sigma^2$; a component is replaced the moment it fails, and $N_t$ is the number of failures in $(0, t]$. It is known that $N_t/t \\to 1/\\mu$ in probability. (1) Show $\\mathbb{P}\\{N_t \\ge jk\\} \\le \\big[\\mathbb{P}\\{N_t \\ge j\\}\\big]^k$. (2) With $m = \\lceil t(1 + \\varepsilon)/\\mu\\rceil$ and $q = \\mathbb{P}\\{N_t \\ge m\\}$, bound $\\mathbb{E}[N_tI\\{N_t \\ge m\\}]$. (3) Conclude that $\\tfrac1t\\mathbb{E}[N_tI\\{N_t \\ge m\\}] \\to 0$. (4) Deduce renewal theorem I.",
+      "pts": [
+        "(1) $\\{N_t \\ge jk\\} = \\{T_1 + \\dots + T_{jk} \\le t\\}$; since $T_i \\ge 0$, each of the $k$ disjoint blocks of $j$ lifetimes must sum to at most $t$, and the blocks are independent.",
+        "(2) Tail sum: $m\\,\\mathbb{P}\\{N_t \\ge m\\} + \\sum_{n > m}\\mathbb{P}\\{N_t \\ge n\\} \\le mq + m\\sum_{k \\ge 1}q^k \\le \\dfrac{2mq}{1 - q}$.",
+        "(3) $\\tfrac mt \\to \\tfrac{1+\\varepsilon}{\\mu}$ and $q \\to 0$.",
+        "(4) Upper: $\\mathbb{E}N_t \\le m + \\mathbb{E}[N_tI\\{N_t > m\\}]$. Lower: $\\mathbb{E}N_t \\ge l\\,\\mathbb{P}\\{N_t \\ge l\\}$ with $l = t(1 - \\varepsilon)/\\mu$. So $\\mathbb{E}N_t/t$ is squeezed between $(1 \\pm \\varepsilon)/\\mu$."
+      ],
+      "pit": "Part 1 is the uniform-integrability certificate: a geometric upper tail.",
+      "src": "LW p152",
+      "seen": [
+        "Ex 6.5"
+      ]
+    },
+    {
+      "id": "STO-06-34",
+      "g": "Exercises",
+      "k": "Ex 6.6: paradox",
+      "q": "Lifetimes are 1 with probability $\\tfrac9{10}$ and $10\\pi$ with probability $\\tfrac1{10}$ (nonlattice). (1) Find $\\mu$ and $\\mathbb{E}(T^2)$. (2) Find the long-run total-life law. (3) Find the long-run mean residual life and compare with $\\mu$. (4) Explain.",
+      "pts": [
+        "(1) $\\mu = 0.9 + \\pi \\approx 4.04$; $\\mathbb{E}(T^2) = 0.9 + 10\\pi^2 \\approx 99.6$.",
+        "(2) Length bias $\\propto x\\,\\mathbb{P}\\{T = x\\}$: $\\mathbb{P}\\{C = 1\\} = \\tfrac{9}{9 + 10\\pi} \\approx 0.223$, $\\mathbb{P}\\{C = 10\\pi\\} = \\tfrac{10\\pi}{9 + 10\\pi} \\approx 0.777$.",
+        "(3) $\\dfrac{\\mathbb{E}(T^2)}{2\\mu} = \\dfrac{9 + 100\\pi^2}{18 + 20\\pi} \\approx 12.32$, about $3.05\\mu$.",
+        "(4) Long lifetimes are 10% of components but 78% of the time line, and $\\sigma^2 \\approx 83$ is five times $\\mu^2$."
+      ],
+      "pit": "The book's part (a) asks for “the age distribution $\\Psi_C$”; $\\Psi_C$ is the total-life law.",
+      "src": "LW p152",
+      "seen": [
+        "Ex 6.6"
+      ]
+    },
+    {
+      "id": "STO-06-35",
+      "g": "Exercises",
+      "k": "Ex 6.7: two brands",
+      "q": "Brands X (lifetime uniform on $[1, 2]$) and Y (uniform on $[1, 3]$) are used alternately. At a large time find: (1) the probability the current component is brand X; (2) the age density; (3) the total-life density and its mean; (4) whether the answers change if each replacement is X or Y with probability $\\tfrac12$.",
+      "pts": [
+        "(1) Cycle = one X + one Y, mean 3.5: $\\tfrac{1.5}{3.5} = \\tfrac37$.",
+        "(2) Condition on the brand: $\\psi_A = \\tfrac{(1 - F_X) + (1 - F_Y)}{3.5}$, i.e. $\\tfrac47$ on $[0, 1)$, $\\tfrac{7 - 3a}{7}$ on $[1, 2]$, $\\tfrac{3 - a}{7}$ on $[2, 3]$.",
+        "(3) $\\psi_C = \\tfrac{c(f_X + f_Y)}{3.5}$: $\\tfrac{3c}{7}$ on $[1, 2]$, $\\tfrac c7$ on $[2, 3]$; mean $\\tfrac{40}{21} \\approx 1.90$ against 1.75 for a typical component.",
+        "(4) No: random choice gives independent lifetimes with law $\\tfrac12(F_X + F_Y)$, mean 1.75, and the standard formulas give the same densities."
+      ],
+      "pit": "",
+      "src": "LW p152",
+      "seen": [
+        "Ex 6.7"
+      ]
+    },
+    {
+      "id": "STO-06-36",
+      "g": "Exercises",
+      "k": "Ex 6.8: M/G/1",
+      "q": "Customers arrive as a Poisson process with rate 1 per hour at one server; service takes $\\tfrac14$, $\\tfrac12$ or 1 hour with probability $\\tfrac13$ each. (1) Find the mean service time and check stability. (2) A customer arrives at an empty queue: expected time until that customer leaves. (3) Expected time until the queue is empty again. (4) Long-run probability that the queue is empty.",
+      "pts": [
+        "(1) $\\mu = \\tfrac{7}{12}$ hour, $\\lambda\\mu = \\tfrac7{12} < 1$.",
+        "(2) No waiting: $\\tfrac7{12}$ hour (35 minutes).",
+        "(3) A busy period: $\\dfrac{\\mu}{1 - \\lambda\\mu} = \\dfrac{7/12}{5/12} = \\tfrac75$ hours.",
+        "(4) $\\dfrac{1/\\lambda}{1/\\lambda + \\mu/(1 - \\lambda\\mu)} = 1 - \\lambda\\mu = \\tfrac5{12}$."
+      ],
+      "pit": "Only the mean service time matters here; queue lengths and waiting times would depend on the second moment.",
+      "src": "LW p153",
+      "seen": [
+        "Ex 6.8"
+      ]
+    },
+    {
+      "id": "STO-06-37",
+      "g": "Exercises",
+      "k": "Ex 6.9: infinite mean",
+      "q": "(1) Give a renewal process with $\\mathbb{E}(T) < \\infty$ whose long-run residual life has infinite mean. (2) Why does it work? (3) Check it with the residual-life density. (4) What kind of phenomenon is this?",
+      "pts": [
+        "(1) Pareto: $f(t) = 2t^{-3}$ for $t \\ge 1$, so $1 - F(t) = t^{-2}$ and $\\mu = 2$.",
+        "(2) The mean residual life is $\\mathbb{E}(T^2)/(2\\mu)$, and $\\mathbb{E}(T^2) = \\int_1^\\infty 2t^{-1}dt = \\infty$. Any tail like $t^{-\\alpha}$ with $1 < \\alpha \\le 2$ works.",
+        "(3) $\\psi_B = \\tfrac12$ on $[0, 1)$ and $\\tfrac{1}{2x^2}$ for $x \\ge 1$: $\\mathbb{E}B = \\tfrac14 + \\tfrac12\\int_1^\\infty\\tfrac{dx}{x} = \\infty$.",
+        "(4) $B$ is finite with probability one, only its mean is infinite: like null recurrence."
+      ],
+      "pit": "",
+      "src": "LW p153",
+      "seen": [
+        "Ex 6.9"
+      ]
+    },
+    {
+      "id": "STO-06-38",
+      "g": "Exercises",
+      "k": "Ex 6.10: zero lives",
+      "q": "$T_1, T_2, \\dots$ are independent with distribution $F$ and $\\mathbb{P}\\{T_i = 0\\} = q \\in (0, 1)$; $G$ is the law of $T_i$ given $T_i > 0$; $U$ and $\\tilde U$ are the renewal functions for $F$ and $G$. (1) State the result. (2) Expand $F^{(n)}$ in terms of $G^{(k)}$. (3) Sum over $n$. (4) Give the probabilistic reading.",
+      "pts": [
+        "(1) $\\tilde U(t) = (1 - q)U(t)$ for every $t$.",
+        "(2) The number of nonzero terms among $n$ is binomial: $F^{(n)} = \\sum_{k=0}^n\\binom nk(1-q)^kq^{n-k}G^{(k)}$.",
+        "(3) Swap the sums and use $\\sum_{n \\ge k}\\binom nkq^{n-k} = (1 - q)^{-k-1}$: $U = \\tfrac{1}{1 - q}\\sum_kG^{(k)} = \\tfrac{\\tilde U}{1 - q}$.",
+        "(4) Each real renewal is followed by a geometric number of zero-length renewals, so it is counted $\\tfrac1{1-q}$ times on average."
+      ],
+      "pit": "",
+      "src": "LW p153",
+      "seen": [
+        "Ex 6.10"
+      ]
+    },
+    {
+      "id": "STO-06-39",
+      "g": "Recipe",
+      "k": "Renewal recipe",
+      "q": "Describe the four steps for any long-run quantity of a renewal process and carry them out for the residual life with lifetimes uniform on $[0, 10]$ ($\\mu = 5$): (1) condition; (2) write $h$; (3) solve; (4) take the limit. (5) List $h$ for $U$, the age and the total life.",
+      "pts": [
+        "(1) On $T_1$: no renewal by $t$, or first renewal at $s \\le t$ and restart. Here: $T_1 > t$, need $T_1 \\le t + x$.",
+        "(2) $h(t)$ = answer in the no-renewal case: $F(t + x) - F(t)$.",
+        "(3) $\\varphi = h * U$: $\\mathbb{P}\\{B_t \\le x\\} = \\int_0^t[F(t - s + x) - F(t - s)]dU(s)$.",
+        "(4) $\\varphi \\to \\tfrac1\\mu\\int_0^\\infty h$ (nonlattice): $\\Psi_B(x) = \\tfrac15\\int_0^x(1 - \\tfrac s{10})ds = \\tfrac x5 - \\tfrac{x^2}{100}$.",
+        "(5) $U$: $h = 1$. Age: $1_{[0,x]}(t)[1 - F(t)]$. Total: $1_{[0,x]}(t)[F(x) - F(t)]$. Long-run means: age and residual $\\tfrac{\\mathbb{E}T^2}{2\\mu}$, total $\\tfrac{\\mathbb{E}T^2}{\\mu}$."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    },
+    {
+      "id": "STO-06-40",
+      "g": "Recipe",
+      "k": "Practice",
+      "q": "(1) Lifetimes uniform on $[0, 10]$: long-run probability that the component in place is at most 2 months old. (2) Lifetimes uniform on $\\{1, \\dots, 10\\}$: hazard at age 4, and $\\lim_j\\mathbb{P}\\{\\text{event at } j\\}$. (3) M/G/1 with $\\lambda = 0.1$ per minute and every service exactly 5 minutes: mean busy period and busy fraction. (4) Which tool answers: how many events by $t$; events in a late window; state at a late time; a queue with general service?",
+      "pts": [
+        "(1) $\\Psi_A(2) = \\tfrac25 - \\tfrac4{100} = 0.36$.",
+        "(2) $\\lambda_5 = \\tfrac16$ (age 4 fails at the fifth step); $\\tfrac{2}{11} \\approx 0.182$.",
+        "(3) $\\lambda\\mu = \\tfrac12$: $\\mathbb{E}\\tau = 2$, $\\mathbb{E}S_1 = 10$ minutes, busy fraction $\\tfrac12$.",
+        "(4) The law of large numbers, central limit theorem and theorem I; theorem II (lattice: whole periods only); the renewal equation and (6.8), or the age chain's $\\pi$ in discrete time; renewal cycles with Wald, or the embedded chain for G/M/1."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    }
+  ]
+}
