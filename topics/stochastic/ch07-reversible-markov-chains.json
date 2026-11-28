@@ -1,0 +1,878 @@
+{
+  "title": "Reversible Markov chains",
+  "notes": [
+    {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "Where it sits",
+          "d": [
+            "Before: renewal processes, counts with independent gaps, the renewal equation, long-run age and residual life, M/G/1 and G/M/1 queues.",
+            "This chapter: reversible chains look the same forwards and backwards in equilibrium (7.1) → how fast they reach equilibrium, via the second eigenvalue (7.2) → using them to sample, Markov chain Monte Carlo (7.3) → removing edges cannot make a recurrent chain transient (7.4).",
+            "After: Brownian motion, the continuous limit of random walk."
+          ],
+          "cards": [
+            "STO-07-01"
+          ]
+        },
+        {
+          "t": "The question",
+          "d": [
+            "For which chains is the invariant probability easy to find, how fast do they settle, and what can we do with them? Answer: chains with a measure $\\pi$ that balances the flow along every edge, $\\pi(x)\\alpha(x, y) = \\pi(y)\\alpha(y, x)$.",
+            "It pays three times: $\\pi$ edge by edge (7.1); a symmetric generator with real eigenvalues whose second one $\\lambda_2$ sets the speed (7.2); sampling a hard distribution only needs a chain with this balance (7.3). Section 7.4 turns the same symmetry into an energy formula for recurrence.",
+            "New: $\\pi$ one edge at a time instead of $N$ equations; real spectrum with orthogonal eigenvectors; a rate $e^{t\\lambda_2}$; recurrence by comparison of rates."
+          ],
+          "cards": [
+            "STO-07-01"
+          ]
+        },
+        {
+          "t": "Running example",
+          "d": [
+            "3-site circle, two versions with the same uniform $\\pi$. R: rate $\\tfrac32$ each way. C: rate 1 clockwise, 2 counter-clockwise. Both have total rate out 3.",
+            "Flow $0 \\to 1$ vs $1 \\to 0$: R $\\tfrac12$ vs $\\tfrac12$ (balanced); C $\\tfrac13$ vs $\\tfrac23$ (a net current). R is reversible, C is not.",
+            "Eigenvalues: R $0, -4.5, -4.5$; C $0, -4.5 \\pm 0.866i$. $\\mathbb{P}\\{X_t = 0 \\mid X_0 = 0\\}$: R $\\tfrac13 + \\tfrac23e^{-4.5t}$; C $\\tfrac13 + \\tfrac23e^{-4.5t}\\cos(0.866t)$, oscillating.",
+            "Invariant only says total flow at each site balances; reversible says each edge balances, which rules out a current and makes the spectrum real."
+          ],
+          "cards": [
+            "STO-07-05"
+          ]
+        },
+        {
+          "t": "Insights",
+          "d": [
+            "Reversibility belongs to the pair (chain, $\\pi$): check it edge by edge and get $\\pi$ for free.",
+            "Time to equilibrium is about $1/|\\lambda_2|$: order $N^2$ on a circle of $N$ sites, order 1 on a complete graph.",
+            "Sampling from $\\pi$ never needs its normalising constant: only ratios $\\pi(y)/\\pi(x)$ enter.",
+            "Finance reading: MCMC fits Bayesian models of returns or factor loadings; the burn-in question is the λ₂ question."
+          ],
+          "cards": [
+            "STO-07-08",
+            "STO-07-15"
+          ]
+        },
+        {
+          "t": "Key symbols",
+          "d": [
+            "$\\alpha(x, y)$, $\\alpha(x)$: jump rate and total rate out; $A$ the generator, $e^{tA}$ the transition probabilities; $P$ in discrete time.",
+            "$\\pi$: a measure (invariant probability when normalised); $\\nu$ a starting distribution; $\\|\\cdot\\|_{TV}$, $\\|\\cdot\\|_{L^2}$: distances.",
+            "$0 = \\lambda_1 > \\lambda_2 \\ge \\dots \\ge \\lambda_N$, eigenvectors $v_j$; $\\kappa$: best flow across a cut ÷ size of the cut; $Q_\\alpha(g)$: energy; $h_n(x_0)$: escape probability.",
+            "Flow: rates → reversible? (7.1) → symmetric $A$, real spectrum, $\\lambda_2$ (7.2) → design rates for a target $\\pi$ (7.3) → energy → recurrence (7.4)."
+          ],
+          "cards": [
+            "STO-07-02"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "7.1 Reversible processes",
+      "items": [
+        {
+          "t": "Definition",
+          "d": [
+            "Reversible with respect to $\\pi$: $\\pi(x)\\alpha(x, y) = \\pi(y)\\alpha(y, x)$ for all $x, y$ (detailed balance). Symmetric: $\\alpha(x, y) = \\alpha(y, x)$, i.e. reversible with respect to the uniform measure. Discrete time: the same with $P$."
+          ],
+          "cards": [
+            "STO-07-02"
+          ]
+        },
+        {
+          "t": "Examples 1–4",
+          "d": [
+            "Graph with $\\alpha = 1/d(x)$: $\\pi = d$. Graph with $\\alpha = 1$: uniform. Square 0–1–2–3–0 plus diagonal 0–2: $(0.3, 0.2, 0.3, 0.2)$ vs uniform.",
+            "Network with weights $g(e)$: symmetric. Birth-and-death: $\\pi(n) = \\tfrac{\\lambda_0\\cdots\\lambda_{n-1}}{\\mu_1\\cdots\\mu_n}$; $\\lambda_n = 1$, $\\mu_n = 2$ gives $2^{-(n+1)}$; $\\lambda_n = \\mu_n$ gives $\\pi \\equiv 1$, no invariant probability.",
+            "$\\alpha(x, y) = \\min\\{1, \\pi(y)/\\pi(x)\\}$: flow $\\min\\{\\pi(x), \\pi(y)\\}$, reversible with respect to $\\pi$ (continuous-time Metropolis)."
+          ],
+          "cards": [
+            "STO-07-03"
+          ]
+        },
+        {
+          "t": "Reversible ⇒ invariant",
+          "d": [
+            "Sum over $y$: flow in = flow out, so $\\pi$ is invariant; normalise if finite. An irreducible chain reversible with respect to $\\pi$ with infinite mass has no invariant probability. The converse fails.",
+            "Version C: uniform $\\pi$ is invariant but $\\tfrac13 \\cdot 1 \\ne \\tfrac13 \\cdot 2$ on edge $0 \\to 1$. At $t = 0.5$, $\\mathbb{P}\\{X_t = 0 \\mid X_0 = 0\\} = 0.4036$ (R) vs $0.3971$ (C)."
+          ],
+          "cards": [
+            "STO-07-04",
+            "STO-07-05"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "7.2 Convergence to equilibrium",
+      "items": [
+        {
+          "t": "Two distances",
+          "d": [
+            "$\\|\\pi - \\nu\\|_{TV} = \\max_A|\\pi(A) - \\nu(A)| = \\tfrac12\\sum_x|\\pi(x) - \\nu(x)|$. $\\|\\pi - \\nu\\|_{L^2} = \\big[\\sum_x\\tfrac1N|N\\pi(x) - N\\nu(x)|^2\\big]^{1/2}$. Cauchy–Schwarz: $L^2 \\ge 2\\,TV$.",
+            "$N = 10$, start at one site: TV $0.9$, $L^2 = 3 = \\sqrt{N-1}$."
+          ],
+          "cards": [
+            "STO-07-06"
+          ]
+        },
+        {
+          "t": "Example 1: complete graph",
+          "d": [
+            "Rates $b/N$: eigenvalues $0$ and $-b$ ($N - 1$ times). Alarm clock with rate $b$, then a uniform site: $\\nu e^{tA} = e^{-tb}\\nu + (1 - e^{-tb})\\pi$.",
+            "$N = 10$, $b = 1$: TV $0.9e^{-t}$, $L^2 = 3e^{-t}$; $0.331$, $1.104$ at $t = 1$."
+          ],
+          "cards": [
+            "STO-07-07"
+          ]
+        },
+        {
+          "t": "The spectral bound",
+          "d": [
+            "Symmetric $A$: real eigenvalues $0 = \\lambda_1 > \\lambda_2 \\ge \\dots$, orthogonal eigenvectors ($\\langle Av, w\\rangle = \\langle v, Aw\\rangle$, (7.1)).",
+            "On $U = \\{w : \\sum w^i = 0\\}$, $\\|we^{tA}\\| \\le e^{t\\lambda_2}\\|w\\|$. Hence $\\|\\nu e^{tA} - \\pi\\|_{L^2} \\le e^{t\\lambda_2}\\|\\nu - \\pi\\|_{L^2}$."
+          ],
+          "cards": [
+            "STO-07-08"
+          ]
+        },
+        {
+          "t": "Circle and hypercube",
+          "d": [
+            "Circle, rate $\\tfrac12$: $\\lambda_j = \\cos\\big((j-1)\\tfrac{2\\pi}N\\big) - 1$, $\\lambda_2 \\approx -2\\pi^2/N^2$, time order $N^2$.",
+            "$N = 10$: $\\lambda_2 = -0.191$ (circle) vs $-1$ (complete). $L^2$ at $t = 1, 5, 10, 20$: $1.444, 0.546, 0.210, 0.031$ vs bound $2.478, 1.155, 0.444, 0.066$; complete graph $1.104, 0.020, 0.0001, \\approx 0$, equal to its bound.",
+            "Hypercube with rates $1/N$: eigenvalues $-2j/N$ with multiplicity $\\binom Nj$, time order $N$ (with rates 1: $-2j$)."
+          ],
+          "cards": [
+            "STO-07-09"
+          ]
+        },
+        {
+          "t": "Rayleigh–Ritz and cuts",
+          "d": [
+            "$\\lambda_2 = \\sup\\langle w, Aw\\rangle/\\langle w, w\\rangle$ over $w \\ne 0$, $\\sum w^i = 0$; equality at $v_2$.",
+            "Test vector from a subset $T$: $|\\lambda_2| \\le \\kappa = \\inf_{T \\ne \\emptyset, S}\\dfrac{\\sum_{i \\in T, j \\notin T}\\alpha(i, j)\\pi(i)}{\\pi(T)[1 - \\pi(T)]}$.",
+            "$N = 10$: circle $\\kappa = 0.4$ vs $|\\lambda_2| = 0.191$ (in general $4/N$ vs $2\\pi^2/N^2$); complete graph $\\kappa = 1 = |\\lambda_2|$."
+          ],
+          "cards": [
+            "STO-07-10",
+            "STO-07-11"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "7.3 Markov chain algorithms",
+      "items": [
+        {
+          "t": "Hard-core matrices",
+          "d": [
+            "Uniform on 0–1 matrices with no two adjacent 1s: $c(N) = 2, 7, 63, 1234, 55447$ for $N = 1..5$, $c(N)^{1/N^2} \\to \\beta \\in (1, 2)$ unknown.",
+            "Chain: pick a position, flip it if the result stays in $T$. $P = N^{-2}$ between neighbours: symmetric, irreducible, so uniform is invariant. How long to run is the hard part.",
+            "$3 \\times 3$: 63 matrices; centre 1 in 16 ($\\approx 0.254$), corner in 21 ($\\tfrac13$), edge-middle in 13. Second eigenvalue $0.9529$: about 21 steps per factor $e$."
+          ],
+          "cards": [
+            "STO-07-12",
+            "STO-07-13"
+          ]
+        },
+        {
+          "t": "Ising, Metropolis, Gibbs",
+          "d": [
+            "Ising: $\\pi_a(M) \\propto e^{-aH(M)}$; $Z(a)$ cancels in ratios. Flip one spin, accept with $\\min\\{1, \\pi_a(M')/\\pi_a(M)\\}$.",
+            "Metropolis: $P(v, w) = \\tfrac1K\\min\\{1, f(w)/f(v)\\}$, flow $\\tfrac{\\min\\{f(v), f(w)\\}}{K\\sum f}$. Path 1–2–3, $K = 2$, $f = (1, 2, 3)$: $P(1,2) = \\tfrac12$, $P(2,1) = \\tfrac14$, $P(2,3) = \\tfrac12$, $P(3,2) = \\tfrac13$; edge flows $\\tfrac1{12}$ and $\\tfrac16$.",
+            "Gibbs: redraw one coordinate from its conditional law; $\\pi(x)P(x, y) \\propto f(x)f(y)$. Ising acceptance at $a = 0.5$ for $\\Delta H = -4, 4, 8$: Metropolis $1, 0.135, 0.018$; Gibbs $0.881, 0.119, 0.018$."
+          ],
+          "cards": [
+            "STO-07-14",
+            "STO-07-15",
+            "STO-07-16"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "7.4 A criterion for recurrence",
+      "items": [
+        {
+          "t": "The Fact",
+          "d": [
+            "If $\\alpha$ is recurrent and $\\beta \\le \\alpha$ (symmetric rates), then $\\beta$ is recurrent. Escape probability $h_n(x_0)$ to $A_n = \\{x_0, x_n, x_{n+1}, \\dots\\}$; recurrent $\\iff h_n(x_0) \\to 0$ (7.3).",
+            "Boxes in $\\mathbb{Z}^d$: $d = 1$, $h_n = 1/n$; $d = 2$, $0.667, 0.511, 0.417, 0.352, 0.305$ at $n = 2, 4, 8, 16, 32$ (like $1/\\log n$); $d = 3$ levels off near $0.66$."
+          ],
+          "cards": [
+            "STO-07-17",
+            "STO-07-18"
+          ]
+        },
+        {
+          "t": "Harmonic, energy, escape",
+          "d": [
+            "$f(y) = \\mathbb{P}_y\\{A$ first entered at $x_0\\}$ satisfies $\\alpha(y)f(y) = \\sum_z\\alpha(y, z)f(z)$ off $A$ (7.4). On $\\mathbb{Z}$: $f(y) = 1 - |y|/n$.",
+            "$f$ minimises $Q_\\alpha(g) = \\sum_{x,y}\\alpha(x, y)(g(x) - g(y))^2$ with its boundary values (Dirichlet principle).",
+            "Summation by parts: $Q_\\alpha(f) = 2\\sum_y\\alpha(x_0, y)(1 - f(y))$, so $h(x_0) = \\dfrac{Q_\\alpha(x_0, A)}{2\\alpha(x_0)}$. On $\\mathbb{Z}$: $Q = 4/n$, $h = 1/n$."
+          ],
+          "cards": [
+            "STO-07-19",
+            "STO-07-20",
+            "STO-07-21"
+          ]
+        },
+        {
+          "t": "Monotonicity",
+          "d": [
+            "$\\beta \\le \\alpha$ ⇒ $Q_\\beta \\le Q_\\alpha$ ⇒ $h_n(x_0; \\beta) \\le \\tfrac{\\alpha(x_0)}{\\beta(x_0)}h_n(x_0; \\alpha)$, a factor independent of $n$: proves the Fact.",
+            "$\\mathbb{Z}^2$ thinned (odd-row horizontals and $(0,0)$–$(1,0)$ removed): $h_n = 0.556, 0.409, 0.339, 0.292, 0.256$, below $\\tfrac43 \\times$ the full lattice values and tending to 0."
+          ],
+          "cards": [
+            "STO-07-22"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Exercise map",
+      "items": [
+        {
+          "t": "With a numerical answer",
+          "d": [
+            "7.2(b): one-way 3-cycle, $p_t(1, 1) = \\tfrac13[1 + 2e^{-3t/2}\\cos\\tfrac{\\sqrt3t}2]$, $0.3304 < \\tfrac13$ at $t = 2\\pi/\\sqrt3$, minimum $0.3245$. 7.3: complete graph on 3 vertices, $p_n(1, 1) = \\tfrac13 + \\tfrac23(-\\tfrac12)^n$, below $\\tfrac13$ at odd $n$.",
+            "7.4: $p_t(y, x) \\ge \\tfrac{1 - 6.8 \\times 10^{-4}}{N} > \\tfrac1{2N}$ for $t \\ge N^2$. 7.5(d): $c = 2$, $\\beta = \\ln 2$.",
+            "7.6: $\\mathbb{P}\\{M(25, 25) = 1\\} \\approx 0.227$. 7.7–7.8: $p_n(j) = \\tfrac{F_{j+1}F_{n-j+1}}{F_{n+3}}$; $p_{200}(0) = 0.38197 \\to \\tfrac{3-\\sqrt5}2$, $p_{200}(100) = 0.27639 \\to \\tfrac{5-\\sqrt5}{10}$.",
+            "7.9: $\\lambda_j = \\cos\\tfrac{2\\pi j}N - 1$; $N = 8$: $0, -0.293(\\times2), -1(\\times2), -1.707(\\times2), -2$."
+          ],
+          "cards": [
+            "STO-07-24",
+            "STO-07-25",
+            "STO-07-26",
+            "STO-07-27"
+          ]
+        },
+        {
+          "t": "Proofs",
+          "d": [
+            "7.1: with two states, global balance is detailed balance (also any tree). 7.2(a)/7.3: $p_{2s}(x, x) = \\sum_yp_s(x, y)^2 \\ge \\tfrac1N$.",
+            "7.5(a)–(c): $p_t = \\varepsilon\\pi + $ remainder, re-sampling from $\\pi$ with probability $\\varepsilon$ each round. 7.10: rates between $c_1$ and $c_2$ behave like simple random walk: recurrent for $d \\le 2$, transient for $d \\ge 3$."
+          ],
+          "cards": [
+            "STO-07-23",
+            "STO-07-25",
+            "STO-07-28"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Summary and checklist",
+      "items": [
+        {
+          "t": "What reversibility buys",
+          "d": [
+            "7.1: $\\pi$ edge by edge. 7.2: symmetric $A$, $\\|\\nu e^{tA} - \\pi\\|_{L^2} \\le e^{t\\lambda_2}\\|\\nu - \\pi\\|_{L^2}$, $|\\lambda_2| \\le \\kappa$. 7.3: design a chain for a given $\\pi$ (Metropolis, Gibbs). 7.4: $h = Q/(2\\alpha(x_0))$; fewer edges, less energy."
+          ],
+          "cards": [
+            "STO-07-29"
+          ]
+        },
+        {
+          "t": "Checklist",
+          "d": [
+            "Reversible? Guess π from one edge, check all; a current around a cycle means no. Time to equilibrium: 1/|λ₂|, bounded by a test vector or a cut. Sampling: Metropolis or Gibbs, ratios only. Recurrence: compare rates with a known chain."
+          ],
+          "cards": [
+            "STO-07-29",
+            "STO-07-30"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Row or column product",
+          "d": [
+            "Both appear in 7.2; for a distribution the row-vector product is the meaningful one; they agree when $A$ is symmetric."
+          ],
+          "cards": [
+            "STO-07-07"
+          ]
+        },
+        {
+          "t": "U, T, β",
+          "d": [
+            "$U$: the subspace $\\{\\sum w^i = 0\\}$ (7.2), uniform random numbers (7.3). $T$: a subset in $\\kappa$ (7.2), the hard-core set (7.3). $\\beta$: growth constant of $c(N)$, a second rate function (7.4), a decay constant (Ex 7.5)."
+          ],
+          "cards": [
+            "STO-07-11",
+            "STO-07-12",
+            "STO-07-22"
+          ]
+        },
+        {
+          "t": "H",
+          "d": [
+            "Ising energy summed over ordered neighbour pairs, each pair twice."
+          ],
+          "cards": [
+            "STO-07-14"
+          ]
+        },
+        {
+          "t": "A, Aₙ",
+          "d": [
+            "$A$ the generator; also an event (7.2) or the target set (7.4); $A_n = \\{x_0, x_n, x_{n+1}, \\dots\\}$. In the exercises $S_t$ means the chain $X_t$."
+          ],
+          "cards": [
+            "STO-07-17"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Errata",
+      "items": [
+        {
+          "t": "LW p158",
+          "d": [
+            "Cauchy–Schwarz printed with square roots, $\\|v\\|^{1/2}\\|w\\|^{1/2}$; it is $\\|v\\|\\|w\\|$."
+          ],
+          "cards": [
+            "STO-07-06"
+          ]
+        },
+        {
+          "t": "LW p159–161",
+          "d": [
+            "$v_n$, $\\sum_{i=2}^n$ mean $N$; $a_i = \\langle v_i, w\\rangle$ needs orthonormal eigenvectors."
+          ],
+          "cards": [
+            "STO-07-10"
+          ]
+        },
+        {
+          "t": "LW p160",
+          "d": [
+            "Hypercube with rates 1 has eigenvalues $-2j$; the stated $-2j/N$ goes with rates $1/N$."
+          ],
+          "cards": [
+            "STO-07-09"
+          ]
+        },
+        {
+          "t": "LW p162",
+          "d": [
+            "$\\kappa$: the infimum is over $T \\ne \\emptyset, S$."
+          ],
+          "cards": [
+            "STO-07-11"
+          ]
+        },
+        {
+          "t": "LW p165",
+          "d": [
+            "$P_a(M, M) = 1 - \\tfrac1{N^2}\\sum P_a(M, M')$ has the $\\tfrac1{N^2}$ twice; it should be $1 - \\sum P_a(M, M')$."
+          ],
+          "cards": [
+            "STO-07-14"
+          ]
+        },
+        {
+          "t": "LW p168–169",
+          "d": [
+            "Boundary condition “$y \\ne x$” means $y \\ne x_0$."
+          ],
+          "cards": [
+            "STO-07-19"
+          ]
+        },
+        {
+          "t": "LW p170",
+          "d": [
+            "$h_n(x_0; \\beta) \\le \\tfrac{\\beta(x_0)}{\\alpha(x_0)}h_n(x_0; \\alpha)$ should have $\\tfrac{\\alpha(x_0)}{\\beta(x_0)}$; the printed form fails at $n = 2$ ($0.556 > 0.5$).",
+            "Exercise 7.2 hint: $\\mathbb{P}$ is missing in $\\sum_y\\{S_{t/2} = y \\mid S_0 = x\\}^2$."
+          ],
+          "cards": [
+            "STO-07-22",
+            "STO-07-24"
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "STO-07-01",
+      "g": "7.1 Reversible",
+      "k": "What is new",
+      "q": "(1) Which question does the study of reversible chains answer? (2) State the condition that defines them, in words. (3) What does the condition buy in each of the four sections? (4) Compare with Markov chains in general: finding $\\pi$, eigenvalues, speed of convergence, recurrence.",
+      "pts": [
+        "(1) For which chains is the invariant probability easy to find, how fast do they settle down, and what can be done with them?",
+        "(2) A measure $\\pi$ balances the flow along every single edge: $\\pi(x)\\alpha(x, y) = \\pi(y)\\alpha(y, x)$ for all $x, y$.",
+        "(3) $\\pi$ edge by edge; a symmetric generator with real eigenvalues, so $\\lambda_2$ sets the speed; designing a chain with a given $\\pi$ (Markov chain Monte Carlo); escape probabilities as energies, which shows removing edges cannot destroy recurrence.",
+        "(4) In general: solve $N$ equations $\\pi A = 0$ at once, eigenvalues possibly complex, convergence without a rate, recurrence from return probabilities. Reversible: one edge at a time, real spectrum, $\\|\\nu e^{tA} - \\pi\\|_{L^2} \\le e^{t\\lambda_2}\\|\\nu - \\pi\\|_{L^2}$, comparison with a chain with larger rates."
+      ],
+      "pit": "",
+      "src": "LW p155–170",
+      "seen": []
+    },
+    {
+      "id": "STO-07-02",
+      "g": "7.1 Reversible",
+      "k": "Definition",
+      "q": "$X_t$ is a continuous-time Markov chain on a state space $S$ with jump rates $\\alpha(x, y)$, total rate out $\\alpha(x) = \\sum_y\\alpha(x, y)$ and generator $A$. (1) Define “reversible with respect to a measure $\\pi$” and read it. (2) Define “symmetric” and relate it to reversibility. (3) What are the discrete-time versions? (4) What does reversibility say about the chain in equilibrium?",
+      "pts": [
+        "(1) $\\pi(x)\\alpha(x, y) = \\pi(y)\\alpha(y, x)$ for all $x, y$ ($\\pi$ any nonnegative function): with the chain distributed as $\\pi$, every edge carries the same flow both ways (detailed balance).",
+        "(2) $\\alpha(x, y) = \\alpha(y, x)$; the same as reversible with respect to the uniform measure $\\pi \\equiv 1$.",
+        "(3) $\\pi(x)P(x, y) = \\pi(y)P(y, x)$, and symmetric if $P(x, y) = P(y, x)$.",
+        "(4) It looks the same with time running forward or backward."
+      ],
+      "pit": "",
+      "src": "LW p155",
+      "seen": []
+    },
+    {
+      "id": "STO-07-03",
+      "g": "7.1 Reversible",
+      "k": "Examples 1–4",
+      "q": "Find a measure with respect to which each chain is reversible, and check one edge: (1) random walk on a graph with $\\alpha(x, y) = 1/d(x)$ on edges ($d(x)$ the number of neighbours); (2) the same graph with $\\alpha(x, y) = 1$ on edges; (3) a network with symmetric edge weights $g(e)$; (4) a birth-and-death chain with $\\alpha(n, n+1) = \\lambda_n$, $\\alpha(n, n-1) = \\mu_n$; (5) $\\alpha(x, y) = \\min\\{1, \\pi(y)/\\pi(x)\\}$ on the edges of a graph, for a given positive $\\pi$.",
+      "pts": [
+        "(1) $\\pi(x) = d(x)$: flow $d(x) \\cdot \\tfrac1{d(x)} = 1$ on every edge.",
+        "(2) Uniform: flow 1 on every edge. On a square 0–1–2–3–0 with diagonal 0–2: $\\pi = (0.3, 0.2, 0.3, 0.2)$ in case 1 against uniform in case 2.",
+        "(3) Uniform: the chain is symmetric ($g$ are conductances).",
+        "(4) $\\pi(0) = 1$, $\\pi(n) = \\dfrac{\\lambda_0\\cdots\\lambda_{n-1}}{\\mu_1\\cdots\\mu_n}$: $\\pi(n)\\lambda_n = \\pi(n+1)\\mu_{n+1}$.",
+        "(5) $\\pi$ itself: $\\pi(x)\\alpha(x, y) = \\min\\{\\pi(x), \\pi(y)\\}$, symmetric. This is a continuous-time Metropolis chain."
+      ],
+      "pit": "",
+      "src": "LW p155–156",
+      "seen": []
+    },
+    {
+      "id": "STO-07-04",
+      "g": "7.1 Reversible",
+      "k": "Invariance follows",
+      "q": "$X_t$ is a continuous-time Markov chain on a state space $S$ with jump rates $\\alpha(x, y)$, total rate out $\\alpha(x) = \\sum_y\\alpha(x, y)$ and generator $A$, reversible with respect to $\\pi$. (1) Show that $\\pi$ is invariant. (2) When is it the invariant probability? (3) What if $\\sum_x\\pi(x) = \\infty$? Give an example. (4) Does the converse hold?",
+      "pts": [
+        "(1) Sum $\\pi(y)\\alpha(y, x) = \\pi(x)\\alpha(x, y)$ over $y$: $\\sum_y\\pi(y)\\alpha(y, x) = \\pi(x)\\alpha(x)$, flow in = flow out.",
+        "(2) If $S$ is finite or $\\sum\\pi < \\infty$, normalise; if the chain is irreducible, it is the invariant probability. Birth-and-death with $\\lambda_n = 1$, $\\mu_n = 2$: $\\pi(n) = 2^{-(n+1)}$.",
+        "(3) For an irreducible chain: no invariant probability, so null recurrent or transient. Example: $\\lambda_n = \\mu_n = 1$, $\\pi \\equiv 1$.",
+        "(4) No: invariant does not imply reversible."
+      ],
+      "pit": "",
+      "src": "LW p156–157",
+      "seen": []
+    },
+    {
+      "id": "STO-07-05",
+      "g": "7.1 Reversible",
+      "k": "Not reversible",
+      "q": "Running example on the 3-site circle $\\{0, 1, 2\\}$. Version R: rate $\\tfrac32$ to each neighbour. Version C: rate 1 clockwise ($0 \\to 1 \\to 2 \\to 0$) and 2 counter-clockwise. (1) Find the invariant probability of each. (2) Show that C is not reversible. (3) Explain the difference. (4) How does it show in the eigenvalues and in $\\mathbb{P}\\{X_t = 0 \\mid X_0 = 0\\}$?",
+      "pts": [
+        "(1) Both uniform: every site has total rate in 3 and out 3.",
+        "(2) It could only be reversible with respect to its invariant probability, but $\\pi(0)\\alpha(0, 1) = \\tfrac13 \\cdot 1 \\ne \\tfrac13 \\cdot 2 = \\pi(1)\\alpha(1, 0)$.",
+        "(3) Invariant only balances the total flow at each site; C has a net current around the circle, so a film of it run backwards could be told apart.",
+        "(4) R: eigenvalues $0, -4.5, -4.5$, $\\tfrac13 + \\tfrac23e^{-4.5t}$. C: $0, -4.5 \\pm \\tfrac{\\sqrt3}2i$, $\\tfrac13 + \\tfrac23e^{-4.5t}\\cos(\\tfrac{\\sqrt3}2t)$, which oscillates. At $t = 0.5$: $0.4036$ and $0.3971$."
+      ],
+      "pit": "A net current needs a cycle: every irreducible chain with two states, or on a tree, is reversible.",
+      "src": "LW p157",
+      "seen": [
+        "Ex 7.1"
+      ]
+    },
+    {
+      "id": "STO-07-06",
+      "g": "7.2 Convergence",
+      "k": "Two distances",
+      "q": "$\\pi$ and $\\nu$ are probability distributions on $S = \\{1, \\dots, N\\}$. (1) Define the total variation distance and give it as a sum. (2) Define the $L^2$ distance. (3) Show $\\|\\pi - \\nu\\|_{L^2} \\ge 2\\|\\pi - \\nu\\|_{TV}$. (4) Compute both for $N = 10$, $\\pi$ uniform and $\\nu$ a point mass.",
+      "pts": [
+        "(1) $\\|\\pi - \\nu\\|_{TV} = \\max_{A \\subset S}|\\pi(A) - \\nu(A)|$, attained at $A = \\{\\pi \\ge \\nu\\}$; since both have mass 1, it equals $\\tfrac12\\sum_x|\\pi(x) - \\nu(x)|$.",
+        "(2) With the densities $N\\pi$, $N\\nu$ relative to the uniform weight: $\\|\\pi - \\nu\\|_{L^2} = \\big[\\sum_x\\tfrac1N|N\\pi(x) - N\\nu(x)|^2\\big]^{1/2} = N^{1/2}\\|\\pi - \\nu\\|$.",
+        "(3) $2\\,TV$ is the average of $g = |N\\pi - N\\nu|$ and $L^2$ its root-mean-square; Cauchy–Schwarz says an average is at most the root-mean-square.",
+        "(4) TV $= 0.9$, $L^2 = [\\tfrac1{10}(81 + 9)]^{1/2} = 3 = \\sqrt{N - 1}$: TV is at most 1, $L^2$ grows like $\\sqrt N$."
+      ],
+      "pit": "The book prints Cauchy–Schwarz as $|v \\cdot w| \\le \\|v\\|^{1/2}\\|w\\|^{1/2}$; it is $|v \\cdot w| \\le \\|v\\|\\|w\\|$.",
+      "src": "LW p157–158",
+      "seen": []
+    },
+    {
+      "id": "STO-07-07",
+      "g": "7.2 Convergence",
+      "k": "Complete graph",
+      "q": "$S = \\{1, \\dots, N\\}$ with rates $\\alpha(i, j) = b/N$ for all $i \\ne j$. (1) Find the eigenvalues of the generator. (2) Describe the chain as an alarm clock. (3) Find $\\nu e^{tA}$ for any starting distribution $\\nu$. (4) Give TV and $L^2$ distances to equilibrium for $N = 10$, $b = 1$, start at one site, at $t = 1$ and $t = 5$.",
+      "pts": [
+        "(1) $v^i = N - 1$, $v^j = -1$ ($j \\ne i$) is an eigenvector with eigenvalue $-b$; these span $N - 1$ dimensions, so $0$ once and $-b$ ($N - 1$ times).",
+        "(2) Wait for an exponential clock with rate $b$; when it rings, jump to a uniformly chosen site (possibly the same).",
+        "(3) $\\nu e^{tA} = e^{-tb}\\nu + (1 - e^{-tb})\\pi$, so the distance to $\\pi$ is exactly $e^{-tb}$ times the initial one.",
+        "(4) TV $= 0.9e^{-t}$, $L^2 = 3e^{-t}$: $0.331$, $1.104$ at $t = 1$; $0.0061$, $0.0202$ at $t = 5$."
+      ],
+      "pit": "The book writes $e^{tA}\\nu$ here and $\\bar\\nu e^{tA}$ later; the row-vector product is the natural one, and they agree for symmetric $A$.",
+      "src": "LW p158",
+      "seen": []
+    },
+    {
+      "id": "STO-07-08",
+      "g": "7.2 Convergence",
+      "k": "Spectral bound",
+      "q": "$X_t$ is an irreducible continuous-time chain on $S = \\{1, \\dots, N\\}$ with symmetric rates $\\alpha(x, y) = \\alpha(y, x)$ and generator $A$, so its invariant probability $\\pi$ is uniform. (1) What does symmetry give for the eigenvalues and eigenvectors, and why are eigenvectors with different eigenvalues orthogonal? (2) Order the eigenvalues and say why $\\lambda_1 = 0 > \\lambda_2$. (3) Bound $\\|we^{tA}\\|$ for $w$ with $\\sum_iw^i = 0$. (4) State the convergence bound.",
+      "pts": [
+        "(1) Real eigenvalues and a complete set of eigenvectors. With $\\langle Av, w\\rangle = \\langle v, Aw\\rangle$ (7.1): $\\lambda_j\\langle v_j, v_k\\rangle = \\lambda_k\\langle v_j, v_k\\rangle$, so $\\langle v_j, v_k\\rangle = 0$ if $\\lambda_j \\ne \\lambda_k$.",
+        "(2) $0 = \\lambda_1 > \\lambda_2 \\ge \\dots \\ge \\lambda_N$: rows sum to 0, eigenvector $\\mathbf 1$; irreducibility makes 0 simple.",
+        "(3) Write $w = \\sum_{j \\ge 2}a_jv_j$ (orthonormal): $\\|we^{tA}\\|^2 = \\sum a_j^2e^{2t\\lambda_j} \\le e^{2t\\lambda_2}\\|w\\|^2$.",
+        "(4) $\\nu = \\pi + (\\nu - \\pi)$ and $\\pi e^{tA} = \\pi$: $\\|\\nu e^{tA} - \\pi\\|_{L^2} \\le e^{t\\lambda_2}\\|\\nu - \\pi\\|_{L^2}$. The spectral gap $|\\lambda_2|$ sets the rate; time to equilibrium is about $1/|\\lambda_2|$."
+      ],
+      "pit": "",
+      "src": "LW p159",
+      "seen": []
+    },
+    {
+      "id": "STO-07-09",
+      "g": "7.2 Convergence",
+      "k": "Circle and hypercube",
+      "q": "(1) Circle with $N$ sites, rate $\\tfrac12$ to each neighbour: give the eigenvalues, $\\lambda_2$ and the time scale. (2) Compare with the complete graph ($b = 1$) for $N = 10$, start at one site: $\\lambda_2$, the $L^2$ distance at $t = 5$ and $t = 20$, and the bound $3e^{t\\lambda_2}$. (3) The hypercube of binary sequences of length $N$, jumping between sequences differing in one place: which rates give $\\lambda_2 = -2/N$?",
+      "pts": [
+        "(1) $\\lambda_j = \\cos\\big((j - 1)\\tfrac{2\\pi}{N}\\big) - 1$, $j = 1, \\dots, N$; $\\lambda_2 = \\cos\\tfrac{2\\pi}N - 1 \\approx -2\\pi^2/N^2$: time of order $N^2$ (a walk needs about $N^2$ steps to travel distance $N$).",
+        "(2) Circle: $\\lambda_2 = \\cos 36^\\circ - 1 \\approx -0.191$; $L^2 = 0.546$ and $0.031$ against bounds $1.15$ and $0.066$ (off by about 2, other eigenvalues decay faster). Complete graph: $\\lambda_2 = -1$, $L^2 = 0.020$ and $\\approx 0$, equal to the bound.",
+        "(3) Rates $1/N$ (one jump per unit time to a random coordinate): eigenvalues $-2j/N$ with multiplicity $\\binom Nj$, time of order $N$. With rates 1 the eigenvalues are $-2j$."
+      ],
+      "pit": "The book takes rates 1 for the hypercube but states the eigenvalues $-2j/N$; those belong to rates $1/N$.",
+      "src": "LW p160",
+      "seen": [
+        "Ex 7.9"
+      ]
+    },
+    {
+      "id": "STO-07-10",
+      "g": "7.2 Convergence",
+      "k": "Rayleigh–Ritz",
+      "q": "$X_t$ is an irreducible continuous-time chain on $S = \\{1, \\dots, N\\}$ with symmetric rates $\\alpha(x, y) = \\alpha(y, x)$ and generator $A$, so its invariant probability $\\pi$ is uniform, orthonormal eigenvectors $v_1 = \\mathbf 1/\\sqrt N, v_2, \\dots, v_N$ and eigenvalues $0 = \\lambda_1 > \\lambda_2 \\ge \\dots \\ge \\lambda_N$. (1) State the variational formula for $\\lambda_2$. (2) Prove the inequality. (3) When is there equality? (4) What is the formula used for?",
+      "pts": [
+        "(1) $\\lambda_2 = \\sup\\dfrac{\\langle w, Aw\\rangle}{\\langle w, w\\rangle}$ over $w \\ne 0$ with $\\sum_iw^i = 0$.",
+        "(2) $w = \\sum_{i \\ge 2}a_iv_i$ with $a_i = \\langle v_i, w\\rangle$: $\\langle w, Aw\\rangle = \\sum_{i \\ge 2}a_i^2\\lambda_i \\le \\lambda_2\\sum a_i^2 = \\lambda_2\\langle w, w\\rangle$ (orthogonality kills the cross terms).",
+        "(3) $w = v_2$.",
+        "(4) Any test vector $w \\perp \\mathbf 1$ gives $\\lambda_2 \\ge \\langle w, Aw\\rangle/\\langle w, w\\rangle$, an upper bound on $|\\lambda_2|$: a limit on how fast the chain can converge (a lower bound on $|\\lambda_2|$ would bound the time needed)."
+      ],
+      "pit": "The book writes $v_n$ and $\\sum_{i=2}^n$ for $N$, and the formula $a_i = \\langle v_i, w\\rangle$ needs eigenvectors of length 1.",
+      "src": "LW p161",
+      "seen": []
+    },
+    {
+      "id": "STO-07-11",
+      "g": "7.2 Convergence",
+      "k": "Bound from a cut",
+      "q": "$X_t$ is an irreducible continuous-time chain on $S = \\{1, \\dots, N\\}$ with symmetric rates $\\alpha(x, y) = \\alpha(y, x)$ and generator $A$, so its invariant probability $\\pi$ is uniform. For a subset $T$ with $\\pi(T) = |T|/N$ take $w^i = 1 - \\pi(T)$ on $T$ and $-\\pi(T)$ off $T$. (1) Compute $\\langle w, w\\rangle$ and $\\langle w, Aw\\rangle$. (2) State the resulting bound with $\\kappa$. (3) Evaluate for $N = 10$ on the circle (rates $\\tfrac12$) and the complete graph ($b = 1$). (4) Interpret.",
+      "pts": [
+        "(1) $\\langle w, w\\rangle = N\\pi(T)[1 - \\pi(T)]$; $\\langle w, Aw\\rangle = -\\sum_{i \\in T}\\sum_{j \\notin T}\\alpha(i, j)$, minus the total rate across the cut.",
+        "(2) $\\kappa = \\inf_T\\dfrac{\\sum_{i \\in T}\\sum_{j \\notin T}\\alpha(i, j)\\pi(i)}{\\pi(T)[1 - \\pi(T)]}$ over $T \\ne \\emptyset, S$, and $|\\lambda_2| \\le \\kappa$.",
+        "(3) Circle: best $T$ = 5 consecutive sites, 2 edges of rate $\\tfrac12$: $\\kappa = \\tfrac{1 \\cdot 1/10}{1/4} = 0.4$ against $|\\lambda_2| = 0.191$. Complete graph: $\\kappa = 1 = |\\lambda_2|$.",
+        "(4) The numerator is the equilibrium flow across the cut; a bottleneck forces slow convergence. On the circle $\\kappa = 4/N$ against $|\\lambda_2| \\approx 2\\pi^2/N^2$: often a poor bound."
+      ],
+      "pit": "",
+      "src": "LW p161–162",
+      "seen": []
+    },
+    {
+      "id": "STO-07-12",
+      "g": "7.3 MCMC",
+      "k": "Hard-core sampling",
+      "q": "$T$ is the set of $N \\times N$ matrices with entries 0 or 1 and no two 1s next to each other (horizontally or vertically); the goal is a uniform sample from $T$. (1) Why is direct sampling hard? (2) Describe the Markov chain used. (3) Why is its invariant distribution uniform on $T$? (4) What is the hard part?",
+      "pts": [
+        "(1) Even the size $c(N)$ of $T$ is unknown: $c(N) \\approx \\beta^{N^2}$ with $\\beta \\in (1, 2)$ unknown; $c(1..5) = 2, 7, 63, 1234, 55447$.",
+        "(2) Start anywhere in $T$ (all zeros); pick one of the $N^2$ positions uniformly and flip it; move if the result is in $T$, otherwise stay.",
+        "(3) $P(M, M') = N^{-2}$ for $M, M' \\in T$ differing in one entry: symmetric, and irreducible (turn 1s off one at a time to reach 0). So reversible with respect to the uniform distribution.",
+        "(4) How long to run: the $\\lambda_2$ question. At least $N^2$ steps so every entry can change."
+      ],
+      "pit": "",
+      "src": "LW p162–163",
+      "seen": [
+        "Ex 7.6"
+      ]
+    },
+    {
+      "id": "STO-07-13",
+      "g": "7.3 MCMC",
+      "k": "The 3×3 case",
+      "q": "Uniform distribution on the $3 \\times 3$ matrices of 0s and 1s with no two 1s adjacent, and the single-flip chain on them. (1) How many such matrices are there? (2) Find the probability that the centre is 1. (3) That a corner is 1, and an edge-middle. (4) The second eigenvalue of the chain is 0.9529: what does it say?",
+      "pts": [
+        "(1) $c(3) = 63$.",
+        "(2) Centre 1 forces its 4 neighbours to 0, corners free: $2^4 = 16$; probability $\\tfrac{16}{63} \\approx 0.254$.",
+        "(3) 21 matrices, $\\tfrac13$; 13 matrices, $\\tfrac{13}{63}$.",
+        "(4) The distance to equilibrium shrinks by about 0.9529 per step: about $1/(1 - 0.9529) \\approx 21$ steps per factor $e$."
+      ],
+      "pit": "",
+      "src": "LW p162–163",
+      "seen": []
+    },
+    {
+      "id": "STO-07-14",
+      "g": "7.3 MCMC",
+      "k": "Ising model",
+      "q": "$S$ = all $N \\times N$ matrices of spins $\\pm1$; energy $H(M) = -\\sum M(i, j)M(i', j')$ over neighbouring positions; target $\\pi_a(M) = e^{-aH(M)}/Z(a)$ with $a > 0$. (1) Which configurations are likely? (2) Why is $Z(a)$ not needed? (3) Give the chain. (4) Why is it reversible with respect to $\\pi_a$?",
+      "pts": [
+        "(1) Low energy: neighbours with equal spins, lowest when all agree.",
+        "(2) For $M, M'$ differing in one entry, $\\pi_a(M')/\\pi_a(M) = e^{-a[H(M') - H(M)]}$ involves only that entry and its neighbours.",
+        "(3) $P_a(M, M') = \\tfrac{1}{N^2}\\min\\{1, \\pi_a(M')/\\pi_a(M)\\}$ for $M \\sim M'$, and $P_a(M, M) = 1 - \\sum_{M' \\sim M}P_a(M, M')$: pick an entry, propose flipping it, accept with probability $\\min\\{1, \\text{ratio}\\}$.",
+        "(4) The flow $\\pi_a(M)P_a(M, M') = \\tfrac1{N^2}\\min\\{\\pi_a(M), \\pi_a(M')\\}$ is symmetric."
+      ],
+      "pit": "The book puts an extra $\\tfrac1{N^2}$ in $P_a(M, M)$; the rows would not sum to 1. Also the sum in $H$ runs over ordered pairs, so flipping a spin $s$ with neighbour sum $m$ changes $H$ by $4sm$; this only rescales $a$.",
+      "src": "LW p164–165",
+      "seen": []
+    },
+    {
+      "id": "STO-07-15",
+      "g": "7.3 MCMC",
+      "k": "Metropolis",
+      "q": "$G = (V, E)$ is connected with at most $K$ neighbours per vertex, $f > 0$ on $V$, target $\\pi(v) = f(v)/\\sum_wf(w)$. (1) Give the Metropolis chain and read it. (2) Show it is reversible with respect to $\\pi$. (3) Path $1 - 2 - 3$, $K = 2$, $f = (1, 2, 3)$: write the transition matrix. (4) Check both edges.",
+      "pts": [
+        "(1) $P(v, w) = \\tfrac1K\\min\\{1, f(w)/f(v)\\}$ for $w \\sim v$, rest on the diagonal: propose one of $K$ slots (an empty slot means stay); always accept uphill, downhill with probability $f(w)/f(v)$. Only ratios of $f$ enter.",
+        "(2) $\\pi(v)P(v, w) = \\dfrac{\\min\\{f(v), f(w)\\}}{K\\sum f}$, symmetric.",
+        "(3) From 1: stay $\\tfrac12$, to 2 $\\tfrac12$. From 2: to 1 $\\tfrac14$, stay $\\tfrac14$, to 3 $\\tfrac12$. From 3: to 2 $\\tfrac13$, stay $\\tfrac23$.",
+        "(4) $\\pi = (\\tfrac16, \\tfrac26, \\tfrac36)$: $\\tfrac16 \\cdot \\tfrac12 = \\tfrac1{12} = \\tfrac26 \\cdot \\tfrac14$ and $\\tfrac26 \\cdot \\tfrac12 = \\tfrac16 = \\tfrac36 \\cdot \\tfrac13$."
+      ],
+      "pit": "",
+      "src": "LW p165",
+      "seen": []
+    },
+    {
+      "id": "STO-07-16",
+      "g": "7.3 MCMC",
+      "k": "Gibbs sampler",
+      "q": "Variables $(x_1, \\dots, x_n)$, each with $K$ possible values; target $\\pi \\propto f > 0$ on the $K^n$ points. (1) Describe the Gibbs sampler. (2) Show it is reversible with respect to $\\pi$. (3) Give its form for the Ising model. (4) Compare acceptance probabilities of Metropolis and Gibbs for one flip at $a = 0.5$ with $\\Delta H = -4, 4, 8$.",
+      "pts": [
+        "(1) Pick a coordinate $j$ at random and redraw $x_j$ from its conditional law given the others: value $z$ with probability $\\dfrac{f(\\dots, z, \\dots)}{\\sum_kf(\\dots, a_k, \\dots)}$.",
+        "(2) The denominator does not involve coordinate $j$, so it is the same from $x$ and from $y$: $\\pi(x)P(x, y) \\propto f(x)f(y)$, symmetric. The normalising constant of $\\pi$ is never needed.",
+        "(3) $P(M, M') = \\dfrac1{N^2}\\cdot\\dfrac{e^{-aH(M')}}{e^{-aH(M)} + e^{-aH(M')}}$.",
+        "(4) Metropolis $\\min\\{1, e^{-a\\Delta H}\\}$: $1, 0.135, 0.018$. Gibbs $\\dfrac1{1 + e^{a\\Delta H}}$: $0.881, 0.119, 0.018$. Gibbs does not always accept downhill; both satisfy detailed balance; they nearly agree for large $\\Delta H$."
+      ],
+      "pit": "",
+      "src": "LW p165–166",
+      "seen": []
+    },
+    {
+      "id": "STO-07-17",
+      "g": "7.4 Recurrence",
+      "k": "The Fact",
+      "q": "$G = (V, E)$ is a graph with $V = \\{x_0, x_1, \\dots\\}$ infinite, and $\\alpha$, $\\beta$ are symmetric rate functions on its edges. (1) State the Fact. (2) What does it say about simple random walk on $\\mathbb{Z}^2$ with some edges removed? (3) Define the escape probabilities $h_n(x_0)$. (4) State the recurrence criterion (7.3) and why it holds.",
+      "pts": [
+        "(1) If $\\alpha$ gives a recurrent chain and $\\beta(x, y) \\le \\alpha(x, y)$ for all $x, y$, then $\\beta$ gives a recurrent chain.",
+        "(2) Whatever subset of edges is kept, the walk stays recurrent.",
+        "(3) With $A_n = \\{x_0, x_n, x_{n+1}, \\dots\\}$: start at $x_0$, wait until the chain leaves, and let $h_n(x_0)$ be the probability that the first point of $A_n$ it hits is not $x_0$ (escape to the far set before returning).",
+        "(4) Recurrent $\\iff \\lim_nh_n(x_0) = 0$: escaping with probability at least $h > 0$ to arbitrarily far sets gives a positive chance never to return."
+      ],
+      "pit": "",
+      "src": "LW p166–167",
+      "seen": []
+    },
+    {
+      "id": "STO-07-18",
+      "g": "7.4 Recurrence",
+      "k": "Escape numbers",
+      "q": "Simple random walk with unit rates on $\\mathbb{Z}^d$, $x_0 = 0$, far set = the boundary of the box $\\max_i|x_i| \\le n$; $h_n$ is the probability of reaching the boundary before returning to 0. (1) Find $h_n$ for $d = 1$. (2) Give $h_n$ for $d = 2$ at $n = 2, 8, 32$ and its rate of decay. (3) For $d = 3$. (4) Conclusion?",
+      "pts": [
+        "(1) Gambler's ruin from $\\pm1$: $h_n = 1/n$.",
+        "(2) $0.667, 0.417, 0.305$: goes to 0 like $1/\\log n$, slowly.",
+        "(3) Levels off near $0.66$ ($0.773, 0.709, 0.683$ at $n = 2, 4, 8$).",
+        "(4) Recurrent, recurrent, transient, as for countable chains."
+      ],
+      "pit": "",
+      "src": "LW p166–167",
+      "seen": []
+    },
+    {
+      "id": "STO-07-19",
+      "g": "7.4 Recurrence",
+      "k": "f is harmonic",
+      "q": "Symmetric rates $\\alpha$ on a graph; $A \\subset V$, $x_0 \\in A$; $f(y)$ is the probability, starting from $y$, that $A$ is first entered at $x_0$. (1) Give the boundary values of $f$. (2) Derive the equation for $f(y)$, $y \\notin A$. (3) What does it say in words, and what makes $f$ unique? (4) Solve it on $\\mathbb{Z}$ with unit rates and $A = \\{0\\} \\cup \\{|y| \\ge n\\}$.",
+      "pts": [
+        "(1) $f(x_0) = 1$, $f(y) = 0$ for $y \\in A \\setminus \\{x_0\\}$.",
+        "(2) First jump to $z$ with probability $\\alpha(y, z)/\\alpha(y)$: $\\alpha(y)f(y) = \\sum_z\\alpha(y, z)f(z)$ (7.4).",
+        "(3) $f$ is $\\alpha$-harmonic off $A$: its value is the rate-weighted average of its neighbours; it is the only such function with those boundary values.",
+        "(4) $f(y) = \\tfrac12[f(y-1) + f(y+1)]$, linear between boundary points: $f(y) = 1 - |y|/n$."
+      ],
+      "pit": "The book writes the boundary condition as “$y \\in A$, $y \\ne x$”; it means $y \\ne x_0$.",
+      "src": "LW p167–168",
+      "seen": []
+    },
+    {
+      "id": "STO-07-20",
+      "g": "7.4 Recurrence",
+      "k": "Energy minimiser",
+      "q": "Symmetric rates $\\alpha$; the energy of a function $g$ on $V$ is $Q_\\alpha(g) = \\sum_x\\sum_y\\alpha(x, y)(g(x) - g(y))^2$. Among $g$ with $g(x_0) = 1$ and $g = 0$ on $A \\setminus \\{x_0\\}$, let $\\bar g$ minimise $Q_\\alpha$. (1) Give the network picture. (2) Perturb $\\bar g$ at one point $y \\notin A$ and differentiate. (3) Conclude. (4) What is this principle called?",
+      "pts": [
+        "(1) $\\alpha$ are conductances, $g$ voltages, $Q_\\alpha/2$ the power dissipated (the double sum counts each edge twice).",
+        "(2) $\\bar g_\\varepsilon = \\bar g + \\varepsilon$ at $y$: the terms involving $y$ add to $2\\sum_z\\alpha(y, z)(\\bar g(y) + \\varepsilon - \\bar g(z))^2$, with derivative $4\\sum_z\\alpha(y, z)(\\bar g(y) - \\bar g(z))$ at 0.",
+        "(3) Setting it to 0: $\\sum_z\\alpha(y, z)\\bar g(z) = \\bar g(y)\\alpha(y)$, i.e. (7.4). So $\\bar g$ is harmonic off $A$ with the right boundary values: $\\bar g = f$.",
+        "(4) The Dirichlet principle: the hitting probability is the energy minimiser."
+      ],
+      "pit": "",
+      "src": "LW p168",
+      "seen": []
+    },
+    {
+      "id": "STO-07-21",
+      "g": "7.4 Recurrence",
+      "k": "Escape = energy",
+      "q": "Symmetric rates $\\alpha$; $f$ is the probability of entering $A$ first at $x_0$, harmonic off $A$. (1) Use symmetry to rewrite $Q_\\alpha(f)$. (2) Show that only $x = x_0$ survives. (3) Relate the result to the escape probability $h(x_0)$. (4) Check on $\\mathbb{Z}$ with unit rates and $A = \\{0\\} \\cup \\{|y| \\ge n\\}$.",
+      "pts": [
+        "(1) Expand the square and swap $x, y$ in the second sum: $Q_\\alpha(f) = 2\\sum_x\\sum_y\\alpha(x, y)f(x)(f(x) - f(y))$.",
+        "(2) On $A \\setminus \\{x_0\\}$, $f = 0$; off $A$, harmonicity gives $\\sum_y\\alpha(x, y)(f(x) - f(y)) = 0$. So $Q_\\alpha(f) = 2\\sum_y\\alpha(x_0, y)(1 - f(y))$.",
+        "(3) Conditioning on the first jump, $h(x_0) = \\sum_y\\tfrac{\\alpha(x_0, y)}{\\alpha(x_0)}(1 - f(y)) = \\dfrac{Q_\\alpha(x_0, A)}{2\\alpha(x_0)}$, with $Q_\\alpha(x_0, A) = \\inf_gQ_\\alpha(g)$ over $g(x_0) = 0$, $g = 1$ on $A \\setminus \\{x_0\\}$.",
+        "(4) $f = 1 - |y|/n$ changes by $\\tfrac1n$ on each of $2n$ edges: $Q = 2 \\cdot 2n \\cdot \\tfrac{1}{n^2} = \\tfrac4n$, $\\alpha(0) = 2$, $h = \\tfrac{4/n}{4} = \\tfrac1n$, the gambler's-ruin answer."
+      ],
+      "pit": "",
+      "src": "LW p169",
+      "seen": []
+    },
+    {
+      "id": "STO-07-22",
+      "g": "7.4 Recurrence",
+      "k": "Monotonicity",
+      "q": "Symmetric rates $\\beta \\le \\alpha$ on the same graph, $A_n = \\{x_0, x_n, x_{n+1}, \\dots\\}$, and $h_n(x_0; \\alpha) = \\dfrac{Q_\\alpha(x_0, A_n)}{2\\alpha(x_0)}$. (1) Compare $Q_\\beta(x_0, A_n)$ with $Q_\\alpha(x_0, A_n)$. (2) Bound $h_n(x_0; \\beta)$. (3) Prove the Fact. (4) Check on $\\mathbb{Z}^2$ with the horizontal edges in odd rows and the edge $(0,0)$–$(1,0)$ removed, at $n = 2$.",
+      "pts": [
+        "(1) For every $g$, each term of $Q_\\beta(g)$ is at most the matching term of $Q_\\alpha(g)$; so $Q_\\beta(x_0, A_n) \\le Q_\\alpha(x_0, A_n)$.",
+        "(2) $h_n(x_0; \\beta) \\le \\dfrac{Q_\\alpha(x_0, A_n)}{2\\beta(x_0)} = \\dfrac{\\alpha(x_0)}{\\beta(x_0)}h_n(x_0; \\alpha)$.",
+        "(3) The factor does not depend on $n$: if $h_n(x_0; \\alpha) \\to 0$ then $h_n(x_0; \\beta) \\to 0$, and by (7.3) the $\\beta$-chain is recurrent.",
+        "(4) $\\beta(x_0) = 3$, $\\alpha(x_0) = 4$: $h_2(\\beta) = \\tfrac59 \\approx 0.556 \\le \\tfrac43 \\cdot 0.667 = 0.889$; then $0.409, 0.339, 0.292, 0.256$ at $n = 4, 8, 16, 32$, still tending to 0."
+      ],
+      "pit": "The book prints the factor as $\\beta(x_0)/\\alpha(x_0)$; it must be $\\alpha(x_0)/\\beta(x_0) \\ge 1$. The printed bound $\\tfrac34 \\cdot 0.667 = 0.5$ already fails at $n = 2$.",
+      "src": "LW p169–170",
+      "seen": [
+        "Ex 7.10"
+      ]
+    },
+    {
+      "id": "STO-07-23",
+      "g": "Exercises",
+      "k": "Ex 7.1: two states",
+      "q": "(1) Show that every irreducible discrete-time chain with two states is reversible with respect to its invariant probability. (2) Give the more illuminating argument. (3) Generalise. (4) Why is three states the minimum for a counterexample?",
+      "pts": [
+        "(1) $P = \\begin{pmatrix}1-p & p\\\\ q & 1-q\\end{pmatrix}$, $\\pi = (\\tfrac q{p+q}, \\tfrac p{p+q})$: $\\pi(1)p = \\tfrac{pq}{p+q} = \\pi(2)q$.",
+        "(2) Invariance says flow out of $x$ = flow into $x$; with two states each side has one term, which is detailed balance.",
+        "(3) Any chain whose transition graph is a tree is reversible: removing an edge splits the graph, and conservation of flow forces equal flows both ways on it.",
+        "(4) A net current needs a cycle, e.g. the one-way 3-cycle."
+      ],
+      "pit": "",
+      "src": "LW p170",
+      "seen": [
+        "Ex 7.1"
+      ]
+    },
+    {
+      "id": "STO-07-24",
+      "g": "Exercises",
+      "k": "Ex 7.2/7.3: returns",
+      "q": "(1) Symmetric rates on $\\{1, \\dots, N\\}$: prove $\\mathbb{P}\\{X_t = x \\mid X_0 = x\\} \\ge \\tfrac1N$. (2) Give a nonsymmetric chain with uniform invariant probability where it fails, with numbers. (3) Discrete time with symmetric $P$: prove $p_{2n}(x, x) \\ge \\tfrac1N$. (4) Does it hold at odd times?",
+      "pts": [
+        "(1) $P_t = e^{tA}$ is symmetric: $p_t(x, x) = \\sum_yp_{t/2}(x, y)p_{t/2}(y, x) = \\sum_yp_{t/2}(x, y)^2 \\ge \\tfrac1N\\big(\\sum_yp_{t/2}(x, y)\\big)^2 = \\tfrac1N$.",
+        "(2) One-way 3-cycle, rate 1: $p_t(1, 1) = \\mathbb{P}\\{\\text{jumps} \\equiv 0 \\bmod 3\\} = \\tfrac13\\big[1 + 2e^{-3t/2}\\cos\\tfrac{\\sqrt3t}{2}\\big]$; at $t = 2\\pi/\\sqrt3$ it is $0.3304 < \\tfrac13$; minimum $\\approx 0.3245$ near $t \\approx 2.42$.",
+        "(3) $P^n$ is symmetric: $p_{2n}(x, x) = \\sum_yp_n(x, y)^2 \\ge \\tfrac1N$.",
+        "(4) No: on the complete graph with 3 vertices, eigenvalues $1, -\\tfrac12, -\\tfrac12$, $p_n(1, 1) = \\tfrac13 + \\tfrac23(-\\tfrac12)^n$ is below $\\tfrac13$ at every odd $n$ ($0, 0.25, 0.3125$ at $n = 1, 3, 5$)."
+      ],
+      "pit": "Odd times break the sum of squares; in continuous time $e^{t\\lambda} > 0$ always, which is why no parity issue arises.",
+      "src": "LW p170",
+      "seen": [
+        "Ex 7.2",
+        "Ex 7.3"
+      ]
+    },
+    {
+      "id": "STO-07-25",
+      "g": "Exercises",
+      "k": "Ex 7.4/7.5: mixing",
+      "q": "Circle with $N$ sites, rate $\\tfrac12$ to each neighbour. (1) Show $p_t(y, x) \\ge \\tfrac1{2N}$ for $t \\ge N^2$. (2) Define $T_\\varepsilon$ as the infimum of $t$ with $p_t(y, x) \\ge \\varepsilon\\pi(x)$ for all $x, y$; show $T_{1-(1-\\varepsilon)^k} \\le kT_\\varepsilon$. (3) Turn a bound $p_t(y, x) \\ge (1 - \\delta)\\pi(x)$ into a total variation bound. (4) Conclude with explicit constants.",
+      "pts": [
+        "(1) Fourier: $p_t(y, x) \\ge \\tfrac1N\\big[1 - \\sum_{j \\ne 0}e^{t\\lambda_j}\\big]$; $\\sin u \\ge 2u/\\pi$ gives $e^{t\\lambda_j} \\le e^{-8j^2}$, and the tail is below $6.8 \\times 10^{-4}$.",
+        "(2) Split $p_t(y, \\cdot) = \\varepsilon\\pi + r$ with $r \\ge 0$ of mass $1 - \\varepsilon$; since $\\pi P = \\pi$, each round re-samples from $\\pi$ with probability $\\varepsilon$; induct: $\\varepsilon + (1 - \\varepsilon)(1 - (1 - \\varepsilon)^{k-1}) = 1 - (1 - \\varepsilon)^k$.",
+        "(3) The negative part of $\\nu P_t - \\pi$ is at most $\\delta\\pi(x)$ pointwise and the total mass is 0: TV $\\le \\delta$.",
+        "(4) $T_{1/2} \\le N^2$, so TV $\\le 2^{-k}$ at $t = kN^2$: $\\|\\nu e^{tA} - \\pi\\|_{TV} \\le 2e^{-(\\ln 2)t/N^2}$, i.e. $c = 2$, $\\beta = \\ln 2$."
+      ],
+      "pit": "Loose: the true decay rate is $2\\pi^2$, not $\\ln 2$, but the form $e^{-\\beta t/N^2}$ is right.",
+      "src": "LW p170–171",
+      "seen": [
+        "Ex 7.4",
+        "Ex 7.5"
+      ]
+    },
+    {
+      "id": "STO-07-26",
+      "g": "Exercises",
+      "k": "Ex 7.6–7.8: hard core",
+      "q": "$S_n$ is the set of 0–1 sequences $(k_0, \\dots, k_n)$ with no two adjacent 1s, and $p_n(j)$ the fraction with $k_j = 1$. (1) Let $r_n(ij)$ count those with $k_0 = i$, $k_n = j$; give the recursions. (2) Solve them and find $|S_n|$. (3) Find $p_n(j)$. (4) Give $p_{200}(0)$, $p_{200}(100)$ and their limits. (5) What does the $50 \\times 50$ simulation give for the centre entry?",
+      "pts": [
+        "(1) Append a digit: $r_{n+1}(00) = r_n(00) + r_n(01)$, $r_{n+1}(01) = r_n(00)$, and the same for $10, 11$.",
+        "(2) Fibonacci: $r_n(00) = F_{n+1}$, $r_n(01) = r_n(10) = F_n$, $r_n(11) = F_{n-1}$; $|S_n| = F_{n+3}$.",
+        "(3) Cut at $k_j = 1$: the two halves are independent: $p_n(j) = \\dfrac{F_{j+1}F_{n-j+1}}{F_{n+3}}$.",
+        "(4) $0.38197 \\to \\tfrac{3 - \\sqrt5}{2}$ and $0.27639 \\to \\tfrac{5 - \\sqrt5}{10}$. The end is more often 1: it has one neighbour.",
+        "(5) About $0.227$; the same chain, checked with a faster checkerboard sampler."
+      ],
+      "pit": "",
+      "src": "LW p171",
+      "seen": [
+        "Ex 7.6",
+        "Ex 7.7",
+        "Ex 7.8"
+      ]
+    },
+    {
+      "id": "STO-07-27",
+      "g": "Exercises",
+      "k": "Ex 7.9: eigenvalues",
+      "q": "$A$ is the $N \\times N$ circle generator: $-1$ on the diagonal, $\\tfrac12$ for neighbours mod $N$. (1) Write the eigenvalue equation as a difference equation. (2) Solve it with periodic boundary conditions. (3) Give the eigenvalues and multiplicities. (4) List them for $N = 8$.",
+      "pts": [
+        "(1) $\\lambda f(n) = \\tfrac12f(n+1) + \\tfrac12f(n-1) - f(n)$, i.e. $f(n+1) - 2(1 + \\lambda)f(n) + f(n-1) = 0$, with $f(n + N) = f(n)$.",
+        "(2) $f = \\alpha^n$: $\\alpha^2 - 2(1 + \\lambda)\\alpha + 1 = 0$, roots $\\alpha, \\alpha^{-1}$; periodicity forces $\\alpha^N = 1$, $\\alpha = e^{2\\pi ij/N}$, so $1 + \\lambda = \\cos\\tfrac{2\\pi j}{N}$.",
+        "(3) $\\lambda_j = \\cos\\tfrac{2\\pi j}{N} - 1 = -2\\sin^2\\tfrac{\\pi j}{N}$, $j = 0, \\dots, N-1$: 0 simple, $\\lambda_j = \\lambda_{N-j}$ double, $-2$ simple for even $N$.",
+        "(4) $0, -0.293\\,(\\times2), -1\\,(\\times2), -1.707\\,(\\times2), -2$."
+      ],
+      "pit": "",
+      "src": "LW p171",
+      "seen": [
+        "Ex 7.9"
+      ]
+    },
+    {
+      "id": "STO-07-28",
+      "g": "Exercises",
+      "k": "Ex 7.10: bounded rates",
+      "q": "Symmetric rates $\\alpha$ on the edges of $\\mathbb{Z}^d$ with $c_1 \\le \\alpha(x, y) \\le c_2$ for constants $0 < c_1 < c_2$. (1) What are the reference chains, and their behaviour? (2) Prove recurrence for $d \\le 2$. (3) Prove transience for $d \\ge 3$. (4) State the network reading.",
+      "pts": [
+        "(1) Constant rate $c$: the jump chain is simple random walk, with no explosion; recurrent iff $d \\le 2$.",
+        "(2) $\\alpha \\le c_2$ and the $c_2$-chain is recurrent: apply the Fact.",
+        "(3) If $\\alpha$ were recurrent, the Fact applied to $c_1 \\le \\alpha$ would make the $c_1$-chain recurrent: contradiction.",
+        "(4) Rayleigh monotonicity: raising conductances lowers effective resistance; recurrent iff the resistance to infinity is infinite, and bounding all conductances changes it by at most a factor $c_2/c_1$."
+      ],
+      "pit": "",
+      "src": "LW p172",
+      "seen": [
+        "Ex 7.10"
+      ]
+    },
+    {
+      "id": "STO-07-29",
+      "g": "Recipe",
+      "k": "Checklist",
+      "q": "Faced with a new chain, say which tool answers each question: (1) Is it reversible, and with respect to what? (2) How long until equilibrium? (3) How to sample from $\\pi$ known only up to a constant? (4) Recurrent or transient?",
+      "pts": [
+        "(1) Guess $\\pi$ from one edge, $\\pi(y) = \\pi(x)\\alpha(x, y)/\\alpha(y, x)$, and check every edge; a net current around a cycle means no.",
+        "(2) About $1/|\\lambda_2|$; bounds on $|\\lambda_2|$ from a test vector (Rayleigh–Ritz) or a cut ($\\kappa$).",
+        "(3) Metropolis or Gibbs: only ratios $\\pi(y)/\\pi(x)$ enter.",
+        "(4) Compare rates with a known chain: smaller rates keep recurrence, larger rates keep transience."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    },
+    {
+      "id": "STO-07-30",
+      "g": "Recipe",
+      "k": "Practice",
+      "q": "(1) Birth-and-death with $\\lambda_n = 2$, $\\mu_n = 3$: invariant probability by detailed balance. (2) On the circle (rates $\\tfrac12$) and on the complete graph (rates $b/N$) with $N$ sites, what is the time scale to equilibrium? (3) Metropolis on the path $1 - 2 - 3$ with $K = 2$, $f = (1, 2, 3)$: $P(3, 2)$ and one edge flow. (4) Why does removing edges from $\\mathbb{Z}^2$ keep the walk recurrent?",
+      "pts": [
+        "(1) $2\\pi(n) = 3\\pi(n+1)$: $\\pi(n) = \\tfrac13(\\tfrac23)^n$.",
+        "(2) $1/|\\lambda_2|$: $|\\lambda_2| = 1 - \\cos\\tfrac{2\\pi}N \\approx 2\\pi^2/N^2$, time of order $N^2$; $|\\lambda_2| = b$, time of order 1.",
+        "(3) $P(3, 2) = \\tfrac12\\min\\{1, \\tfrac23\\} = \\tfrac13$; $\\pi(3)P(3, 2) = \\tfrac36 \\cdot \\tfrac13 = \\tfrac16 = \\tfrac26 \\cdot \\tfrac12 = \\pi(2)P(2, 3)$.",
+        "(4) $h_n(x_0; \\beta) \\le \\tfrac{\\alpha(x_0)}{\\beta(x_0)}h_n(x_0; \\alpha) \\to 0$, because the escape probability is an energy and $Q_\\beta \\le Q_\\alpha$ term by term."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    }
+  ]
+}

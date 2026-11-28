@@ -104,6 +104,10 @@
         {
           "title": "Renewal processes",
           "file": "stochastic/ch06-renewal-processes.json"
+        },
+        {
+          "title": "Reversible Markov chains",
+          "file": "stochastic/ch07-reversible-markov-chains.json"
         }
       ]
     },
