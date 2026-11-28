@@ -112,6 +112,10 @@
         {
           "title": "Brownian motion",
           "file": "stochastic/ch08-brownian-motion.json"
+        },
+        {
+          "title": "Stochastic integration",
+          "file": "stochastic/ch09-stochastic-integration.json"
         }
       ]
     },

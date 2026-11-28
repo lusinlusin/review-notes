@@ -1,0 +1,951 @@
+{
+  "title": "Stochastic integration",
+  "notes": [
+    {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "Where it sits",
+          "d": [
+            "Before: Brownian motion, reflection, scaling; $\\mathbb{E}^xf(X_t)$ solves the heat equation; with drift $\\partial_tf = \\mu f' + \\tfrac{\\sigma^2}2f''$.",
+            "This chapter: betting on a walk (9.1) → the integral $\\int Y\\,dW$ (9.2) → Itô's formula (9.3) → drift, time, several dimensions, product rule (9.4) → continuous martingales (9.5) → Girsanov (9.6) → Feynman–Kac (9.7) → Black–Scholes (9.8) → simulation (9.9).",
+            "The book ends here; the next step is a full treatment of stochastic calculus."
+          ],
+          "cards": [
+            "STO-09-01"
+          ]
+        },
+        {
+          "t": "The question",
+          "d": [
+            "Holding a changing position $Y_s$ in a Brownian quantity, what is the gain $\\int_0^tY_s\\,dW_s$ and how do we compute with it? Paths are too rough for ordinary calculus, so the integral is a limit of betting sums, and its calculus has one extra rule: $(dW)^2 = dt$.",
+            "New compared with Brownian motion: gains from a position instead of the path; Itô's formula for the whole path instead of a Taylor expansion of the mean; $\\sum(\\Delta W)^2 \\to t$ exactly; drift removable by reweighting; hedging, where $\\mu$ drops out."
+          ],
+          "cards": [
+            "STO-09-01"
+          ]
+        },
+        {
+          "t": "Running example",
+          "d": [
+            "The bet “hold your current winnings”: on a walk $\\sum S_{i-1}X_i = \\tfrac12(S_n^2 - n)$; on Brownian motion $\\int_0^1W\\,dW = \\tfrac12(W_1^2 - 1)$; ordinary calculus would say $\\tfrac12W_1^2$. Means 0, 0, $\\tfrac12$. The “$-1$” is $X_i^2 = 1$ and $(dW)^2 = dt$: the same fact twice.",
+            "Finance thread: a stock with $\\mu = 0.1$, $\\sigma = 0.2$; a one-year call with $S_0 = K = 100$, $r = 0.05$, price 10.4506."
+          ],
+          "cards": [
+            "STO-09-02",
+            "STO-09-08",
+            "STO-09-24"
+          ]
+        },
+        {
+          "t": "Insights",
+          "d": [
+            "The integral is a betting gain; “no peeking” makes it a martingale with mean 0.",
+            "Stochastic calculus = ordinary calculus + keep products of two Brownian increments, (dW)² = dt; drop anything smaller.",
+            "A drift can be subtracted or removed by reweighting paths (Girsanov); option pricing uses the second.",
+            "Finance reading: the hedge ratio is $V'$ (delta); the price depends on $r$ and $\\sigma$, not on $\\mu$."
+          ],
+          "cards": [
+            "STO-09-12",
+            "STO-09-18",
+            "STO-09-23"
+          ]
+        },
+        {
+          "t": "Key symbols",
+          "d": [
+            "$S_n$, $X_i$, $B_i$: walk, steps, bets (9.1). $W_t$: standard Brownian motion. $Y_s$: the position, adapted. $Z_t = \\int_0^tY\\,dW$; $dZ = X\\,dt + Y\\,dW$ (here $X$ is a drift).",
+            "$\\langle Z\\rangle$, $\\langle Z^1, Z^2\\rangle$: quadratic variation and covariation. $\\dot f$, $f'$, $f''$: time and space derivatives. $M_t$, $\\tilde{\\mathbb{P}}$: path weight and new probability.",
+            "$S_t$, $K$, $T$, $r$, $\\sigma$, $\\mu$: stock, strike, expiry, rate, volatility, expected return; $V(t, x)$ option value.",
+            "Flow: betting sums → simple bets → quadratic variation → Itô → martingales → change of measure → expectations solve PDEs → hedging and Black–Scholes → simulation."
+          ],
+          "cards": [
+            "STO-09-05"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.1–9.2 The integral",
+      "items": [
+        {
+          "t": "Betting on a walk",
+          "d": [
+            "$Z_n = \\sum B_iX_i$ with $B_i$ chosen before game $i$: a martingale with $\\operatorname{Var}Z_n = \\sum\\mathbb{E}B_i^2$ (cross terms vanish, $X_i^2 = 1$).",
+            "$B_i = S_{i-1}$: $Z_n = \\tfrac12(S_n^2 - n)$; $\\operatorname{Var}Z_4 = 0 + 1 + 2 + 3 = 6$. With $B_i = S_i$ (peeking) the mean is $n$."
+          ],
+          "cards": [
+            "STO-09-02"
+          ]
+        },
+        {
+          "t": "Simple strategies",
+          "d": [
+            "Hold $Y_i$ (known at $t_i$) on $[t_i, t_{i+1})$: $Z_t = \\sum Y_{i-1}\\Delta W_i + Y_j[W_t - W_{t_j}]$. Linear; martingale; $\\mathbb{E}Z_t^2 = \\int_0^t\\mathbb{E}Y_s^2ds$ (9.2).",
+            "Hold 1 on $[0, \\tfrac12)$, then $W_{1/2}$: $\\mathbb{E}Z_1 = 0$, $\\mathbb{E}Z_1^2 = \\tfrac34$."
+          ],
+          "cards": [
+            "STO-09-03"
+          ]
+        },
+        {
+          "t": "General integrands",
+          "d": [
+            "Approximate by past-only simple bets; the second-moment formula makes the approximations Cauchy in mean square. Same three properties in the limit.",
+            "$\\int_0^1W\\,dW$: mean 0, variance $\\tfrac12$. Left-end sums give $\\tfrac12(W_1^2 - 1)$, midpoint $\\tfrac12W_1^2$, right end $\\tfrac12(W_1^2 + 1)$; they differ by multiples of $\\sum(\\Delta W)^2 \\to 1$."
+          ],
+          "cards": [
+            "STO-09-04"
+          ]
+        },
+        {
+          "t": "Notation",
+          "d": [
+            "$dZ = Y\\,dW$: moves like Brownian motion with variance parameter $Y^2$. $dZ = X\\,dt + Y\\,dW$: drift $X$, variance $Y^2$; $X = \\mu$, $Y = \\sigma$ is Brownian motion with drift."
+          ],
+          "cards": [
+            "STO-09-05"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.3 Itô's formula",
+      "items": [
+        {
+          "t": "Telescoping to second order",
+          "d": [
+            "$f(W_t) - f(W_0) = \\sum f'(W_{jt/n})\\Delta_j + \\tfrac12\\sum f''(W_{jt/n})\\Delta_j^2 + \\sum o(\\tfrac1n)$ (9.3): squares of increments are of order $\\tfrac tn$ and add up."
+          ],
+          "cards": [
+            "STO-09-06"
+          ]
+        },
+        {
+          "t": "Quadratic variation",
+          "d": [
+            "$\\sum\\Delta_j^2$ has mean $t$, variance $2t^2/n$ (0.2, 0.02, 0.002 at $t = 1$): the limit is $t$. Weighted: $\\sum g(\\tfrac{jt}n)\\Delta_j^2 \\to \\int_0^tg(s)ds$."
+          ],
+          "cards": [
+            "STO-09-07"
+          ]
+        },
+        {
+          "t": "Itô's formula",
+          "d": [
+            "$df(W_t) = f'(W_t)dW_t + \\tfrac12f''(W_t)dt$. Taking means gives the heat equation.",
+            "$f = x^2$: $\\int_0^tW\\,dW = \\tfrac12(W_t^2 - t)$, variance $\\tfrac{t^2}2$. $f = e^x$: $de^W = e^WdW + \\tfrac12e^Wdt$, $\\mathbb{E}e^{W_1} = e^{1/2} = 1.6487$."
+          ],
+          "cards": [
+            "STO-09-08",
+            "STO-09-09"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.4 Extensions",
+      "items": [
+        {
+          "t": "Itô II and III",
+          "d": [
+            "$d\\langle Z\\rangle = Y^2dt$ for $dZ = X\\,dt + Y\\,dW$. $df(t, Z) = \\dot f\\,dt + f'\\,dZ + \\tfrac12f''\\,d\\langle Z\\rangle$."
+          ],
+          "cards": [
+            "STO-09-10"
+          ]
+        },
+        {
+          "t": "Geometric Brownian motion",
+          "d": [
+            "$e^{at + bW}$: $dZ = bZ\\,dW + (a + \\tfrac{b^2}2)Z\\,dt$; solution of $dZ = rZdt + bZdW$ is $\\exp\\{bW_t + (r - \\tfrac{b^2}2)t\\}$ (9.6).",
+            "Stock $\\mu = 0.1$, $\\sigma = 0.2$: median of $S_1/S_0$ is $e^{0.08} = 1.0833$, mean $e^{0.1} = 1.1052$."
+          ],
+          "cards": [
+            "STO-09-11"
+          ]
+        },
+        {
+          "t": "Several dimensions and products",
+          "d": [
+            "$\\langle W^j, W^k\\rangle = 0$ for $j \\ne k$. Itô IV: $df(t, W) = \\sum f_i\\,dW^i + [\\dot f + \\tfrac12\\Delta f]dt$.",
+            "Rules $(dW^j)^2 = dt$, $dW^jdW^k = 0$, $dt\\,dW = (dt)^2 = 0$. Product rule $d(Z^1Z^2) = Z^1dZ^2 + Z^2dZ^1 + d\\langle Z^1, Z^2\\rangle$ (9.9)."
+          ],
+          "cards": [
+            "STO-09-12",
+            "STO-09-13"
+          ]
+        },
+        {
+          "t": "Exponential martingale",
+          "d": [
+            "$e^{Z}$ for $dZ = Y\\,dW$ is a submartingale; $M_t = e^{Z_t - \\frac12\\int_0^tY^2ds}$ solves $dM = M\\,dZ$. With $Y \\equiv \\lambda$: $e^{\\lambda W_t - \\lambda^2t/2}$, mean 1."
+          ],
+          "cards": [
+            "STO-09-14"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.5 Continuous martingales",
+      "items": [
+        {
+          "t": "Optional sampling",
+          "d": [
+            "Bounded $T$: $\\mathbb{E}M_T = M_0$; unbounded with the usual two conditions. Exit of $(-3, 1)$ from 0: $W$ gives $\\mathbb{P}\\{1 \\text{ first}\\} = \\tfrac34$; $W^2 - t$ gives $\\mathbb{E}T = 3$.",
+            "Maximal inequality: $\\mathbb{P}\\{\\max|M_s| \\ge a\\} \\le \\mathbb{E}M_t^2/a^2$; for $W$, $t = 1$, $a = 2$: bound $\\tfrac14$, exact $0.091$."
+          ],
+          "cards": [
+            "STO-09-15"
+          ]
+        },
+        {
+          "t": "Harmonic functions",
+          "d": [
+            "$\\Delta f = 0$ makes $f(W_{t \\wedge T})$ a martingale (no $dt$ term), so $f(x) = \\mathbb{E}^x f(W_T)$. $\\log|x|$ and $|x|^{2-d}$ are local martingales, true martingales when stopped in an annulus."
+          ],
+          "cards": [
+            "STO-09-16"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.6 Girsanov",
+      "items": [
+        {
+          "t": "Discrete",
+          "d": [
+            "Unfair coin: change the payoff or change the coin. $M_n = [4p(1-p)]^{-n/2}(\\tfrac{1-p}p)^{S_n/2}$ makes every path have probability $2^{-n}$. $p = \\tfrac14$, $n = 2$: weights $4, \\tfrac43, \\tfrac43, \\tfrac49$. Needs $M_n$ and $M_nS_n$ to be martingales."
+          ],
+          "cards": [
+            "STO-09-17"
+          ]
+        },
+        {
+          "t": "Continuous",
+          "d": [
+            "$dM = -\\tfrac XYM\\,dW$, $d\\tilde{\\mathbb{P}} = M\\,d\\mathbb{P}$ makes $dZ = X\\,dt + Y\\,dW$ a martingale. Drift $\\mu = 0.1$: $M_1 = e^{-0.1W_1 - 0.005}$; mean $0.1 \\to 0$, second moment $1.01 \\to 1$. GBM: $X/Y = r/b$ (the Sharpe ratio)."
+          ],
+          "cards": [
+            "STO-09-18"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.7 Feynman–Kac",
+      "items": [
+        {
+          "t": "Initial-value form",
+          "d": [
+            "$V(t, x) = \\mathbb{E}^x[f(Z_t)e^{\\int_0^tv(Z_s)ds}]$ solves $\\dot V = \\tfrac12b^2V'' + aV' + vV$, $V(0) = f$. Example $e^{-rt}(x^2 + t)$: $1.9025$ at $x = t = 1$, $r = 0.05$."
+          ],
+          "cards": [
+            "STO-09-19"
+          ]
+        },
+        {
+          "t": "Backward and forward",
+          "d": [
+            "Without discounting, the backward equation in $x$; the forward equation in $y$: $\\dot p = \\tfrac12(b^2p)'' - (ap)'$."
+          ],
+          "cards": [
+            "STO-09-20"
+          ]
+        },
+        {
+          "t": "Terminal-value form",
+          "d": [
+            "$\\dot V + \\tfrac12b^2V'' + aV' + vV = 0$ (9.14), $V(t_0) = f$, solved by $V(t, x) = E[f(Z_{t_0})e^{\\int_t^{t_0}v}\\mid Z_t = x]$ (9.15)."
+          ],
+          "cards": [
+            "STO-09-21"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "9.8–9.9 Black–Scholes, simulation",
+      "items": [
+        {
+          "t": "Hedge and PDE",
+          "d": [
+            "Sell the option, hold $X = V'$ shares: $dU = [-\\dot V - \\tfrac12\\sigma^2S^2V'' + rY]dt$ must be 0, with $Y = V - SV'$: $\\dot V + \\tfrac12x^2\\sigma^2V'' + rxV' - rV = 0$ (9.20). No $\\mu$.",
+            "Remove $r$: $\\tilde V = e^{r(t-T)}V(t, e^{r(T-t)}x)$. With $r = 0$, set $\\mu = 0$ and use Feynman–Kac."
+          ],
+          "cards": [
+            "STO-09-22",
+            "STO-09-23"
+          ]
+        },
+        {
+          "t": "The formula",
+          "d": [
+            "$V(T - t, x) = x\\Phi(d_1) - Ke^{-rt}\\Phi(d_2)$, $d_{1,2} = \\tfrac{\\log(x/K) + (r \\pm \\sigma^2/2)t}{\\sigma\\sqrt t}$.",
+            "$x = K = 100$, $t = 1$, $\\sigma = 0.2$: $r = 0.05$ gives $d_1 = 0.35$, $d_2 = 0.15$, price 10.4506, delta 0.6368, bond $-53.23$; $r = 0$ gives 7.9656. Discounted expectation under the real drift 0.1: 13.95, not the price."
+          ],
+          "cards": [
+            "STO-09-24"
+          ]
+        },
+        {
+          "t": "Local volatility and simulation",
+          "d": [
+            "$\\sigma(t, x)$: same PDE with $\\sigma^2(t, x)x^2$, hedge $+V'$, solve by Feynman–Kac II and simulation.",
+            "Euler: $X + a\\Delta t + b\\sqrt{\\Delta t}Z$. Stock example: $(1.001)^{100} = 1.10512$ vs $e^{0.1} = 1.10517$."
+          ],
+          "cards": [
+            "STO-09-25"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Exercise map",
+      "items": [
+        {
+          "t": "With an answer",
+          "d": [
+            "9.1: $f = \\tfrac12r(r-1)x^{1-2/r}$, $g = rx^{1-1/r}$, $F = -\\tfrac12r(r-1)x^{-2/r}$. 9.3: $\\tfrac b{a+b}$; $ab$; independent iff $a = b$ ($\\tfrac73$ vs 5); $1/\\cosh(a\\sqrt{2s})$, 0.7603.",
+            "9.4: lognormal density; call formula, 0.14635. 9.5(a): $ce^{c^2/2}$. 9.6: $x^{1-2a}$; values 0.792, 0.667, 0.429, 0.238; hits 0 iff $a < \\tfrac12$.",
+            "9.8: mean 0, $\\mathbb{P}\\{X_1 > 0\\} = \\tfrac13$. 9.9: $X \\equiv 0$."
+          ],
+          "cards": [
+            "STO-09-26",
+            "STO-09-27",
+            "STO-09-28",
+            "STO-09-29"
+          ]
+        },
+        {
+          "t": "Proofs",
+          "d": [
+            "9.2: $\\log|W|$, $|W|^{2-d}$ have no $dt$ term (local martingales). 9.5(b)–(d): discrete Girsanov with normal steps. 9.7: the change of variables removes $r$."
+          ],
+          "cards": [
+            "STO-09-16",
+            "STO-09-28",
+            "STO-09-23"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Summary and checklist",
+      "items": [
+        {
+          "t": "One rule",
+          "d": [
+            "9.1–9.2 isometry $\\mathbb{E}(\\int Y\\,dW)^2 = \\int\\mathbb{E}Y^2$; 9.3 $\\sum(\\Delta W)^2 \\to t$ and Itô; 9.4 $d\\langle Z\\rangle = Y^2dt$, product rule; 9.5 $\\mathbb{E}M_T = M_0$; 9.6 $dM = -\\tfrac XYM\\,dW$; 9.7 Feynman–Kac; 9.8 (9.20), no $\\mu$; 9.9 Euler."
+          ],
+          "cards": [
+            "STO-09-30"
+          ]
+        },
+        {
+          "t": "Checklist",
+          "d": [
+            "SDE of f(t, Z): Itô III. Martingale φ(Z): set the dt term to 0. Hitting: optional sampling. Drift: Girsanov. PDE ↔ expectation: Feynman–Kac. Pricing: hedge or risk-neutral expectation. No closed form: Euler and Monte Carlo."
+          ],
+          "cards": [
+            "STO-09-30",
+            "STO-09-31"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "X",
+          "d": [
+            "A coin result (9.1); the drift in $dZ = X\\,dt + Y\\,dW$; the number of shares (9.8); the diffusion itself (Exercises 9.8–9.9)."
+          ],
+          "cards": [
+            "STO-09-05",
+            "STO-09-22"
+          ]
+        },
+        {
+          "t": "Y and M",
+          "d": [
+            "$Y$: the bet or diffusion coefficient, the bond holding (9.8), $\\pm1$ steps (9.9). $M$: a martingale, the Girsanov weight, $J_sV(t-s, Z_s)$."
+          ],
+          "cards": [
+            "STO-09-18",
+            "STO-09-19"
+          ]
+        },
+        {
+          "t": "t in 9.8",
+          "d": [
+            "Calendar time in $V(t, x)$ and (9.20); time to expiry in $V(T - t, x) = \\dots$."
+          ],
+          "cards": [
+            "STO-09-24"
+          ]
+        },
+        {
+          "t": "⟨Z⟩ is not a variance",
+          "d": [
+            "$\\langle W\\rangle_t = t$ on every path: a pathwise limit, not an expectation."
+          ],
+          "cards": [
+            "STO-09-07"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Errata",
+      "items": [
+        {
+          "t": "LW p203",
+          "d": [
+            "$W_t - W_j$ should be $W_t - W_{t_j}$."
+          ],
+          "cards": [
+            "STO-09-03"
+          ]
+        },
+        {
+          "t": "LW p207–208",
+          "d": [
+            "$g(t)$ in the weighted quadratic variation should be $g(jt/n)$."
+          ],
+          "cards": [
+            "STO-09-07"
+          ]
+        },
+        {
+          "t": "LW p214–216",
+          "d": [
+            "Itô IV integrands at $(s, W_s)$; covariation integrated in $s$; $\\Delta Z^1_1$ should be $\\Delta Z^1_t$."
+          ],
+          "cards": [
+            "STO-09-12",
+            "STO-09-13"
+          ]
+        },
+        {
+          "t": "LW p222–223",
+          "d": [
+            "The forward equation is $\\dot p = \\tfrac12(b^2p)'' - (ap)'$, not the backward one. (9.14): coefficients at $(t, x)$, condition on $Z_t = x$."
+          ],
+          "cards": [
+            "STO-09-20",
+            "STO-09-21"
+          ]
+        },
+        {
+          "t": "LW p226–228",
+          "d": [
+            "Condition on $S_0 = x$, not $S_t = x$. “(9.19)” should be (9.20). Local volatility: hedge $+V'$ and the factor $x^2$. Variance parameter $b(X_t)^2$."
+          ],
+          "cards": [
+            "STO-09-23",
+            "STO-09-24",
+            "STO-09-25"
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "STO-09-01",
+      "g": "9.1–9.2 Integral",
+      "k": "What is new",
+      "q": "(1) Which question does stochastic integration answer? (2) Why can ordinary calculus not be used? (3) State the one extra rule and what it yields. (4) Compare with the study of Brownian motion itself: object, how expectations evolve, key fact, drift, finance.",
+      "pts": [
+        "(1) Holding a changing position $Y_s$ in something that moves like Brownian motion, what is the total gain $\\int_0^tY_s\\,dW_s$, and how do we compute with it?",
+        "(2) Paths are nowhere differentiable, with increments of size $\\sqrt{\\Delta t}$; the integral must be built as a limit of betting sums.",
+        "(3) $(dW_t)^2 = dt$: Itô's formula, and from it the exponential martingale, Girsanov, Feynman–Kac and Black–Scholes.",
+        "(4) Before: the path, the Taylor expansion of $\\mathbb{E}^x f(X_t)$ at $t = 0$, $\\mathbb{E}(\\Delta W)^2 = \\Delta t$, drift adds $\\mu f'$, log-price with drift. Now: gains from a position, Itô's formula for the whole path, $\\sum(\\Delta W)^2 \\to t$ exactly, drift removed by reweighting, hedging and pricing where $\\mu$ drops out."
+      ],
+      "pit": "",
+      "src": "LW p199–228",
+      "seen": []
+    },
+    {
+      "id": "STO-09-02",
+      "g": "9.1–9.2 Integral",
+      "k": "Betting on a walk",
+      "q": "$S_n = X_1 + \\dots + X_n$ with independent $X_i = \\pm1$ (probability $\\tfrac12$ each); the bet $B_i$ on game $i$ is chosen from $X_1, \\dots, X_{i-1}$, and $Z_n = \\sum_{i \\le n}B_iX_i$. (1) Show $Z_n$ is a martingale. (2) Show $\\operatorname{Var}Z_n = \\sum\\mathbb{E}B_i^2$. (3) For $B_i = S_{i-1}$ find $Z_n$ in closed form. (4) Check both properties for $n = 4$. (5) What if $B_i = S_i$?",
+      "pts": [
+        "(1) $E(Z_n - Z_{n-1} \\mid \\mathcal{F}_{n-1}) = B_n\\mathbb{E}X_n = 0$: $B_n$ is known before game $n$, $X_n$ is independent.",
+        "(2) Expand the square: diagonal terms give $\\sum\\mathbb{E}B_i^2$ since $X_i^2 = 1$; for $i < j$, $E(B_iB_jX_iX_j \\mid \\mathcal{F}_{j-1}) = B_iB_jX_i\\mathbb{E}X_j = 0$.",
+        "(3) $S_i^2 - S_{i-1}^2 = 2S_{i-1}X_i + 1$; sum: $Z_n = \\tfrac12(S_n^2 - n)$.",
+        "(4) $\\mathbb{E}Z_4 = \\tfrac12(4 - 4) = 0$; $\\operatorname{Var}Z_4 = 0 + 1 + 2 + 3 = 6$.",
+        "(5) Peeking: $\\sum S_iX_i = \\tfrac12(S_n^2 - n) + n$, mean $n$, a sure profit."
+      ],
+      "pit": "",
+      "src": "LW p199–200",
+      "seen": []
+    },
+    {
+      "id": "STO-09-03",
+      "g": "9.1–9.2 Integral",
+      "k": "Simple strategies",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. A simple strategy holds $Y_i$ units on $[t_i, t_{i+1})$, with $Y_i$ known at $t_i$ and $\\mathbb{E}Y_i^2 < \\infty$. (1) Write $Z_t = \\int_0^tY_s\\,dW_s$. (2) State the three properties. (3) Prove the martingale property within one interval. (4) Compute $\\mathbb{E}Z_1$ and $\\mathbb{E}Z_1^2$ for: hold 1 on $[0, \\tfrac12)$, then $W_{1/2}$ on $[\\tfrac12, 1)$.",
+      "pts": [
+        "(1) For $t_j \\le t < t_{j+1}$: $Z_t = \\sum_{i \\le j}Y_{i-1}[W_{t_i} - W_{t_{i-1}}] + Y_j[W_t - W_{t_j}]$.",
+        "(2) Linearity; martingale; second moment $\\mathbb{E}Z_t^2 = \\int_0^t\\mathbb{E}Y_s^2\\,ds$ (9.2).",
+        "(3) $Z_t = Z_s + Y_j[W_t - W_s]$ with $Y_j$, $Z_s$ known at $s$ and the increment independent with mean 0.",
+        "(4) $Z_1 = W_{1/2} + W_{1/2}[W_1 - W_{1/2}]$: mean 0, $\\mathbb{E}Z_1^2 = \\tfrac12 \\cdot 1 + \\tfrac12 \\cdot \\tfrac12 = \\tfrac34$."
+      ],
+      "pit": "The walk's “1 per step” becomes “dt per unit of time”.",
+      "src": "LW p200–203",
+      "seen": []
+    },
+    {
+      "id": "STO-09-04",
+      "g": "9.1–9.2 Integral",
+      "k": "General integrands",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. (1) How is $\\int_0^tY_s\\,dW_s$ defined for a general adapted $Y$ with $\\int_0^t\\mathbb{E}Y_s^2ds < \\infty$? (2) Why does the limit exist? (3) State the properties. (4) For $\\int_0^1W_s\\,dW_s$ give mean and variance, and compare Riemann sums with the bet at the left end, the midpoint and the right end.",
+      "pts": [
+        "(1) Approximate by simple strategies using only the past (bet on each interval of length $\\tfrac1n$ the average of $Y$ over the previous one), and take the mean-square limit.",
+        "(2) By linearity and the second-moment formula, $\\mathbb{E}[Z^{(n)}_t - Z^{(m)}_t]^2 = \\int_0^t\\mathbb{E}[Y^{(n)} - Y^{(m)}]^2ds \\to 0$.",
+        "(3) Linear; a martingale with mean 0; $\\operatorname{Var}\\int_0^tY\\,dW = \\int_0^t\\mathbb{E}Y_s^2ds$.",
+        "(4) Mean 0, variance $\\int_0^1s\\,ds = \\tfrac12$. Left end: $\\tfrac12(W_1^2 - \\sum(\\Delta W)^2) \\to \\tfrac12(W_1^2 - 1)$, mean 0. Midpoint: $\\tfrac12W_1^2$, mean $\\tfrac12$. Right end: $\\to \\tfrac12(W_1^2 + 1)$, mean 1. Only the left end is a fair bet."
+      ],
+      "pit": "",
+      "src": "LW p203–205",
+      "seen": []
+    },
+    {
+      "id": "STO-09-05",
+      "g": "9.1–9.2 Integral",
+      "k": "Differential notation",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. (1) What does $dZ_t = Y_t\\,dW_t$ mean, and how does $Z$ move? (2) What does $dZ_t = X_t\\,dt + Y_t\\,dW_t$ mean? (3) Give the example linking it to Brownian motion with drift. (4) Which symbol changes meaning here?",
+      "pts": [
+        "(1) $Z_t = \\int_0^tY_s\\,dW_s$; at time $t$ it moves like Brownian motion with variance parameter $Y_t^2$.",
+        "(2) $Z_t = \\int_0^tX_s\\,ds + \\int_0^tY_s\\,dW_s$: drift $X_t$, variance parameter $Y_t^2$.",
+        "(3) $X_t = \\mu$, $Y_t = \\sigma$: Brownian motion with drift $\\mu$ and variance $\\sigma^2$.",
+        "(4) $X$: a coin result in the walk section, now a drift (later also the number of shares held)."
+      ],
+      "pit": "",
+      "src": "LW p205",
+      "seen": []
+    },
+    {
+      "id": "STO-09-06",
+      "g": "9.3 Itô's formula",
+      "k": "Why calculus fails",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. (1) What would ordinary calculus give for $\\int_0^tW_s\\,dW_s$, and why is it wrong? (2) Write $f(W_t) - f(W_0)$ as a telescoping sum expanded to second order. (3) Why keep the second order? (4) What happens to each of the three sums?",
+      "pts": [
+        "(1) $\\tfrac12W_t^2$, with mean $\\tfrac t2$; but the integral has mean 0.",
+        "(2) With $\\Delta_j = W_{(j+1)t/n} - W_{jt/n}$: $\\sum f'(W_{jt/n})\\Delta_j + \\tfrac12\\sum f''(W_{jt/n})\\Delta_j^2 + \\sum o(\\tfrac1n)$ (9.3).",
+        "(3) $\\Delta_j$ has size $\\sqrt{t/n}$, so $\\Delta_j^2$ is of order $\\tfrac tn$: $n$ of them add up to something of order 1.",
+        "(4) The error sum tends to 0; the first is a left-end sum, tending to $\\int_0^tf'(W_s)\\,dW_s$; the second needs the quadratic variation."
+      ],
+      "pit": "",
+      "src": "LW p205–206",
+      "seen": []
+    },
+    {
+      "id": "STO-09-07",
+      "g": "9.3 Itô's formula",
+      "k": "Quadratic variation",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. $Q^{(n)}_t = \\sum_{j<n}[W_{(j+1)t/n} - W_{jt/n}]^2$. (1) Compute its mean and variance. (2) Conclude. (3) Compare with a smooth path. (4) Extend to weighted sums $\\sum g(\\tfrac{jt}n)\\Delta_j^2$ with $g$ continuous.",
+      "pts": [
+        "(1) $\\Delta_j^2 \\sim \\tfrac tnU^2$ with $\\mathbb{E}U^2 = 1$, $\\operatorname{Var}U^2 = 2$: mean $t$, variance $\\tfrac{2t^2}{n}$ (0.2, 0.02, 0.002 at $t = 1$, $n = 10, 100, 1000$).",
+        "(2) $Q_t = \\lim Q^{(n)}_t = t$, a constant: “$(dW)^2 = dt$”.",
+        "(3) $\\sum(\\Delta f)^2 \\approx \\sum f'^2(\\tfrac tn)^2 \\to 0$.",
+        "(4) $\\to \\int_0^tg(s)\\,ds$: first for step functions, then approximate $g$ uniformly, using $|Q_t(g) - Q_t(g_n)| \\le t\\|g - g_n\\|$."
+      ],
+      "pit": "The book writes $g(t)$ in the sum and in the step approximation; both should evaluate $g$ at the left end $jt/n$.",
+      "src": "LW p207–208",
+      "seen": []
+    },
+    {
+      "id": "STO-09-08",
+      "g": "9.3 Itô's formula",
+      "k": "Itô's formula",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$, $f$ twice continuously differentiable. (1) State Itô's formula, integral and differential. (2) Compare with the ordinary chain rule. (3) What do expectations give? (4) Apply it to $f(x) = x^2$ and check mean and variance at $t = 1$.",
+      "pts": [
+        "(1) $f(W_t) - f(W_0) = \\int_0^tf'(W_s)\\,dW_s + \\tfrac12\\int_0^tf''(W_s)\\,ds$; $df(W_t) = f'(W_t)dW_t + \\tfrac12f''(W_t)dt$.",
+        "(2) Smooth: increment $x'\\Delta t$, squares sum to 0, $df = f'dx$. Brownian: increment $\\sqrt{\\Delta t}$, squares sum to $t$, an extra $\\tfrac12f''dt$.",
+        "(3) The $dW$ part has mean 0: $\\tfrac{d}{dt}\\mathbb{E}f(W_t) = \\tfrac12\\mathbb{E}f''(W_t)$, the heat equation.",
+        "(4) $W_t^2 = \\int 2W\\,dW + t$, so $\\int_0^tW\\,dW = \\tfrac12(W_t^2 - t)$, as $\\tfrac12(S_n^2 - n)$ on the walk. Mean 0; variance $\\tfrac14 \\cdot 2t^2 = \\tfrac12$ at $t = 1$, equal to $\\int_0^1s\\,ds$."
+      ],
+      "pit": "",
+      "src": "LW p208–209",
+      "seen": []
+    },
+    {
+      "id": "STO-09-09",
+      "g": "9.3 Itô's formula",
+      "k": "e to the W",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$, $X_t = e^{W_t}$. (1) Apply Itô's formula. (2) Find $\\mathbb{E}X_t$ from it. (3) Check directly. (4) Why does $X_t$ drift upward although $W_t$ does not?",
+      "pts": [
+        "(1) $dX_t = X_t\\,dW_t + \\tfrac12X_t\\,dt$.",
+        "(2) $m(t) = \\mathbb{E}X_t$ solves $m' = \\tfrac12m$, $m(0) = 1$: $e^{t/2}$; at $t = 1$, $1.6487$.",
+        "(3) The normal moment generating function: $\\mathbb{E}e^{W_1} = e^{1/2}$.",
+        "(4) The $\\tfrac12X_tdt$ term is the convexity of $e^x$."
+      ],
+      "pit": "",
+      "src": "LW p209",
+      "seen": []
+    },
+    {
+      "id": "STO-09-10",
+      "g": "9.4 Extensions",
+      "k": "Itô II and III",
+      "q": "$dZ_t = X_t\\,dt + Y_t\\,dW_t$ with $X$, $Y$ adapted and continuous, $W_t$ a standard Brownian motion. (1) Find the quadratic variation of $Z$. (2) State Itô's formula for $f(Z_t)$. (3) State it for $f(t, Z_t)$. (4) For a stock $dS = \\mu Sdt + \\sigma SdW$, what is $d\\langle S\\rangle$?",
+      "pts": [
+        "(1) The drift part of $\\Delta Z$ is $O(\\tfrac1n)$, the noise part $O(n^{-1/2})$; only noise counts: $d\\langle Z\\rangle_t = Y_t^2\\,dt$.",
+        "(2) $df(Z_t) = f'(Z_t)dZ_t + \\tfrac12f''(Z_t)d\\langle Z\\rangle_t = f'Y\\,dW + [f'X + \\tfrac12f''Y^2]dt$.",
+        "(3) $df(t, Z_t) = \\dot f\\,dt + f'\\,dZ_t + \\tfrac12f''\\,d\\langle Z\\rangle_t = f'Y\\,dW + [\\dot f + f'X + \\tfrac12f''Y^2]dt$.",
+        "(4) $\\sigma^2S_t^2\\,dt$: the drift leaves no trace."
+      ],
+      "pit": "",
+      "src": "LW p209–212",
+      "seen": []
+    },
+    {
+      "id": "STO-09-11",
+      "g": "9.4 Extensions",
+      "k": "Geometric BM",
+      "q": "$W_t$ is a standard Brownian motion. (1) Apply Itô III to $Z_t = e^{at + bW_t}$. (2) Solve $dZ = rZdt + bZdW$, $Z_0 = 1$. (3) For a stock with $\\mu = 0.1$, $\\sigma = 0.2$, give the median and mean of $S_1/S_0$. (4) Interpret the gap.",
+      "pts": [
+        "(1) $\\dot f = af$, $f' = bf$, $f'' = b^2f$: $dZ = bZ\\,dW + (a + \\tfrac{b^2}2)Z\\,dt$.",
+        "(2) $a + \\tfrac{b^2}2 = r$: $Z_t = \\exp\\{bW_t + (r - \\tfrac{b^2}2)t\\}$ (9.6).",
+        "(3) $S_1/S_0 = \\exp\\{0.2W_1 + 0.08\\}$: median $e^{0.08} = 1.0833$, mean $e^{0.1} = 1.1052$.",
+        "(4) The expected growth rate is $\\mu$; the typical path grows at $\\mu - \\tfrac{\\sigma^2}2$; the gap is the Itô term."
+      ],
+      "pit": "",
+      "src": "LW p212–213",
+      "seen": []
+    },
+    {
+      "id": "STO-09-12",
+      "g": "9.4 Extensions",
+      "k": "Several dimensions",
+      "q": "$W_t = (W^1_t, \\dots, W^d_t)$ has independent standard coordinates. (1) Why does the covariation $\\langle W^j, W^k\\rangle$ vanish for $j \\ne k$? (2) State Itô IV. (3) Give the multiplication rules. (4) Give $d\\langle Z^1, Z^2\\rangle$ for $dZ^i = X^idt + \\sum_jY^{j,i}dW^j$.",
+      "pts": [
+        "(1) The sum of products of increments has mean 0 and variance $n \\cdot \\tfrac{t^2}{n^2} = \\tfrac{t^2}n \\to 0$.",
+        "(2) $f(t, W_t) - f(0, W_0) = \\sum_i\\int_0^tf_i(s, W_s)\\,dW^i_s + \\int_0^t[\\dot f + \\tfrac12\\Delta f](s, W_s)\\,ds$.",
+        "(3) $(dW^j)^2 = dt$, $dW^jdW^k = 0$ ($j \\ne k$), $dt\\,dW = 0$, $(dt)^2 = 0$: keep products of two Brownian increments, drop anything smaller.",
+        "(4) $\\sum_jY^{j,1}_tY^{j,2}_t\\,dt$."
+      ],
+      "pit": "The book evaluates the integrands of Itô IV at $W_s$; with time dependence they are at $(s, W_s)$. It also integrates the covariation in $dt$ with integrand at $t$; the variable should be $s$.",
+      "src": "LW p213–215",
+      "seen": []
+    },
+    {
+      "id": "STO-09-13",
+      "g": "9.4 Extensions",
+      "k": "Product rule",
+      "q": "$Z^1$, $Z^2$ are Itô processes driven by Brownian motions. (1) State the product rule. (2) Derive it. (3) Check it on $W \\cdot W$ and on two independent Brownian motions. (4) $dZ^1 = dW^1$, $dZ^2 = 2dW^1 + dW^2$: find $d(Z^1Z^2)$.",
+      "pts": [
+        "(1) $d(Z^1Z^2) = Z^1dZ^2 + Z^2dZ^1 + d\\langle Z^1, Z^2\\rangle$ (9.9).",
+        "(2) $\\Delta(Z^1Z^2) = Z^1\\Delta Z^2 + Z^2\\Delta Z^1 + \\Delta Z^1\\Delta Z^2$, and the last term is kept.",
+        "(3) $d(W^2) = 2WdW + dt$; $d(W^1W^2) = W^1dW^2 + W^2dW^1$, so $\\mathbb{E}W^1_tW^2_t = 0$.",
+        "(4) $d\\langle Z^1, Z^2\\rangle = 2dt$: $d(Z^1Z^2) = Z^1(2dW^1 + dW^2) + Z^2dW^1 + 2dt$."
+      ],
+      "pit": "The book prints the last term of the expansion as $\\Delta Z^1_1\\Delta Z^2_t$; read $\\Delta Z^1_t\\Delta Z^2_t$.",
+      "src": "LW p215–216",
+      "seen": []
+    },
+    {
+      "id": "STO-09-14",
+      "g": "9.4 Extensions",
+      "k": "Exp. martingale",
+      "q": "$dZ_t = Y_t\\,dW_t$ with $W$ a standard Brownian motion. (1) Is $e^{Z_t}$ a martingale? (2) Which correction makes it one? (3) Verify with the product rule. (4) Give the case $Y \\equiv \\lambda$ and check its mean.",
+      "pts": [
+        "(1) No: $d e^{Z} = e^{Z}Y\\,dW + \\tfrac12e^{Z}Y^2dt$, a submartingale.",
+        "(2) Multiply by $R_t = \\exp\\{-\\tfrac12\\int_0^tY_s^2ds\\}$, differentiable in $t$, so $\\langle e^Z, R\\rangle = 0$.",
+        "(3) $dM = R\\,d(e^Z) + e^Z\\,dR = M[Y\\,dW + \\tfrac12Y^2dt] - \\tfrac12Y^2M\\,dt = MY\\,dW = M\\,dZ$: the $dt$ terms cancel.",
+        "(4) $M_t = e^{\\lambda W_t - \\lambda^2t/2}$, $\\mathbb{E}M_1 = 1$ by the normal moment generating function."
+      ],
+      "pit": "This is the weight used for Girsanov.",
+      "src": "LW p216",
+      "seen": []
+    },
+    {
+      "id": "STO-09-15",
+      "g": "9.5 Martingales",
+      "k": "Optional sampling",
+      "q": "$M_t = \\int_0^tY_s\\,dW_s$ with $\\int_0^t\\mathbb{E}Y_s^2ds < \\infty$. (1) How are discrete-time results transferred? (2) State optional sampling I and II. (3) $W_0 = 0$, $T$ the first time $W$ hits 1 or $-3$: find $\\mathbb{P}\\{W_T = 1\\}$ and $\\mathbb{E}T$. (4) State the maximal inequality and evaluate for $W$, $t = 1$, $a = 2$.",
+      "pts": [
+        "(1) $M_{\\delta n}$ is a discrete martingale; round a stopping time up to the grid; let $\\delta \\to 0$.",
+        "(2) I: bounded $T$ gives $\\mathbb{E}M_T = M_0$. II: $\\mathbb{P}\\{T < \\infty\\} = 1$, $\\mathbb{E}|M_T| < \\infty$, $\\mathbb{E}[|M_t|1\\{T > t\\}] \\to 0$.",
+        "(3) $W$: $p - 3(1 - p) = 0$, $p = \\tfrac34$. $W^2 - t$ (Itô: $d(W^2 - t) = 2W\\,dW$): $\\mathbb{E}T = \\mathbb{E}W_T^2 = \\tfrac34 + \\tfrac94 = 3$.",
+        "(4) $\\mathbb{P}\\{\\max_{s \\le t}|M_s| \\ge a\\} \\le \\tfrac{1}{a^2}\\int_0^t\\mathbb{E}Y_s^2ds$: bound $\\tfrac14$, exact $0.091$."
+      ],
+      "pit": "",
+      "src": "LW p216–217",
+      "seen": [
+        "Ex 9.3"
+      ]
+    },
+    {
+      "id": "STO-09-16",
+      "g": "9.5 Martingales",
+      "k": "Harmonic functions",
+      "q": "$U \\subset \\mathbb{R}^d$ is bounded and open, $W$ a $d$-dimensional Brownian motion with exit time $T$, $f$ continuous on the closure with $\\Delta f = 0$ in $U$. (1) Why is $f(W_{t \\wedge T})$ a martingale? (2) Conclude a formula for $f$. (3) Apply the same idea to $\\log|x|$ ($d = 2$) and $|x|^{2-d}$ ($d > 2$). (4) What caveat applies?",
+      "pts": [
+        "(1) Itô IV: $df(W) = \\sum f_idW^i + \\tfrac12\\Delta f\\,dt$ with no $dt$ term; stopped, it is bounded.",
+        "(2) Optional sampling: $f(x) = \\mathbb{E}[f(W_T) \\mid W_0 = x]$, a proof of the exit-point representation.",
+        "(3) Radial $\\Delta = \\psi'' + \\tfrac{d-1}{\\rho}\\psi'$ vanishes for both, so no $dt$ term.",
+        "(4) They are only local martingales on the whole space (e.g. $\\mathbb{E}|W_t|^{-1}$ falls in $d = 3$); stopped in an annulus they are bounded martingales."
+      ],
+      "pit": "",
+      "src": "LW p217–218",
+      "seen": [
+        "Ex 9.2"
+      ]
+    },
+    {
+      "id": "STO-09-17",
+      "g": "9.6 Girsanov",
+      "k": "Unfair coin",
+      "q": "Steps $J_i = \\pm1$ with $\\mathbb{P}\\{J_i = 1\\} = p$, $S_n = J_1 + \\dots + J_n$. (1) Give two ways to make the game fair. (2) Write the probability of a path and the weight $M_n$ that makes every path equally likely. (3) Tabulate for $p = \\tfrac14$, $n = 2$. (4) Which two facts make $S_n$ a martingale under the new probability?",
+      "pts": [
+        "(1) Change the payoff (subtract the drift), or change the coin (reweight paths).",
+        "(2) $p^{(n+S_n)/2}(1-p)^{(n-S_n)/2} = [4p(1-p)]^{n/2}(\\tfrac{p}{1-p})^{S_n/2}2^{-n}$; $M_n = [4p(1-p)]^{-n/2}(\\tfrac{1-p}{p})^{S_n/2}$, $\\tilde{\\mathbb{P}}(A) = \\mathbb{E}[I_AM_n]$.",
+        "(3) $M_2 = \\tfrac43 \\cdot 3^{S_2/2}$: paths $++$, $+-$, $-+$, $--$ have probabilities $\\tfrac1{16}, \\tfrac3{16}, \\tfrac3{16}, \\tfrac9{16}$ and weights $4, \\tfrac43, \\tfrac43, \\tfrac49$; new probability $\\tfrac14$ each.",
+        "(4) $M_n$ is a martingale (consistency of $\\tilde{\\mathbb{P}}$) and $M_nS_n$ is a martingale."
+      ],
+      "pit": "Paths that went against the drift get weight above 1.",
+      "src": "LW p218–220",
+      "seen": [
+        "Ex 9.5"
+      ]
+    },
+    {
+      "id": "STO-09-18",
+      "g": "9.6 Girsanov",
+      "k": "Girsanov",
+      "q": "$dZ_t = X_t\\,dt + Y_t\\,dW_t$ with $X$, $Y$ adapted and continuous, $W_t$ a standard Brownian motion. (1) Under $d\\tilde{\\mathbb{P}} = M_t\\,d\\mathbb{P}$, what makes $Z$ a $\\tilde{\\mathbb{P}}$-martingale? (2) Derive the condition on $dM = R\\,dW$. (3) State the theorem. (4) Apply to $dZ = \\mu dt + dW$ with $\\mu = 0.1$ at $t = 1$. (5) Apply to $dZ = rZdt + bZdW$.",
+      "pts": [
+        "(1) $M$ and $MZ$ are $\\mathbb{P}$-martingales, $M \\ge 0$, $M_0 = 1$.",
+        "(2) $d(MZ) = [MX + RY]dt + [MY + ZR]dW$: no $dt$ term iff $R = -MX/Y$.",
+        "(3) If $M$ is a martingale with $dM_t = -\\tfrac{X_t}{Y_t}M_t\\,dW_t$, then $Z$ is a $\\tilde{\\mathbb{P}}$-martingale; $M$ is the exponential martingale with $-X/Y$.",
+        "(4) $M_1 = e^{-0.1W_1 - 0.005}$: mean of $Z_1$ goes from 0.1 to 0, second moment from 1.01 to 1. Drift removed, variance kept.",
+        "(5) $M_t = \\exp\\{-\\tfrac rbW_t - (\\tfrac rb)^2\\tfrac t2\\}$; for a stock $\\mu/\\sigma = 0.5$, the Sharpe ratio with zero rate."
+      ],
+      "pit": "",
+      "src": "LW p220–221",
+      "seen": []
+    },
+    {
+      "id": "STO-09-19",
+      "g": "9.7 Feynman–Kac",
+      "k": "Feynman–Kac",
+      "q": "$Z$ solves $dZ = a(Z)dt + b(Z)dW$; $J_t = \\exp\\{\\int_0^tv(Z_s)ds\\}$, $V(t, x) = \\mathbb{E}^x[f(Z_t)J_t]$. (1) Which process is a martingale? (2) Apply Itô and the product rule. (3) State the formula. (4) Check with $Z = W$, $f = x^2$, $v = -r$, and evaluate at $x = 1$, $t = 1$, $r = 0.05$.",
+      "pts": [
+        "(1) $M_s = J_sV(t - s, Z_s)$, $0 \\le s \\le t$: it equals $E[f(Z_t)J_t \\mid \\mathcal{F}_s]$ by the Markov property.",
+        "(2) $dM = J[vV - \\dot V + aV' + \\tfrac12b^2V'']ds + JV'b\\,dW$; a martingale has no $ds$ term.",
+        "(3) $\\dot V = \\tfrac12b^2V'' + aV' + vV$, $V(0, x) = f(x)$, is solved by $V(t, x) = \\mathbb{E}^x\\big[f(Z_t)e^{\\int_0^tv(Z_s)ds}\\big]$.",
+        "(4) $V = e^{-rt}(x^2 + t)$: $\\dot V = -rV + e^{-rt} = \\tfrac12V'' + vV$. Value $2e^{-0.05} = 1.9025$."
+      ],
+      "pit": "",
+      "src": "LW p221–222",
+      "seen": []
+    },
+    {
+      "id": "STO-09-20",
+      "g": "9.7 Feynman–Kac",
+      "k": "Backward and forward",
+      "q": "$dZ = a(Z)dt + b(Z)dW$ with transition density $p(t, x, y)$. (1) Which equation does $\\mathbb{E}^x f(Z_t)$ solve without discounting? (2) Which equation does $p$ solve in the starting point $x$, and which in the end point $y$? (3) Check with $a = \\mu$, $b = 1$. (4) Read the minus sign.",
+      "pts": [
+        "(1) $\\dot V = \\tfrac12b^2(x)V'' + a(x)V'$; with $a = \\mu$, $b = \\sigma$ it is $\\partial_tf = \\mu f' + \\tfrac{\\sigma^2}2f''$.",
+        "(2) In $x$: the same (backward) equation. In $y$: the forward equation $\\dot p = \\tfrac12(b^2p)'' - (ap)'$.",
+        "(3) $p$ is the normal density with mean $x + \\mu t$, variance $t$: $\\dot p = \\tfrac12\\partial_y^2p - \\mu\\partial_yp$.",
+        "(4) Drift carries mass to the right, so at a fixed $y$ left of the bump the density falls."
+      ],
+      "pit": "The book says $p(t, y)$ satisfies $\\dot p = \\tfrac12b^2(y)p'' + a(y)p'$; that is the backward equation with $x$ renamed. The printed version is off by $2\\mu\\partial_yp$.",
+      "src": "LW p222",
+      "seen": []
+    },
+    {
+      "id": "STO-09-21",
+      "g": "9.7 Feynman–Kac",
+      "k": "Terminal-value form",
+      "q": "$dZ = a(t, Z)dt + b(t, Z)dW$; a horizon $t_0$ and a payoff $f$. (1) Define $V(t, x)$. (2) State the PDE and terminal condition. (3) State Feynman–Kac II. (4) Compare with the initial-value form.",
+      "pts": [
+        "(1) $V(t, x) = E\\big[f(Z_{t_0})e^{\\int_t^{t_0}v(s, Z_s)ds} \\mid Z_t = x\\big]$.",
+        "(2) $\\dot V + \\tfrac12b^2(t, x)V'' + a(t, x)V' + v(t, x)V = 0$ (9.14), $V(t_0, x) = f(x)$.",
+        "(3) The solution for $0 \\le t < t_0$ is that expectation (9.15).",
+        "(4) Initial form: $t$ is elapsed time, $\\dot V = \\dots$. Terminal form: $t$ is calendar time, $t_0 - t$ the time left, run backwards from a payoff: the shape of an option price."
+      ],
+      "pit": "The book prints (9.14) with coefficients at $(t, Z_t)$, a $V'(t, z)$, and both “$-\\dot V =$” and “$= 0$”; read it as above, conditioning on $Z_t = x$.",
+      "src": "LW p222–223",
+      "seen": []
+    },
+    {
+      "id": "STO-09-22",
+      "g": "9.8 Black–Scholes",
+      "k": "The hedge",
+      "q": "Stock $dS_t = \\mu S_tdt + \\sigma S_tdW_t$, interest rate $r$, a European call with strike $K$ and expiry $T$, value $V(t, x)$ at time $t$ when $S_t = x$; $\\Phi$ is the standard normal distribution function. Sell one option and hold $X_t$ shares and $Y_t$ in the bond: $U_t = -V(t, S_t) + X_tS_t + Y_t$, self-financing $d(X_tS_t + Y_t) = X_tdS_t + rY_tdt$. (1) Compute $dU_t$. (2) Choose $X_t$ to remove the randomness. (3) Why must the remaining drift be 0? (4) What is $Y_t$?",
+      "pts": [
+        "(1) Itô III with $d\\langle S\\rangle = \\sigma^2S^2dt$: $dU = -\\dot Vdt - V'dS - \\tfrac12V''d\\langle S\\rangle + XdS + rYdt$.",
+        "(2) $X_t = V'(t, S_t)$, the delta: $dU = [-\\dot V - \\tfrac12\\sigma^2S^2V'' + rY]dt$ (9.18).",
+        "(3) A riskless portfolio that earned anything would be an arbitrage.",
+        "(4) The portfolio must be worth the option: $Y_t = V(t, S_t) - S_tV'(t, S_t)$."
+      ],
+      "pit": "",
+      "src": "LW p223–225",
+      "seen": []
+    },
+    {
+      "id": "STO-09-23",
+      "g": "9.8 Black–Scholes",
+      "k": "Black–Scholes PDE",
+      "q": "Stock $dS_t = \\mu S_tdt + \\sigma S_tdW_t$, interest rate $r$, a European call with strike $K$ and expiry $T$, value $V(t, x)$ at time $t$ when $S_t = x$; $\\Phi$ is the standard normal distribution function. (1) State the Black–Scholes equation. (2) Why does $\\mu$ not appear? (3) How is $r$ removed? (4) Solve with $r = 0$ for a payoff $g$ by Feynman–Kac.",
+      "pts": [
+        "(1) $\\dot V + \\tfrac12x^2\\sigma^2V'' + rxV' - rV = 0$, $V(T, x) = (x - K)_+$ (9.20).",
+        "(2) The hedge removes all exposure to the stock's direction.",
+        "(3) If $V$ solves it with $r = 0$ (9.21), then $\\tilde V = e^{r(t-T)}V(t, e^{r(T-t)}x)$ solves (9.20): measure the stock in time-$T$ dollars, discount back.",
+        "(4) $\\mu$ is irrelevant, so set $\\mu = 0$, making $S$ a martingale: $V(T - t, x) = \\mathbb{E}\\big[g(xe^{-\\sigma^2t/2}e^{\\sigma\\sqrt tN})\\big]$ with $N$ standard normal."
+      ],
+      "pit": "The book conditions on “$S_t = x$” here; it means the start, $S_0 = x$.",
+      "src": "LW p225–226",
+      "seen": [
+        "Ex 9.7"
+      ]
+    },
+    {
+      "id": "STO-09-24",
+      "g": "9.8 Black–Scholes",
+      "k": "The formula",
+      "q": "Stock $dS_t = \\mu S_tdt + \\sigma S_tdW_t$, interest rate $r$, a European call with strike $K$ and expiry $T$, value $V(t, x)$ at time $t$ when $S_t = x$; $\\Phi$ is the standard normal distribution function. (1) State the Black–Scholes formula with $t$ the time to expiry. (2) Compute $d_1$, $d_2$ and the price for $x = K = 100$, $t = 1$, $\\sigma = 0.2$, $r = 0.05$. (3) Give the hedge at time 0. (4) Price with $r = 0$. (5) Compare the discounted expected payoff under drift $r$ and under the real drift $0.1$.",
+      "pts": [
+        "(1) $V(T - t, x) = x\\Phi(d_1) - Ke^{-rt}\\Phi(d_2)$, $d_{1,2} = \\dfrac{\\log(x/K) + (r \\pm \\sigma^2/2)t}{\\sigma\\sqrt t}$.",
+        "(2) $d_1 = 0.35$, $d_2 = 0.15$: $100 \\times 0.6368 - 95.12 \\times 0.5596 = 10.4506$.",
+        "(3) $\\Phi(d_1) = 0.6368$ shares (63.68), bond $10.45 - 63.68 = -53.23$ (borrowed).",
+        "(4) $d_1 = 0.1$, $d_2 = -0.1$: $7.9656$.",
+        "(5) $10.4506$ (the price) against $13.95$ (not the price): pricing uses the probabilities under which the stock earns $r$."
+      ],
+      "pit": "The book says “the solution to (9.19)”; it should be (9.20).",
+      "src": "LW p226–227",
+      "seen": [
+        "Ex 9.4"
+      ]
+    },
+    {
+      "id": "STO-09-25",
+      "g": "9.8 Black–Scholes",
+      "k": "Local volatility",
+      "q": "Stock $dS_t = \\mu(t, S_t)S_tdt + \\sigma(t, S_t)S_tdW_t$, rate $r$, payoff $g(S_T)$. (1) Give the pricing PDE. (2) What is the hedge? (3) How is it solved without a closed form? (4) What is the Euler scheme for $dX = a(X)dt + b(X)dW$, and how accurate is it for the stock with $a = 0.1x$, $b = 0.2x$, $\\Delta t = \\tfrac1{100}$ over one year?",
+      "pts": [
+        "(1) $\\dot V + \\tfrac12\\sigma^2(t, x)x^2V'' + rxV' - rV = 0$, $V(T, x) = g(x)$; no $\\mu$.",
+        "(2) $X_t = +V'(t, S_t)$ shares.",
+        "(3) Feynman–Kac II with $a = rx$, $b = \\sigma(t, x)x$, $v = -r$: an expectation, simulated.",
+        "(4) $X_{n\\Delta t} = X_{(n-1)\\Delta t} + a\\Delta t + b\\sqrt{\\Delta t}Z_n$ ($Z_n$ normal or $\\pm1$). Mean $(1.001)^{100} = 1.10512$ against $e^{0.1} = 1.10517$: bias of order $\\Delta t$."
+      ],
+      "pit": "The book writes the hedge as $-V'$ and drops $x^2$ from the $V''$ term; also “variance parameter $b(X_t)$” should be $b(X_t)^2$.",
+      "src": "LW p227–228",
+      "seen": []
+    },
+    {
+      "id": "STO-09-26",
+      "g": "Exercises",
+      "k": "Ex 9.1/9.6: φ(Z)",
+      "q": "(1) $W_0 = 1$, $R_t = W_t^r$ before $W$ hits 0: find its SDE $dR = f(R)dt + g(R)dW$ and $F$ making $R_te^{\\int_0^tF(R_s)ds}$ a martingale. (2) $dZ = \\tfrac aZdt + dW$, $Z_0 = 1$: find $\\varphi$ making $\\varphi(Z)$ a martingale. (3) Probability of reaching $\\alpha$ before $\\varepsilon$. (4) When does $Z$ hit 0? Evaluate part 3 for $\\varepsilon = 0.5$, $\\alpha = 4$, $a = 0.2, 0.5, 1, 1.5$.",
+      "pts": [
+        "(1) $f(x) = \\tfrac12r(r-1)x^{1-2/r}$, $g(x) = rx^{1-1/r}$; product rule, no covariation: $F(x) = -f(x)/x = -\\tfrac12r(r-1)x^{-2/r}$.",
+        "(2) $\\tfrac ax\\varphi' + \\tfrac12\\varphi'' = 0$: $\\varphi' = Cx^{-2a}$, $\\varphi = x^{1-2a}$ ($\\log x$ if $a = \\tfrac12$).",
+        "(3) Optional sampling on $[\\varepsilon, \\alpha]$: $\\dfrac{\\alpha^{1-2a} - 1}{\\alpha^{1-2a} - \\varepsilon^{1-2a}}$.",
+        "(4) Reaches $\\varepsilon$ surely iff $a \\le \\tfrac12$; hits 0 iff $a < \\tfrac12$. Values $0.792, 0.667, 0.429, 0.238$. With $a = \\tfrac{d-1}2$, $Z$ is the radius of $d$-dimensional Brownian motion."
+      ],
+      "pit": "",
+      "src": "LW p228–230",
+      "seen": [
+        "Ex 9.1",
+        "Ex 9.6"
+      ]
+    },
+    {
+      "id": "STO-09-27",
+      "g": "Exercises",
+      "k": "Ex 9.3: exit",
+      "q": "$W$ is a standard Brownian motion from 0 and $T$ the first time it hits $a$ or $-b$ ($a, b > 0$). (1) Find $\\mathbb{P}\\{W_T = a\\}$. (2) Find $\\mathbb{E}T$. (3) Are $T$ and $W_T$ independent? (4) Find $\\mathbb{E}e^{-sT}$ when $b = a$, and evaluate at $a = 1$, $s = 0.3$.",
+      "pts": [
+        "(1) Martingale $W$: $\\tfrac{b}{a+b}$.",
+        "(2) Martingale $W^2 - t$: $\\mathbb{E}T = \\mathbb{E}W_T^2 = ab$.",
+        "(3) Only if $a = b$ (symmetry). In general $\\mathbb{E}[T \\mid W_T = a] = \\tfrac{a(a+2b)}3$, $\\mathbb{E}[T \\mid W_T = -b] = \\tfrac{b(2a+b)}3$: $\\tfrac73$ vs 5 for $a = 1$, $b = 3$.",
+        "(4) Martingale $e^{\\lambda W - \\lambda^2t/2}$ with independence: $\\cosh(\\lambda a)\\mathbb{E}e^{-\\lambda^2T/2} = 1$, so $\\mathbb{E}e^{-sT} = 1/\\cosh(a\\sqrt{2s})$; $0.7603$."
+      ],
+      "pit": "",
+      "src": "LW p229",
+      "seen": [
+        "Ex 9.3"
+      ]
+    },
+    {
+      "id": "STO-09-28",
+      "g": "Exercises",
+      "k": "Ex 9.4/9.5: tools",
+      "q": "$N$ is standard normal, $\\Phi$ its distribution function, $\\varphi$ its density. (1) Find the density of $X = ae^{bN}$. (2) Find $\\mathbb{E}(X - K)_+$, and evaluate for $a = 1$, $b = 0.3$, $K = 1$. (3) Find $\\mathbb{E}[Ne^{cN}]$. (4) How do these give discrete Girsanov for steps $X_n$ with drift $f(Z_{n-1})$?",
+      "pts": [
+        "(1) $X \\le x \\iff N \\le \\tfrac{\\log(x/a)}b$: $f(x) = \\tfrac{1}{xb}\\varphi\\big(\\tfrac{\\log(x/a)}b\\big)$.",
+        "(2) Complete the square, $e^{bz}\\varphi(z) = e^{b^2/2}\\varphi(z - b)$: $ae^{b^2/2}\\Phi\\big(\\tfrac{\\log(a/K) + b^2}b\\big) - K\\Phi\\big(\\tfrac{\\log(a/K)}b\\big)$; $0.14635$.",
+        "(3) Differentiate $\\mathbb{E}e^{cN} = e^{c^2/2}$: $ce^{c^2/2}$.",
+        "(4) With $g = f(Z_{n-1})$: $\\mathbb{E}e^{-gN} = e^{g^2/2}$ cancels the normalising factor and $\\mathbb{E}[Ne^{-gN}] = -ge^{g^2/2}$ cancels the drift."
+      ],
+      "pit": "",
+      "src": "LW p229",
+      "seen": [
+        "Ex 9.4",
+        "Ex 9.5"
+      ]
+    },
+    {
+      "id": "STO-09-29",
+      "g": "Exercises",
+      "k": "Ex 9.8/9.9: simulate",
+      "q": "Simulate $dX = a(X)dt + b(X)dW$, $X_0 = 0$, and estimate $\\mathbb{E}X_1$ and $\\mathbb{P}\\{X_1 > 0\\}$. (1) $a = 0$, $b = 2$ for $x > 0$ and 1 for $x < 0$. (2) $a(x) = x$, $b(x) = |x|^{3/4}$. (3) What does each case teach?",
+      "pts": [
+        "(1) Bounded $b$: a true martingale, $\\mathbb{E}X_1 = 0$; $\\mathbb{P}\\{X_1 > 0\\} = \\tfrac{\\sigma_-}{\\sigma_+ + \\sigma_-} = \\tfrac13$; $\\Delta t = \\tfrac1{100}$ gives 0.335–0.350.",
+        "(2) $a(0) = b(0) = 0$: the scheme never moves; $X \\equiv 0$ is the unique solution (exponent $\\tfrac34 \\ge \\tfrac12$). $\\mathbb{E}X_1 = 0$, probability 0.",
+        "(3) Discontinuous coefficients cause discretisation bias near the jump; a degenerate start can pin the solution."
+      ],
+      "pit": "",
+      "src": "LW p230",
+      "seen": [
+        "Ex 9.8",
+        "Ex 9.9"
+      ]
+    },
+    {
+      "id": "STO-09-30",
+      "g": "Recipe",
+      "k": "Checklist",
+      "q": "Say which tool answers each question: (1) the SDE of $f(t, Z_t)$; (2) which $\\varphi$ makes $\\varphi(Z_t)$ a martingale; (3) a hitting probability or expected exit time; (4) removing a drift; (5) PDE ↔ expectation; (6) pricing a claim $g(S_T)$; (7) no closed form.",
+      "pts": [
+        "(1) Itô III with $(dZ)^2 = Y^2dt$.",
+        "(2) Set the $dt$ coefficient to 0: an ODE for $\\varphi$.",
+        "(3) Optional sampling with a bounded stopped martingale: $W$, $W^2 - t$, $\\varphi(Z)$.",
+        "(4) Girsanov weight $\\exp\\{-\\int\\tfrac XY\\,dW - \\tfrac12\\int(\\tfrac XY)^2ds\\}$.",
+        "(5) Feynman–Kac I (initial data) or II (terminal data).",
+        "(6) Hedge with $V'$ shares; solve (9.20), or $e^{-r(T-t)}\\mathbb{E}[g(S_T)]$ with drift $r$.",
+        "(7) Euler scheme and Monte Carlo."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    },
+    {
+      "id": "STO-09-31",
+      "g": "Recipe",
+      "k": "Practice",
+      "q": "$W_t$ is a standard Brownian motion and $\\mathcal{F}_t$ the information in its path up to time $t$. (1) $\\operatorname{Var}\\int_0^2W_s\\,dW_s$ two ways. (2) $\\mathbb{E}W_t^4$ by Itô. (3) $d(\\log S_t)$ for $dS = \\mu Sdt + \\sigma SdW$. (4) Coin with $p = \\tfrac14$, $n = 1$: the weight on each outcome and two checks. (5) In the running call example, what happens to the price if $\\mu$ goes from 0.1 to 0.3, and if $\\sigma$ rises?",
+      "pts": [
+        "(1) $\\int_0^2s\\,ds = 2$; $\\tfrac14\\operatorname{Var}W_2^2 = \\tfrac14 \\cdot 2 \\cdot 4 = 2$.",
+        "(2) $d(W^4) = 4W^3dW + 6W^2dt$: $\\mathbb{E}W_t^4 = 6\\int_0^ts\\,ds = 3t^2$.",
+        "(3) $\\tfrac1SdS - \\tfrac{1}{2S^2}d\\langle S\\rangle = (\\mu - \\tfrac{\\sigma^2}2)dt + \\sigma dW$.",
+        "(4) $M_1 = (\\tfrac34)^{-1/2}3^{S_1/2}$: 2 on heads, $\\tfrac23$ on tails; $\\tfrac14 \\cdot 2 + \\tfrac34 \\cdot \\tfrac23 = 1$ and $\\tfrac14 \\cdot 2 - \\tfrac34 \\cdot \\tfrac23 = 0$.",
+        "(5) No change for $\\mu$ (10.4506); it rises with $\\sigma$."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    }
+  ]
+}
