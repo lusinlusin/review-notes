@@ -1,0 +1,1399 @@
+{
+  "title": "Martingales",
+  "notes": [
+    {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "Where it sits",
+          "d": [
+            "Before: stopping a chain to maximise $\\mathbb{E}f(X_T)$. The value $v$ is superharmonic, $v \\ge Pv$: on average it does not grow. Stopping sets and stopping times $T = \\min\\{j : X_j \\in S_2\\}$.",
+            "This chapter: conditional expectation, the best guess given partial information (5.1); martingales, fair games (5.2); optional sampling, when a stopping rule cannot beat a fair game (5.3); uniform integrability, the condition that makes 5.3 work (5.4); martingales converge (5.5); maximal inequalities, how high a martingale can go (5.6).",
+            "After: processes that restart at independent random times."
+          ],
+          "cards": [
+            "STO-05-01"
+          ]
+        },
+        {
+          "t": "The question",
+          "d": [
+            "What is a fair game in probability, and can any strategy (when to bet, how much, when to stop) beat it? A martingale is a process whose best forecast of any future value, given everything known now, is its current value: $E(M_n \\mid \\mathcal{F}_m) = M_m$ for $m < n$.",
+            "Answers: with a bounded number of plays you cannot beat a fair game, $\\mathbb{E}M_T = \\mathbb{E}M_0$. With unbounded time you sometimes can (the doubling strategy), unless uniform integrability holds.",
+            "Along the way martingales give short proofs of earlier results and two general theorems: martingales converge, and they cannot go far above their final value too often.",
+            "New compared with before: the object is any process with the fair-game property, Markov or not; the tool is conditional expectation; gambler's ruin becomes one line; “superharmonic” becomes “$v(X_n)$ is a supermartingale”."
+          ],
+          "cards": [
+            "STO-05-01"
+          ]
+        },
+        {
+          "t": "Two running examples",
+          "d": [
+            "A, the fair coin game: $S_n = X_1 + \\dots + X_n$ with $X_i = \\pm1$, your winnings after $n$ one-unit bets. $E(S_6 \\mid \\mathcal{F}_3) = S_3$ and $E(S_6^2 \\mid \\mathcal{F}_3) = S_3^2 + 3$; $S_n$, $S_n^2 - n$ and the doubling strategy are martingales; gambler's ruin by optional sampling; doubling has $W_n \\to 1$ but $\\mathbb{E}W_n = 0$; $\\mathbb{P}\\{\\max_{k \\le n}S_k \\ge a\\} \\le 2\\,\\mathbb{P}\\{S_n \\ge a\\}$.",
+            "B, Polya's urn: start with 1 red and 1 green ball; draw a ball, put it back with one more of its colour. The fraction $M_n$ of red balls is a martingale and $M_n \\to M_\\infty$, uniform on $(0, 1)$."
+          ],
+          "cards": [
+            "STO-05-05",
+            "STO-05-09",
+            "STO-05-11",
+            "STO-05-25"
+          ]
+        },
+        {
+          "t": "Insights",
+          "d": [
+            "“You cannot beat a fair game” is true only with a limit on time or on losses. The doubling strategy wins 1 for sure, but only because it allows unbounded losses along the way.",
+            "Many earlier results become one line: find a martingale, then apply optional sampling (gambler's ruin, mean exit time, Dirichlet problems).",
+            "Finance reading: discounted prices under the risk-neutral measure are martingales, so “no arbitrage” is optional sampling; the doubling strategy is the classic example that needs a credit limit."
+          ],
+          "cards": [
+            "STO-05-16",
+            "STO-05-17",
+            "STO-05-15"
+          ]
+        },
+        {
+          "t": "Key symbols",
+          "d": [
+            "$\\mathbb{E}(Y)$: expectation, a number. $E(Y \\mid X)$, $E(Y \\mid \\mathcal{F}_n)$: conditional expectation, a random variable. $\\mathcal{F}_n$: the information in $X_0, \\dots, X_n$ (a filtration). $I_A$, $I\\{\\cdot\\}$: indicator.",
+            "$M_n$: a martingale (or sub- or supermartingale). $W_n$, $B_n$: winnings of a betting strategy, and the bet on game $n$, decided using $\\mathcal{F}_{n-1}$.",
+            "$T$: stopping time (may be $\\infty$); $T_n = \\min\\{T, n\\}$. $\\overline{M}_n = \\max\\{M_0, \\dots, M_n\\}$ and $M_n^* = \\max\\{|M_0|, \\dots, |M_n|\\}$.",
+            "Flow: conditional expectation $\\to$ martingale $\\to$ stopping at $T$: is $\\mathbb{E}M_T = \\mathbb{E}M_0$? $\\to$ yes if uniformly integrable $\\to$ $M_n \\to M_\\infty$ $\\to$ bounds on $\\max_{k \\le n}M_k$."
+          ],
+          "cards": [
+            "STO-05-02",
+            "STO-05-07",
+            "STO-05-13"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.1 Conditional expectation",
+      "items": [
+        {
+          "t": "Definition by formula",
+          "d": [
+            "If we know nothing, the best guess of $Y$ is $\\mathbb{E}(Y)$; if we know everything, it is $Y$. In between, for discrete variables, $E(Y \\mid X)(x) = \\sum_yy\\,\\mathbb{P}\\{Y = y \\mid X = x\\}$; for continuous variables replace sums by integrals.",
+            "Dice: $X$ = first roll, $Y$ = sum. $E(Y \\mid X) = X + \\tfrac72$ is a random variable whose value depends on the first roll; $\\mathbb{E}(Y) = 7$ is a number."
+          ],
+          "cards": [
+            "STO-05-02"
+          ]
+        },
+        {
+          "t": "Two properties that characterise it",
+          "d": [
+            "1. It is a function of $X_1, \\dots, X_n$ only (measurable with respect to them). 2. For every event $A$ that depends only on $X_1, \\dots, X_n$: $\\mathbb{E}(YI_A) = \\mathbb{E}[E(Y \\mid X_1, \\dots, X_n)I_A]$ (5.1): the guess has the same average as $Y$ on every event you can observe.",
+            "Fact: $E(Y \\mid X_1, \\dots, X_n)$ is the unique random variable with both properties. In measure theory this is the definition; here it is a tool for proving that some $Z$ is a conditional expectation.",
+            "Dice check on $A = \\{X \\le 2\\}$: both sides equal $\\tfrac53$."
+          ],
+          "cards": [
+            "STO-05-03"
+          ]
+        },
+        {
+          "t": "The rules",
+          "d": [
+            "(5.2) $\\mathbb{E}[E(Y \\mid \\mathcal{F}_n)] = \\mathbb{E}(Y)$. (5.3) Linearity. (5.4) $E(Y \\mid \\mathcal{F}_n) = Y$ if $Y$ is a function of $X_1, \\dots, X_n$.",
+            "(5.5) Tower: $E(E(Y \\mid \\mathcal{F}_n) \\mid \\mathcal{F}_m) = E(Y \\mid \\mathcal{F}_m)$ for $m < n$. (5.6) $E(Y \\mid \\mathcal{F}_n) = \\mathbb{E}(Y)$ if $Y$ is independent of $X_1, \\dots, X_n$. (5.7) $E(YZ \\mid \\mathcal{F}_n) = Z\\,E(Y \\mid \\mathcal{F}_n)$ if $Z$ is $\\mathcal{F}_n$-measurable.",
+            "In words: guesses add; no need to guess what you know; guessing a better guess with less information is guessing directly; useless information is ignored; known factors act like constants."
+          ],
+          "cards": [
+            "STO-05-04"
+          ]
+        },
+        {
+          "t": "Examples on sums",
+          "d": [
+            "Independent, identically distributed steps with mean $\\mu$, $m < n$: $E(S_n \\mid \\mathcal{F}_m) = S_m + (n - m)\\mu$ (5.8).",
+            "Mean 0, variance $\\sigma^2$: $E(S_n^2 \\mid \\mathcal{F}_m) = S_m^2 + 2S_m\\mathbb{E}(S_n - S_m) + \\operatorname{Var}(S_n - S_m) = S_m^2 + (n - m)\\sigma^2$.",
+            "Coin game, $m = 3$, $n = 6$: given $S_3 = -3, -1, 1, 3$, $E(S_6 \\mid \\mathcal{F}_3) = S_3$ and $E(S_6^2 \\mid \\mathcal{F}_3) = 12, 4, 4, 12$.",
+            "Backwards: for Bernoulli steps $E(X_i \\mid S_n) = \\tfrac{S_n}{n}$ and $E(S_m \\mid S_n) = \\tfrac mnS_n$."
+          ],
+          "cards": [
+            "STO-05-05",
+            "STO-05-06"
+          ]
+        },
+        {
+          "t": "Infinitely many variables",
+          "d": [
+            "$Z$ is $\\mathcal{F}$-measurable if the collection determines it: a function of finitely many of the variables, or a limit of such. Example: $Z_j = X_j + Y$ with independent standard normal $X_j$; $Y = \\lim(Z_1 + \\dots + Z_n)/n$ is determined by all $Z_j$ but by no finite number of them. The characterisation and the rules still hold."
+          ],
+          "cards": [
+            "STO-05-03"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.2 Definition and examples",
+      "items": [
+        {
+          "t": "Definition",
+          "d": [
+            "A filtration is increasing information. $M_0, M_1, \\dots$ with $\\mathbb{E}|M_i| < \\infty$ is a martingale with respect to $\\{\\mathcal{F}_n\\}$ if each $M_n$ is $\\mathcal{F}_n$-measurable and $E(M_n \\mid \\mathcal{F}_m) = M_m$ for $m < n$ (5.9).",
+            "It suffices to check one step, $E(M_{n+1} \\mid \\mathcal{F}_n) = M_n$, by the tower rule.",
+            "Submartingale: $E(M_n \\mid \\mathcal{F}_m) \\ge M_m$, a game in your favour. Supermartingale: $\\le$, an unfavourable game."
+          ],
+          "cards": [
+            "STO-05-07"
+          ]
+        },
+        {
+          "t": "Sums",
+          "d": [
+            "$M_n = S_n - n\\mu$ is a martingale. Coin game: $S_n$ and $S_n^2 - n$ are martingales."
+          ],
+          "cards": [
+            "STO-05-08"
+          ]
+        },
+        {
+          "t": "The doubling strategy",
+          "d": [
+            "Bet 1; after each loss double; stop after the first win. After $n$ losses you have lost $2^n - 1$ and bet $2^n$. From $W_n = -(2^n - 1)$: $\\tfrac12 \\cdot 1 + \\tfrac12(1 - 2^{n+1}) = 1 - 2^n$, so $W_n$ is a martingale.",
+            "After 3 flips: $W_3 = 1$ with probability $\\tfrac78$, $-7$ with probability $\\tfrac18$, mean 0. A fair game at every fixed time, yet stopping at the first head wins 1 with probability 1."
+          ],
+          "cards": [
+            "STO-05-09"
+          ]
+        },
+        {
+          "t": "Any betting strategy",
+          "d": [
+            "$W_n = \\sum_{j \\le n}B_jX_j$ with $B_j$ decided from the first $j - 1$ flips: $E(W_{n+1} \\mid \\mathcal{F}_n) = W_n + B_{n+1}\\mathbb{E}(X_{n+1}) = W_n$. No rule for choosing bets from the past turns a fair game into a favourable one at a fixed time."
+          ],
+          "cards": [
+            "STO-05-10"
+          ]
+        },
+        {
+          "t": "Polya's urn",
+          "d": [
+            "$\\mathbb{P}\\{X_{n+1} = k + 1 \\mid X_n = k\\} = \\tfrac{k}{n+2}$, so $E(X_{n+1} \\mid X_n) = X_n + \\tfrac{X_n}{n+2}$ and $M_n = \\tfrac{X_n}{n+2}$ is a martingale.",
+            "$M_1 \\in \\{\\tfrac13, \\tfrac23\\}$, $M_2 \\in \\{\\tfrac14, \\tfrac12, \\tfrac34\\}$, each value equally likely; $\\mathbb{E}M_n = \\tfrac12$."
+          ],
+          "cards": [
+            "STO-05-11",
+            "STO-05-45"
+          ]
+        },
+        {
+          "t": "Sub and super",
+          "d": [
+            "The value function of an optimal stopping problem gives a supermartingale $v(X_n)$. In the die game $v = [3, 3, 3, 4, 5, 0]$ and $Pv = 3$ on the rolls 1 to 5: from a 4, continuing drops the expected value from 4 to 3.",
+            "Martingales: $S_n$, $S_n^2 - n$, $W_n$, Polya's $M_n$; $\\mathbb{E}M_n$ constant. Submartingales: $S_n^2$, $|S_n|$; increasing. Supermartingale: $v(X_n)$; decreasing."
+          ],
+          "cards": [
+            "STO-05-12"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.3 Optional sampling theorem",
+      "items": [
+        {
+          "t": "Stopping times",
+          "d": [
+            "$T$ takes values in $\\{0, 1, 2, \\dots\\} \\cup \\{\\infty\\}$ and $\\{T = n\\}$ is $\\mathcal{F}_n$-measurable. Examples: a constant; a first visit; minima and maxima of stopping times; $T_n = \\min\\{T, n\\}$."
+          ],
+          "cards": [
+            "STO-05-13"
+          ]
+        },
+        {
+          "t": "Bounded stopping times",
+          "d": [
+            "Fact: if $T \\le K$ then $E(M_T \\mid \\mathcal{F}_0) = M_0$. Proof: write $M_T = \\sum_{j \\le K}M_jI\\{T = j\\}$ and peel off one time step at a time; the term $j = K$ uses $\\{T = K\\} = \\{T > K - 1\\}$, known at time $K - 1$.",
+            "So with a finite time horizon a fair game cannot be beaten."
+          ],
+          "cards": [
+            "STO-05-14"
+          ]
+        },
+        {
+          "t": "Unbounded stopping times",
+          "d": [
+            "$\\mathbb{E}(M_T) = \\mathbb{E}(M_{T_n}) + \\mathbb{E}(M_TI\\{T > n\\}) - \\mathbb{E}(M_nI\\{T > n\\})$. The first term is $\\mathbb{E}M_0$; the second tends to 0 when $\\mathbb{E}|M_T| < \\infty$; the third is the problem.",
+            "Doubling: $\\mathbb{E}(W_nI\\{T > n\\}) = 2^{-n}(1 - 2^n) \\to -1$. That missing $-1$ is the 1 the strategy wins.",
+            "Theorem: if $\\mathbb{P}\\{T < \\infty\\} = 1$, $\\mathbb{E}|M_T| < \\infty$ (5.10) and $\\mathbb{E}(|M_n|I\\{T > n\\}) \\to 0$ (5.11), then $\\mathbb{E}(M_T) = \\mathbb{E}(M_0)$. Both conditions hold for a bounded martingale."
+          ],
+          "cards": [
+            "STO-05-15",
+            "STO-05-16"
+          ]
+        },
+        {
+          "t": "Earlier results in one line",
+          "d": [
+            "Gambler's ruin from $a$ on $\\{0, \\dots, N\\}$: $\\mathbb{E}X_T = a$ gives $\\mathbb{P}\\{X_T = N\\} = \\tfrac aN$. With $X_n^2 - n$: $\\mathbb{E}(T) = a(N - a)$. Cases: $N = 5$, $a = 2$: $\\tfrac25$ and 6; $N = 10$, $a = 3$: $\\tfrac{3}{10}$ and 21.",
+            "When it fails: walk on $\\mathbb{Z}$, $T$ = first visit to 1. $\\mathbb{E}X_T = 1 \\ne 0$, and $\\mathbb{E}(|X_n|I\\{T > n\\}) = \\mathbb{P}\\{T \\le n\\} \\to 1$; at $n = 100$ this is $0.920$ while $\\mathbb{P}\\{T > 100\\} \\approx 0.080$.",
+            "Dirichlet problem: $f = F$ on $A$, harmonic off $A$; $f(X_{T_n})$ is a bounded martingale and $f(x) = \\mathbb{E}[F(X_T) \\mid X_0 = x]$.",
+            "The linear equation and the martingale say the same thing: “f harmonic” (one step) becomes “f(Xₙ) is a martingale” (any number of steps, including a random number)."
+          ],
+          "cards": [
+            "STO-05-17",
+            "STO-05-18",
+            "STO-05-19"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.4 Uniform integrability",
+      "items": [
+        {
+          "t": "Definition",
+          "d": [
+            "For every $\\varepsilon > 0$ there is a $K$ with $\\mathbb{E}[|X_n|I\\{|X_n| > K\\}] < \\varepsilon$ for every $n$: the tails vanish at the same rate for all $n$.",
+            "Small sets carry little mass (5.12): for every $\\varepsilon$ there is $\\delta$ with $\\mathbb{P}(A) < \\delta \\Rightarrow \\mathbb{E}(|X_n|I_A) < \\varepsilon$ for every $n$. Proof: split $A$ by whether $|X_n| \\le K$, with $\\delta = \\tfrac{\\varepsilon}{2K}$.",
+            "Doubling is not uniformly integrable: the sets $\\{X_1 = \\dots = X_n = -1\\}$ have probability $2^{-n}$ but carry mass $1 - 2^{-n}$."
+          ],
+          "cards": [
+            "STO-05-20",
+            "STO-05-21"
+          ]
+        },
+        {
+          "t": "Optional sampling, second version",
+          "d": [
+            "If $M_n$ is a uniformly integrable martingale, $\\mathbb{P}\\{T < \\infty\\} = 1$ and $\\mathbb{E}|M_T| < \\infty$, then $\\mathbb{E}(M_T) = \\mathbb{E}(M_0)$: uniform integrability and $\\mathbb{P}\\{T > n\\} \\to 0$ give (5.11).",
+            "Fact: $\\mathbb{E}(X_n^2) < C$ for all $n$ implies uniform integrability (split at the level $\\tfrac{2C}{\\varepsilon}$). Another criterion: $|M_n| \\le Y$ with $\\mathbb{E}Y < \\infty$."
+          ],
+          "cards": [
+            "STO-05-22",
+            "STO-05-23",
+            "STO-05-46"
+          ]
+        },
+        {
+          "t": "Examples",
+          "d": [
+            "Random harmonic series $M_n = \\sum_{j \\le n}\\tfrac1jX_j$: $\\mathbb{E}(M_n^2) = \\sum_{j \\le n}\\tfrac{1}{j^2} \\le \\tfrac{\\pi^2}{6} \\approx 1.645$, so it is uniformly integrable.",
+            "Branching process, $M_n = \\mu^{-n}X_n$: for $\\mu > 1$, $\\mathbb{E}(M_n^2)$ is bounded. Offspring 0 or 2 with probabilities $\\tfrac14$, $\\tfrac34$: $\\mu = \\tfrac32$, $\\sigma^2 = \\tfrac34$, $\\mathbb{E}(M_n^2) \\uparrow 2$."
+          ],
+          "cards": [
+            "STO-05-24",
+            "STO-05-44"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.5 Martingale convergence theorem",
+      "items": [
+        {
+          "t": "Does Polya's urn settle down?",
+          "d": [
+            "From below $a$, the chance of ever reaching $b$ is at most $\\tfrac ab$ (optional sampling at a bounded time). From above $b$, dropping below $a$ has probability at most $\\tfrac{1-b}{1-a}$. So $k$ round trips have probability at most $(\\tfrac ab)^k(\\tfrac{1-b}{1-a})^k \\to 0$.",
+            "Hence $M_n$ crosses between $a$ and $b$ only finitely often for every $a < b$: the limit exists, and it is uniform on $[0, 1]$. From $\\tfrac12$, the bound for ever reaching $\\tfrac34$ is $\\tfrac23$; the exact value is about $0.44$."
+          ],
+          "cards": [
+            "STO-05-25"
+          ]
+        },
+        {
+          "t": "The theorem",
+          "d": [
+            "If $M_n$ is a martingale with $\\mathbb{E}|M_n| < C$ for all $n$, then $M_n \\to M_\\infty$ for some random variable $M_\\infty$.",
+            "Upcrossing argument: bet 1 while the martingale was most recently below $a$, 0 while most recently above $b$. $W_n \\ge (b - a)U_n - |M_n - a|$, so $\\mathbb{E}U_n \\le \\tfrac{\\mathbb{E}W_0 + C + a}{b - a}$ for all $n$: finitely many upcrossings.",
+            "The limit need not keep the mean (doubling: $W_\\infty = 1$, $\\mathbb{E}W_n = 0$). Fact: if $M_n$ is uniformly integrable, $\\mathbb{E}(M_\\infty) = \\mathbb{E}(M_0)$.",
+            "Doubling: bound $\\mathbb{E}|W_n| < 2$, converges to 1, not uniformly integrable, mean not kept. Polya: bounded, converges to a uniform variable, mean $\\tfrac12$ kept. Harmonic series: second moment bounded, converges, mean 0 kept."
+          ],
+          "cards": [
+            "STO-05-26",
+            "STO-05-27"
+          ]
+        },
+        {
+          "t": "Examples",
+          "d": [
+            "Branching process: for $\\mu \\le 1$, $M_n \\to 0$ and $\\mathbb{E}M_\\infty = 0 \\ne 1$; for $\\mu > 1$, $\\mathbb{E}M_\\infty = 1$ and the population grows like $M_\\infty\\mu^n$. In the worked case the extinction probability is $\\tfrac13$.",
+            "Polya's urn from $k$ red and $m$ green: $M_\\infty$ is beta with parameters $k$, $m$, mean $\\tfrac{k}{k+m}$.",
+            "Recurrence criterion: if $v(z) = 1$, $0 \\le v \\le 1$ and $v$ is harmonic off $z$, then $v(X_{T_n})$ is a bounded martingale; for a recurrent chain its limit is $v(z) = 1$, so $v \\equiv 1$.",
+            "Product martingale $M_n = X_1\\cdots X_n$ with $X_i = \\tfrac32$ or $\\tfrac12$: $\\mathbb{E}\\ln X_i = \\tfrac12\\ln\\tfrac34 < 0$, so $M_n \\to 0$ although $\\mathbb{E}M_n = 1$; $\\mathbb{E}M_n^2 = (\\tfrac54)^n$.",
+            "Bayesian learning: the posterior mean $\\mathbb{E}[\\theta \\mid Y_1, \\dots, Y_n]$ is a martingale converging to $\\theta$. Bernoulli trials with a uniform prior: posterior beta with parameters $k + 1$, $n - k + 1$, mean $\\tfrac{k+1}{n+2}$, the same as Polya's urn."
+          ],
+          "cards": [
+            "STO-05-28",
+            "STO-05-31",
+            "STO-05-29",
+            "STO-05-30"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "5.6 Maximal inequalities",
+      "items": [
+        {
+          "t": "Reflection principle",
+          "d": [
+            "Independent steps symmetric about 0: $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le 2\\,\\mathbb{P}\\{M_n \\ge a\\}$. Proof: at the first time the walk is at least $a$, what follows is symmetric, so it ends at least as high with probability at least $\\tfrac12$.",
+            "Coin game, $n = 10$, $a = 3$: $\\tfrac{352}{1024}$ against $\\tfrac{176}{1024}$, with equality because $S_{10}$ is never 3."
+          ],
+          "cards": [
+            "STO-05-32"
+          ]
+        },
+        {
+          "t": "Doob's maximal inequality",
+          "d": [
+            "Nonnegative submartingale: $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le \\tfrac{\\mathbb{E}[M_n]}{a}$. It strengthens Markov's inequality from the endpoint to the whole path.",
+            "Proof: with $A_j$ = “first time at least $a$ is $j$”, $\\mathbb{E}[M_nI_{A_j}] \\ge \\mathbb{E}[M_jI_{A_j}] \\ge a\\,\\mathbb{P}(A_j)$; sum over $j$.",
+            "From a martingale, Jensen's inequality makes $|M_n|^r$ ($r \\ge 1$) and $e^{bM_n}$ submartingales: $\\mathbb{P}\\{M_n^* \\ge a\\} \\le \\tfrac{\\mathbb{E}|M_n|^r}{a^r}$ and $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le \\tfrac{\\mathbb{E}e^{bM_n}}{e^{ba}}$.",
+            "Coin game, $r = 2$, $n = 100$, $a = 20$: bound $0.25$, exact $0.092$."
+          ],
+          "cards": [
+            "STO-05-33",
+            "STO-05-34",
+            "STO-05-38"
+          ]
+        },
+        {
+          "t": "An exponential bound",
+          "d": [
+            "With $b = \\tfrac{1}{\\sqrt n}$ and level $a\\sqrt n$: $\\mathbb{E}[e^{S_n/\\sqrt n}] = \\cosh(\\tfrac{1}{\\sqrt n})^n \\to e^{1/2}$, so $\\mathbb{P}\\{\\max\\{S_1, \\dots, S_n\\} \\ge a\\sqrt n\\} \\le Ce^{-a}$ (5.18).",
+            "$n = 100$, $a = 2$: bound $0.223$, exact $0.046$. Loose, but exponentially small in $a$.",
+            "Three bounds for the walk at level 20 in 100 steps: reflection $0.057$ (one-sided, exact $0.046$); second moment $0.25$ (two-sided, exact $0.092$); exponential $0.223$ (one-sided)."
+          ],
+          "cards": [
+            "STO-05-35",
+            "STO-05-36",
+            "STO-05-49"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Exercise map",
+      "items": [
+        {
+          "t": "With a numerical answer",
+          "d": [
+            "5.1: $E(X \\mid Y) = \\tfrac Y2$. 5.2: $E(X_2 \\mid X_1) = X_1 + 1$, $E(X_1 \\mid X_2) = \\tfrac{X_2}{2}$.",
+            "5.7 (biased walk, $r = \\tfrac{1-p}{p}$): $\\mathbb{P}\\{S_T = 0\\} = \\tfrac{r^N - r^a}{r^N - 1}$; for $p = .4$, $N = 10$, $a = 3$: $0.958$. 5.8: $\\mathbb{E}(T) = \\tfrac{1}{1-2p}\\big[a - N\\tfrac{r^a - 1}{r^N - 1}\\big] \\approx 12.90$.",
+            "5.11: $E(X_{n+1}^2 \\mid \\mathcal{F}_n) = \\mu^2X_n^2 + \\sigma^2X_n$; $\\mathbb{E}M_n^2 \\uparrow 1 + \\tfrac{\\sigma^2}{\\mu^2 - \\mu}$ for $\\mu > 1$ and $= 1 + n\\sigma^2$ for $\\mu = 1$.",
+            "5.12: the red count is uniform on $\\{1, \\dots, n + 1\\}$. 5.6 (simulation): the fraction at 1000 balls looks uniform, and hardly moves between 1000 and 2000 balls.",
+            "5.14: $\\mathbb{E}T \\le \\tfrac{1}{|\\mu|}$, e.g. 5 for steps $\\pm1$ with $\\mathbb{P}\\{+1\\} = .4$. 5.17: $C_\\beta = e^{\\beta^2/2}$; with $\\beta = \\tfrac2c$ the terms are $O(n^{-2})$."
+          ],
+          "cards": [
+            "STO-05-37",
+            "STO-05-40",
+            "STO-05-41",
+            "STO-05-44",
+            "STO-05-45",
+            "STO-05-47",
+            "STO-05-49"
+          ]
+        },
+        {
+          "t": "Proofs",
+          "d": [
+            "5.3: a convex function lies above its tangent line; take expectations (Jensen), also conditionally.",
+            "5.4: $m(t)^{-n}e^{tS_n}$ is a martingale. 5.5: $\\mu^{-n}X_n$ is a martingale.",
+            "5.9: $f(X_{T_n}) - \\sum_{j < T_n}g(X_j)$ is a martingale when $Pf - f = g$ off $A$ (the book prints $Pf = g$).",
+            "5.10: $M_n$ and $M_nS_n$ are martingales, and the pair of conditions determines the process.",
+            "5.13: uniform integrability plus convergence gives convergence of the means. 5.15: domination by an integrable variable gives uniform integrability.",
+            "5.16: Wald's equation $\\mathbb{E}(\\sum_{n \\le T}X_n) = \\mu\\,\\mathbb{E}(T)$ when $\\mathbb{E}T < \\infty$."
+          ],
+          "cards": [
+            "STO-05-38",
+            "STO-05-39",
+            "STO-05-42",
+            "STO-05-43",
+            "STO-05-46",
+            "STO-05-48"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Summary and recipe",
+      "items": [
+        {
+          "t": "Using a martingale",
+          "d": [
+            "Is $M_n$ a martingale? Check $\\mathbb{E}|M_n| < \\infty$ and one step.",
+            "$\\mathbb{E}M_T = \\mathbb{E}M_0$? $T$ bounded; or $M$ bounded and $T < \\infty$; or (5.10) and (5.11); or uniformly integrable and $\\mathbb{E}|M_T| < \\infty$.",
+            "Uniform integrability: $\\mathbb{E}M_n^2 < C$, or $|M_n| \\le Y$ with $\\mathbb{E}Y < \\infty$.",
+            "Limit: $M_n \\to M_\\infty$ if $\\mathbb{E}|M_n| < C$; for $\\mathbb{E}M_\\infty = \\mathbb{E}M_0$ also uniform integrability.",
+            "Size of the maximum: reflection (symmetric independent steps); Doob (nonnegative submartingale, or a power or exponential of a martingale)."
+          ],
+          "cards": [
+            "STO-05-50",
+            "STO-05-51"
+          ]
+        },
+        {
+          "t": "Recipe for a hitting problem",
+          "d": [
+            "1. Find a martingale: a function of the state (and time) whose one-step expectation is unchanged. Biased walk, $p = .4$: $r^{S_n}$ with $r = 1.5$, and $S_n + 0.2n$.",
+            "2. Check optional sampling: bounded before $T$, or an exponential tail of $T$.",
+            "3. Evaluate $\\mathbb{E}M_T$: at the boundary $M_T$ takes few values. $\\mathbb{E}r^{S_T} = q + r^{10}(1 - q) = r^3$.",
+            "4. Solve one linear equation per martingale: $q \\approx 0.958$, $\\mathbb{E}T \\approx 12.90$."
+          ],
+          "cards": [
+            "STO-05-40",
+            "STO-05-41"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "E and 𝔼",
+          "d": [
+            "The book writes $E(Y \\mid \\cdot)$ for a conditional expectation (a random variable) and $\\mathbb{E}(Y)$ for an expectation (a number)."
+          ],
+          "cards": [
+            "STO-05-02"
+          ]
+        },
+        {
+          "t": "𝓕ₙ",
+          "d": [
+            "In 5.1 the information in $X_1, \\dots, X_n$; from 5.2 on often in $X_0, \\dots, X_n$. The starting index changes, the idea does not."
+          ],
+          "cards": [
+            "STO-05-04",
+            "STO-05-07"
+          ]
+        },
+        {
+          "t": "Two maxima",
+          "d": [
+            "$\\overline{M}_n = \\max_{j \\le n}M_j$ and $M_n^* = \\max_{j \\le n}|M_j|$."
+          ],
+          "cards": [
+            "STO-05-34"
+          ]
+        },
+        {
+          "t": "T and Tₙ",
+          "d": [
+            "$T$ may equal $\\infty$; $T_n = \\min\\{T, n\\}$. In the urn argument $T$ is the first time after $n$ above $b$."
+          ],
+          "cards": [
+            "STO-05-13",
+            "STO-05-25"
+          ]
+        },
+        {
+          "t": "a and b",
+          "d": [
+            "Gambler's ruin: $a$ is the starting point. Convergence proof: levels $a < b$ of the upcrossings. Maximal inequalities: $a$ is the level, $b$ the exponent in $e^{bM_n}$."
+          ],
+          "cards": [
+            "STO-05-17",
+            "STO-05-26",
+            "STO-05-34"
+          ]
+        },
+        {
+          "t": "Yₙ in Bayesian learning",
+          "d": [
+            "First the individual observations, then the running sum $Y_1 + \\dots + Y_n$."
+          ],
+          "cards": [
+            "STO-05-31"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Errata",
+      "items": [
+        {
+          "t": "LW p113",
+          "d": [
+            "$X_n^2 - n$ is called a martingale for the absorbed walk; that holds only up to $T$. Use $X_{T_n}^2 - T_n$; the result $\\mathbb{E}T = a(N - a)$ is right."
+          ],
+          "cards": [
+            "STO-05-17"
+          ]
+        },
+        {
+          "t": "LW p114",
+          "d": [
+            "The harmonic condition is printed as $\\sum_{y \\in A}p(x, y)f(y) = 0$; it should be $\\sum_{y \\in S}p(x, y)f(y) = f(x)$ for $x \\in S \\setminus A$.",
+            "The definition of uniform integrability has $I\\{|X| > K\\}$; it should be $I\\{|X_n| > K\\}$. On the same page “that if if” has one word too many."
+          ],
+          "cards": [
+            "STO-05-19",
+            "STO-05-20"
+          ]
+        },
+        {
+          "t": "LW p116",
+          "d": [
+            "$\\mathbb{E}(M_n^2) = \\operatorname{Var}(M_n^2)$ should be $\\operatorname{Var}(M_n)$."
+          ],
+          "cards": [
+            "STO-05-24"
+          ]
+        },
+        {
+          "t": "LW p122",
+          "d": [
+            "The posterior density is described as given “$Y_1 + \\dots + Y_k = n$”; it should be $Y_1 + \\dots + Y_n = k$."
+          ],
+          "cards": [
+            "STO-05-31"
+          ]
+        },
+        {
+          "t": "LW p124",
+          "d": [
+            "$\\mathbb{P}\\{|\\overline{M}_n| \\ge a\\} \\le \\mathbb{E}[|M_n|^r]/a^r$ should have $M_n^*$ on the left."
+          ],
+          "cards": [
+            "STO-05-34"
+          ]
+        },
+        {
+          "t": "LW p127",
+          "d": [
+            "The condition of the exercise is printed as $Pf(x) = g(x)$; it must be $Pf(x) - f(x) = g(x)$ off $A$, otherwise the process is not a martingale."
+          ],
+          "cards": [
+            "STO-05-42"
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "STO-05-01",
+      "g": "5.1 Conditional exp.",
+      "k": "What is new",
+      "q": "(1) Which question does the theory of martingales answer? (2) Define a martingale in one formula and in words. (3) Summarise the answers. (4) Compare with the earlier study of Markov chains: main object, main tool, and how gambler's ruin is solved.",
+      "pts": [
+        "(1) What is a fair game, and can any strategy (when to bet, how much, when to stop) beat it?",
+        "(2) $E(M_n \\mid \\mathcal{F}_m) = M_m$ for $m < n$: the best forecast of any future value, given everything known now, is the current value.",
+        "(3) With a bounded number of plays a fair game cannot be beaten, $\\mathbb{E}M_T = \\mathbb{E}M_0$. With unbounded time it sometimes can (doubling), unless the martingale is uniformly integrable. Martingales converge, and their running maximum is controlled by their final value.",
+        "(4) Before: a Markov chain, linear equations such as $\\bar\\pi P = \\bar\\pi$, and a linear system for gambler's ruin. Now: any process with the fair-game property, Markov or not; conditional expectation; gambler's ruin in one line from $\\mathbb{E}X_T = \\mathbb{E}X_0$."
+      ],
+      "pit": "Standard pattern: find a martingale, check the conditions, apply optional sampling.",
+      "src": "LW p101–125",
+      "seen": []
+    },
+    {
+      "id": "STO-05-02",
+      "g": "5.1 Conditional exp.",
+      "k": "Definition by formula",
+      "q": "$X$ and $Y$ are discrete random variables with joint probabilities $f(x, y) = \\mathbb{P}\\{X = x, Y = y\\}$ and $f_X(x) = \\sum_yf(x, y)$. (1) Define $E(Y \\mid X)$. (2) What are the best guesses of $Y$ when nothing, respectively everything, is known? (3) Two dice, $X$ = first roll, $Y$ = sum: find $E(Y \\mid X)$. (4) What kind of object is $E(Y \\mid X)$, compared with $\\mathbb{E}(Y)$?",
+      "pts": [
+        "(1) $E(Y \\mid X)(x) = \\sum_yy\\,\\mathbb{P}\\{Y = y \\mid X = x\\} = \\dfrac{\\sum_yy\\,f(x, y)}{f_X(x)}$, where $f_X(x) > 0$. For continuous variables replace sums by integrals.",
+        "(2) $\\mathbb{E}(Y)$, and $Y$ itself.",
+        "(3) Given $X = x$, $Y$ is $x$ plus a fresh roll with mean $\\tfrac72$: $E(Y \\mid X) = X + \\tfrac72$.",
+        "(4) A random variable, a function of $X$; $\\mathbb{E}(Y) = 7$ is a number."
+      ],
+      "pit": "The book writes $E(Y \\mid \\cdot)$ for a conditional expectation and $\\mathbb{E}(Y)$ for an expectation.",
+      "src": "LW p101–102",
+      "seen": []
+    },
+    {
+      "id": "STO-05-03",
+      "g": "5.1 Conditional exp.",
+      "k": "Characterisation",
+      "q": "$Y$ is a random variable with $\\mathbb{E}|Y| < \\infty$ and $X_1, \\dots, X_n$ are given. (1) State the two properties of $E(Y \\mid X_1, \\dots, X_n)$. (2) Read the second in words. (3) State the Fact that turns them into a tool. (4) Check the second property for two dice ($X$ = first roll, $Y$ = sum, $E(Y \\mid X) = X + \\tfrac72$) on the event $A = \\{X \\le 2\\}$.",
+      "pts": [
+        "(1) It is a function of $X_1, \\dots, X_n$ only (it is measurable with respect to them). And for every event $A$ that depends only on $X_1, \\dots, X_n$: $\\mathbb{E}(Y I_A) = \\mathbb{E}\\big[E(Y \\mid X_1, \\dots, X_n)I_A\\big]$.",
+        "(2) The guess has the same average as $Y$ on every event you can observe.",
+        "(3) $E(Y \\mid X_1, \\dots, X_n)$ is the unique random variable with these two properties. So to prove $Z = E(Y \\mid \\cdots)$, check that $Z$ is a function of the given variables and satisfies the averaging property.",
+        "(4) $\\mathbb{E}(YI_A) = \\tfrac{1}{36}\\sum_{x \\le 2}\\sum_b(x + b) = \\tfrac53$ and $\\mathbb{E}\\big[(X + \\tfrac72)I_A\\big] = \\tfrac{1}{36}\\sum_{x \\le 2}6\\big(x + \\tfrac72\\big) = \\tfrac53$."
+      ],
+      "pit": "For an infinite collection of variables the definition is the same with “$\\mathcal{F}$-measurable”: determined by the collection, possibly as a limit. Example: $Z_j = X_j + Y$ with independent standard normal $X_j$; $Y = \\lim_n\\tfrac{Z_1 + \\dots + Z_n}{n}$ is determined by all the $Z_j$ but by no finite number of them.",
+      "src": "LW p103, p105–106",
+      "seen": []
+    },
+    {
+      "id": "STO-05-04",
+      "g": "5.1 Conditional exp.",
+      "k": "Six rules",
+      "q": "Write $\\mathcal{F}_n$ for the information in $X_1, \\dots, X_n$. State the six rules for $E(\\cdot \\mid \\mathcal{F}_n)$: (1) expectation of a conditional expectation; (2) linearity; (3) known variables; (4) the tower rule; (5) independence; (6) taking out what is known.",
+      "pts": [
+        "(1) $\\mathbb{E}\\big[E(Y \\mid \\mathcal{F}_n)\\big] = \\mathbb{E}(Y)$.",
+        "(2) $E(aY_1 + bY_2 \\mid \\mathcal{F}_n) = aE(Y_1 \\mid \\mathcal{F}_n) + bE(Y_2 \\mid \\mathcal{F}_n)$.",
+        "(3) $E(Y \\mid \\mathcal{F}_n) = Y$ if $Y$ is a function of $X_1, \\dots, X_n$: no need to guess what you know.",
+        "(4) $E\\big(E(Y \\mid \\mathcal{F}_n) \\mid \\mathcal{F}_m\\big) = E(Y \\mid \\mathcal{F}_m)$ for $m < n$: guessing a better guess with less information is the same as guessing directly.",
+        "(5) $E(Y \\mid \\mathcal{F}_n) = \\mathbb{E}(Y)$ if $Y$ is independent of $X_1, \\dots, X_n$: useless information is ignored.",
+        "(6) $E(YZ \\mid \\mathcal{F}_n) = Z\\,E(Y \\mid \\mathcal{F}_n)$ if $Z$ is $\\mathcal{F}_n$-measurable: known factors act like constants."
+      ],
+      "pit": "In the book these are (5.2)–(5.7). Each follows from the characterisation; the last one is the subtle one and is not proved in the book.",
+      "src": "LW p103–104",
+      "seen": []
+    },
+    {
+      "id": "STO-05-05",
+      "g": "5.1 Conditional exp.",
+      "k": "Sums: two examples",
+      "q": "$X_1, X_2, \\dots$ are independent and identically distributed, $S_n = X_1 + \\dots + X_n$, $\\mathcal{F}_m$ is the information in $X_1, \\dots, X_m$, and $m < n$. (1) Compute $E(S_n \\mid \\mathcal{F}_m)$ when the mean is $\\mu$. (2) Compute $E(S_n^2 \\mid \\mathcal{F}_m)$ when the mean is 0 and the variance $\\sigma^2$, naming the rule used for each term. (3) Evaluate both for the fair coin game ($X_i = \\pm1$) with $m = 3$, $n = 6$ and $S_3 = 1$. (4) State the relation in words.",
+      "pts": [
+        "(1) Split $S_n = S_m + (X_{m+1} + \\dots + X_n)$: the first part is known, the second is independent of $\\mathcal{F}_m$. $E(S_n \\mid \\mathcal{F}_m) = S_m + (n - m)\\mu$.",
+        "(2) Square $S_n = S_m + (S_n - S_m)$: $S_m^2$ is known; in the cross term take $S_m$ out, and $\\mathbb{E}(S_n - S_m) = 0$; the last term is independent of $\\mathcal{F}_m$ with mean $(n - m)\\sigma^2$. $E(S_n^2 \\mid \\mathcal{F}_m) = S_m^2 + (n - m)\\sigma^2$.",
+        "(3) $E(S_6 \\mid \\mathcal{F}_3) = 1$ and $E(S_6^2 \\mid \\mathcal{F}_3) = 1 + 3 = 4$ (for $S_3 = \\pm3$ it is 12).",
+        "(4) The expected winnings stay where they are, but the expected squared winnings grow by $\\sigma^2$ per game."
+      ],
+      "pit": "",
+      "src": "LW p104–105",
+      "seen": []
+    },
+    {
+      "id": "STO-05-06",
+      "g": "5.1 Conditional exp.",
+      "k": "Conditioning back",
+      "q": "$X_1, \\dots, X_n$ are independent Bernoulli variables, $\\mathbb{P}\\{X_i = 1\\} = p$, and $S_n = X_1 + \\dots + X_n$. (1) Find $\\mathbb{P}\\{X_i = 1 \\mid S_n = k\\}$ and the reason. (2) Find $E(X_i \\mid S_n)$. (3) Find $E(S_m \\mid S_n)$ for $m < n$. (4) What is unusual here?",
+      "pts": [
+        "(1) Given $S_n = k$, the $k$ ones are equally likely to be in any positions: $\\tfrac kn$.",
+        "(2) $E(X_i \\mid S_n) = \\dfrac{S_n}{n}$.",
+        "(3) $E(S_m \\mid S_n) = \\dfrac mnS_n$.",
+        "(4) We condition on the later sum, and the answer does not depend on $p$."
+      ],
+      "pit": "",
+      "src": "LW p105",
+      "seen": [
+        "Ex 5.1",
+        "Ex 5.2"
+      ]
+    },
+    {
+      "id": "STO-05-07",
+      "g": "5.2 Martingales",
+      "k": "Martingale: definition",
+      "q": "(1) What is a filtration? (2) Define a martingale with respect to $\\{\\mathcal{F}_n\\}$. (3) Why does it suffice to check one step? (4) Define submartingale and supermartingale, with the corresponding kind of game and the behaviour of $\\mathbb{E}M_n$.",
+      "pts": [
+        "(1) Increasing information: $\\mathcal{F}_n$ is what is known at time $n$, and $\\mathcal{F}_m \\subset \\mathcal{F}_n$ for $m < n$ (nothing is forgotten).",
+        "(2) $\\mathbb{E}|M_n| < \\infty$, each $M_n$ is $\\mathcal{F}_n$-measurable, and $E(M_n \\mid \\mathcal{F}_m) = M_m$ for $m < n$; equivalently $E(M_n - M_m \\mid \\mathcal{F}_m) = 0$.",
+        "(3) If $E(M_{n+1} \\mid \\mathcal{F}_n) = M_n$ for all $n$, then by the tower rule $E(M_{n+2} \\mid \\mathcal{F}_n) = E\\big(E(M_{n+2} \\mid \\mathcal{F}_{n+1}) \\mid \\mathcal{F}_n\\big) = E(M_{n+1} \\mid \\mathcal{F}_n) = M_n$, and so on.",
+        "(4) Submartingale: $E(M_n \\mid \\mathcal{F}_m) \\ge M_m$, a favourable game, $\\mathbb{E}M_n$ increasing. Supermartingale: $\\le$, an unfavourable game, $\\mathbb{E}M_n$ decreasing. A martingale is both."
+      ],
+      "pit": "“A martingale” without a filtration means with respect to its own history.",
+      "src": "LW p106",
+      "seen": []
+    },
+    {
+      "id": "STO-05-08",
+      "g": "5.2 Martingales",
+      "k": "Sums as martingales",
+      "q": "$X_1, X_2, \\dots$ are independent with mean $\\mu$, $S_n = X_1 + \\dots + X_n$, $S_0 = 0$. (1) Which process built from $S_n$ is a martingale? Check it. (2) For the fair coin game ($X_i = \\pm1$), which two martingales does this section give? (3) What kind of process is $S_n^2$ there? (4) What is the general pattern behind $S_n^2 - n$?",
+      "pts": [
+        "(1) $M_n = S_n - n\\mu$: $E(S_{n+1} \\mid \\mathcal{F}_n) = S_n + \\mu$, so $E(M_{n+1} \\mid \\mathcal{F}_n) = (S_n + \\mu) - (n + 1)\\mu = M_n$.",
+        "(2) $S_n$ itself ($\\mu = 0$), and $S_n^2 - n$: $E(S_{n+1}^2 - (n+1) \\mid \\mathcal{F}_n) = S_n^2 + 1 - (n + 1)$.",
+        "(3) A submartingale: $E(S_{n+1}^2 \\mid \\mathcal{F}_n) = S_n^2 + 1 > S_n^2$.",
+        "(4) Subtract the predictable growth: with mean 0 and variance $\\sigma^2$, $S_n^2 - n\\sigma^2$ is a martingale."
+      ],
+      "pit": "",
+      "src": "LW p107",
+      "seen": []
+    },
+    {
+      "id": "STO-05-09",
+      "g": "5.2 Martingales",
+      "k": "Doubling strategy",
+      "q": "Doubling strategy on a fair coin: bet 1 on the first flip, double the bet after every loss, stop after the first win; $W_n$ is the winnings after $n$ flips, $W_0 = 0$. (1) What are the total loss and the next bet after $n$ losses? (2) Give the transition probabilities of $W_n$. (3) Check the martingale property in one step. (4) Give the distribution of $W_3$ and $\\mathbb{E}W_3$. (5) What is the puzzle?",
+      "pts": [
+        "(1) Lost $1 + 2 + \\dots + 2^{n-1} = 2^n - 1$; the next bet is $2^n$.",
+        "(2) From $W_n = -(2^n - 1)$: to $1$ with probability $\\tfrac12$, to $-(2^{n+1} - 1)$ with probability $\\tfrac12$. Once $W_n = 1$ it stays 1.",
+        "(3) $\\tfrac12 \\cdot 1 + \\tfrac12(1 - 2^{n+1}) = 1 - 2^n = W_n$.",
+        "(4) $W_3 = 1$ with probability $\\tfrac78$ and $-7$ with probability $\\tfrac18$: $\\mathbb{E}W_3 = 0$.",
+        "(5) The game is fair at every fixed time, yet “stop at the first head” wins 1 with probability 1."
+      ],
+      "pit": "The resolution is in the optional sampling theorem: the rare event of still losing carries a loss so large that it never becomes negligible.",
+      "src": "LW p107–108",
+      "seen": []
+    },
+    {
+      "id": "STO-05-10",
+      "g": "5.2 Martingales",
+      "k": "Any betting strategy",
+      "q": "Fair coin game: $X_1, X_2, \\dots$ are independent, $X_i = \\pm1$ with probability $\\tfrac12$ each, $S_n = X_1 + \\dots + X_n$, $S_0 = 0$, and $\\mathcal{F}_n$ is the information in $X_1, \\dots, X_n$. On flip $n$ you bet $B_n$, which may depend on the first $n - 1$ flips, with $\\mathbb{E}|B_n| < \\infty$; the winnings are $W_n = \\sum_{j=1}^nB_jX_j$. (1) What does “may depend on the first $n - 1$ flips” mean formally? (2) Prove that $W_n$ is a martingale, naming the rules. (3) What does it say? (4) How is doubling a special case?",
+      "pts": [
+        "(1) $B_n$ is $\\mathcal{F}_{n-1}$-measurable (a negative value means betting on tails).",
+        "(2) $E(W_{n+1} \\mid \\mathcal{F}_n) = W_n + E(B_{n+1}X_{n+1} \\mid \\mathcal{F}_n)$ (linearity; $W_n$ is known) $= W_n + B_{n+1}E(X_{n+1} \\mid \\mathcal{F}_n)$ (take out what is known) $= W_n + B_{n+1}\\mathbb{E}(X_{n+1}) = W_n$ (independence).",
+        "(3) No rule for choosing bets from the past turns a fair game into a favourable one at any fixed time.",
+        "(4) $B_n = 2^{n-1}$ until the first head, then 0."
+      ],
+      "pit": "",
+      "src": "LW p108",
+      "seen": []
+    },
+    {
+      "id": "STO-05-11",
+      "g": "5.2 Martingales",
+      "k": "Polya's urn",
+      "q": "Polya's urn: start with 1 red and 1 green ball; at each step draw a ball at random and return it together with one more ball of the same colour. $X_n$ is the number of red balls after $n$ draws (there are then $n + 2$ balls) and $M_n = \\tfrac{X_n}{n+2}$ the fraction of red balls. (1) Give the transition probabilities of $X_n$. (2) Compute $E(X_{n+1} \\mid X_n)$. (3) Show that $M_n$ is a martingale. (4) Give the laws of $M_1$ and $M_2$ and $\\mathbb{E}M_n$.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{X_{n+1} = k + 1 \\mid X_n = k\\} = \\dfrac{k}{n+2}$ and $\\mathbb{P}\\{X_{n+1} = k \\mid X_n = k\\} = \\dfrac{n + 2 - k}{n + 2}$.",
+        "(2) $E(X_{n+1} \\mid X_n) = X_n + \\dfrac{X_n}{n+2}$.",
+        "(3) $X_n$ is a Markov chain, so $\\mathcal{F}_n$ adds nothing beyond $X_n$: $E(M_{n+1} \\mid \\mathcal{F}_n) = \\dfrac{1}{n+3}\\cdot\\dfrac{X_n(n+3)}{n+2} = \\dfrac{X_n}{n+2} = M_n$.",
+        "(4) $M_1 \\in \\{\\tfrac13, \\tfrac23\\}$ with probability $\\tfrac12$ each; $M_2 \\in \\{\\tfrac14, \\tfrac12, \\tfrac34\\}$ with probability $\\tfrac13$ each; $\\mathbb{E}M_n = \\tfrac12$ always."
+      ],
+      "pit": "",
+      "src": "LW p109",
+      "seen": [
+        "Ex 5.12"
+      ]
+    },
+    {
+      "id": "STO-05-12",
+      "g": "5.2 Martingales",
+      "k": "Sub and super",
+      "q": "(1) For an optimal stopping problem with value function $v$ on a Markov chain $X_n$ with transition matrix $P$, what kind of process is $v(X_n)$, and why? (2) Illustrate with the die game, where $v = [3, 3, 3, 4, 5, 0]$ on the rolls $1, \\dots, 6$ and $Pv = 3$ on the rolls $1, \\dots, 5$. (3) Give examples of martingales, submartingales and supermartingales from the fair coin game $S_n$ and the examples above. (4) How does $\\mathbb{E}M_n$ behave in each case?",
+      "pts": [
+        "(1) A supermartingale: $v \\ge Pv$, so $E(v(X_{n+1}) \\mid X_n) = Pv(X_n) \\le v(X_n)$.",
+        "(2) From a roll of 4 the expected value after continuing drops from 4 to 3. That is why you stop there. On the rolls 1 and 2, where you continue, $v = Pv$ and the process is a martingale.",
+        "(3) Martingales: $S_n$, $S_n^2 - n$, the doubling winnings, the red fraction in Polya's urn. Submartingales: $S_n^2$, $|S_n|$. Supermartingale: $v(X_n)$.",
+        "(4) Constant; increasing; decreasing."
+      ],
+      "pit": "",
+      "src": "LW p109",
+      "seen": []
+    },
+    {
+      "id": "STO-05-13",
+      "g": "5.3 Opt. sampling",
+      "k": "Stopping times",
+      "q": "(1) Define a stopping time $T$ with respect to $\\{\\mathcal{F}_n\\}$. (2) Which values may it take? (3) Give three kinds of examples. (4) Define $T_n$ and list its properties.",
+      "pts": [
+        "(1) The decision to stop at time $n$ uses only information available at time $n$: the event $\\{T = n\\}$ is $\\mathcal{F}_n$-measurable. It cannot look into the future.",
+        "(2) $0, 1, 2, \\dots$ and $\\infty$ (never stop).",
+        "(3) A constant $T = k$; a first visit $T_A = \\min\\{j : X_j \\in A\\}$; the minimum or maximum of two stopping times.",
+        "(4) $T_n = \\min\\{T, n\\}$: a stopping time with $T_n \\le n$ and $T_0 \\le T_1 \\le \\dots$"
+      ],
+      "pit": "",
+      "src": "LW p110",
+      "seen": []
+    },
+    {
+      "id": "STO-05-14",
+      "g": "5.3 Opt. sampling",
+      "k": "Bounded times",
+      "q": "$M_n$ is a martingale with respect to $\\{\\mathcal{F}_n\\}$ and $T$ a stopping time with $T \\le K$. (1) State the result. (2) Write $M_T$ as a sum and condition on $\\mathcal{F}_{K-1}$: what happens to the terms with $j \\le K - 1$? (3) What happens to the term $j = K$? (4) Finish.",
+      "pts": [
+        "(1) $E(M_T \\mid \\mathcal{F}_0) = M_0$; in particular $\\mathbb{E}(M_T) = \\mathbb{E}(M_0)$.",
+        "(2) $M_T = \\sum_{j=0}^KM_jI\\{T = j\\}$. For $j \\le K - 1$, $M_jI\\{T = j\\}$ is known at time $K - 1$ and is unchanged.",
+        "(3) Since $T \\le K$, $\\{T = K\\} = \\{T > K - 1\\}$ is known at time $K - 1$: take it out and use the martingale property, $E(M_KI\\{T > K - 1\\} \\mid \\mathcal{F}_{K-1}) = I\\{T > K - 1\\}M_{K-1}$.",
+        "(4) Merge with $I\\{T = K - 1\\} + I\\{T > K - 1\\} = I\\{T > K - 2\\}$: $E(M_T \\mid \\mathcal{F}_{K-1}) = I\\{T > K - 2\\}M_{K-1} + \\sum_{j=0}^{K-2}M_jI\\{T = j\\}$, the same form with $K - 1$ in place of $K$. Repeat down to $\\mathcal{F}_0$ with the tower rule."
+      ],
+      "pit": "With a finite time horizon a fair game cannot be beaten. The doubling strategy stopped at min{T, 3} has mean 0.",
+      "src": "LW p110–111",
+      "seen": []
+    },
+    {
+      "id": "STO-05-15",
+      "g": "5.3 Opt. sampling",
+      "k": "Unbounded times",
+      "q": "$M_n$ is a martingale with respect to $\\{\\mathcal{F}_n\\}$, and $T$ a stopping time with $\\mathbb{P}\\{T < \\infty\\} = 1$ but unbounded; $T_n = \\min\\{T, n\\}$. (1) Write $M_T$ in terms of $M_{T_n}$. (2) Take expectations and discuss the first two terms. (3) Evaluate the third term for the doubling strategy, where $T$ is the first head. (4) Interpret.",
+      "pts": [
+        "(1) They agree on $\\{T \\le n\\}$, and on $\\{T > n\\}$, $M_{T_n} = M_n$: $M_T = M_{T_n} + M_TI\\{T > n\\} - M_nI\\{T > n\\}$.",
+        "(2) $\\mathbb{E}(M_T) = \\mathbb{E}(M_{T_n}) + \\mathbb{E}(M_TI\\{T > n\\}) - \\mathbb{E}(M_nI\\{T > n\\})$. The first is $\\mathbb{E}M_0$ (bounded stopping time). The second tends to 0 when $\\mathbb{E}|M_T| < \\infty$, because $\\mathbb{P}\\{T > n\\} \\to 0$.",
+        "(3) $\\{T > n\\}$ = “the first $n$ flips are tails”, probability $2^{-n}$, and then $W_n = 1 - 2^n$: $\\mathbb{E}(W_nI\\{T > n\\}) = 2^{-n}(1 - 2^n) \\to -1 \\ne 0$.",
+        "(4) The rare event “still losing at time $n$” carries a loss so large that its contribution never vanishes. That missing $-1$ is exactly the 1 the strategy wins: $\\mathbb{E}W_T = 1 = 0 - (-1)$."
+      ],
+      "pit": "",
+      "src": "LW p111–112",
+      "seen": []
+    },
+    {
+      "id": "STO-05-16",
+      "g": "5.3 Opt. sampling",
+      "k": "Optional sampling",
+      "q": "State the optional sampling theorem for a martingale $M_n$ and a stopping time $T$: (1) the three hypotheses; (2) the conclusion; (3) a case in which the hypotheses hold automatically; (4) which hypothesis the doubling strategy violates.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{T < \\infty\\} = 1$; $\\mathbb{E}(|M_T|) < \\infty$ (5.10); and $\\lim_{n \\to \\infty}\\mathbb{E}\\big(|M_n|I\\{T > n\\}\\big) = 0$ (5.11).",
+        "(2) $\\mathbb{E}(M_T) = \\mathbb{E}(M_0)$.",
+        "(3) A bounded martingale with $\\mathbb{P}\\{T < \\infty\\} = 1$.",
+        "(4) The third: $\\mathbb{E}(|W_n|I\\{T > n\\}) = 1 - 2^{-n} \\to 1$."
+      ],
+      "pit": "",
+      "src": "LW p112",
+      "seen": []
+    },
+    {
+      "id": "STO-05-17",
+      "g": "5.3 Opt. sampling",
+      "k": "Gambler's ruin",
+      "q": "Simple random walk $X_n$ on $\\{0, \\dots, N\\}$ started at $a$ and absorbed at 0 and $N$; $T = \\min\\{j : X_j = 0 \\text{ or } N\\}$. (1) Why does optional sampling apply to $X_n$? (2) Find $\\mathbb{P}\\{X_T = N\\}$. (3) Which martingale gives $\\mathbb{E}(T)$, and why does the theorem apply? (4) Compute $\\mathbb{E}(T)$. (5) Evaluate both for $N = 10$, $a = 3$.",
+      "pts": [
+        "(1) $X_n$ is a bounded martingale and $T < \\infty$ with probability 1.",
+        "(2) $a = \\mathbb{E}X_0 = \\mathbb{E}X_T = N\\,\\mathbb{P}\\{X_T = N\\}$, so $\\mathbb{P}\\{X_T = N\\} = \\tfrac aN$.",
+        "(3) $M_n = X_n^2 - n$. It is not bounded, but $\\mathbb{P}\\{T > n\\} \\le C\\rho^n$ with $\\rho < 1$ and $|M_n| \\le N^2 + n$, so $\\mathbb{E}(|M_n|I\\{T > n\\}) \\le C\\rho^n(N^2 + n) \\to 0$.",
+        "(4) $a^2 = \\mathbb{E}M_0 = \\mathbb{E}M_T = N^2 \\cdot \\tfrac aN - \\mathbb{E}(T)$, so $\\mathbb{E}(T) = a(N - a)$.",
+        "(5) $\\tfrac{3}{10}$ and $3 \\cdot 7 = 21$; check: $100 \\cdot \\tfrac{3}{10} - 21 = 9 = a^2$."
+      ],
+      "pit": "Strictly, $X_n^2 - n$ is a martingale only up to time $T$: after absorption $X_n^2$ is constant while $-n$ keeps falling. The argument is right for the stopped process $X_{T_n}^2 - T_n$, which is all that is used.",
+      "src": "LW p112–113",
+      "seen": []
+    },
+    {
+      "id": "STO-05-18",
+      "g": "5.3 Opt. sampling",
+      "k": "When it fails",
+      "q": "Simple random walk $X_n$ on all of $\\mathbb{Z}$ started at 0; $T$ is the first visit to 1. (1) Show that the conclusion of optional sampling fails. (2) Which hypothesis fails? Compute the relevant quantity exactly. (3) Give the numbers for $n = 100$. (4) What does this share with the doubling strategy?",
+      "pts": [
+        "(1) The walk is recurrent, so $\\mathbb{P}\\{T < \\infty\\} = 1$, and $X_T = 1$: $\\mathbb{E}X_T = 1 \\ne 0 = \\mathbb{E}X_0$.",
+        "(2) (5.11). The stopped walk has $0 = \\mathbb{E}(X_{T_n}) = 1 \\cdot \\mathbb{P}\\{T \\le n\\} + \\mathbb{E}(X_nI\\{T > n\\})$, and on $\\{T > n\\}$ the walk is $\\le 0$, so $\\mathbb{E}(|X_n|I\\{T > n\\}) = \\mathbb{P}\\{T \\le n\\} \\to 1$, not 0.",
+        "(3) $\\mathbb{P}\\{T > 100\\} = \\tbinom{100}{50}2^{-100} \\approx 0.080$ and $\\mathbb{E}(|X_{100}|I\\{T > 100\\}) \\approx 0.920$.",
+        "(4) A small probability of being far below. The limit 1 is exactly the gap $\\mathbb{E}X_T - \\mathbb{E}X_0$."
+      ],
+      "pit": "$\\mathbb{P}\\{T > n\\}$ goes to 0 only like $n^{-1/2}$.",
+      "src": "LW p113",
+      "seen": []
+    },
+    {
+      "id": "STO-05-19",
+      "g": "5.3 Opt. sampling",
+      "k": "Dirichlet problem",
+      "q": "Irreducible Markov chain $X_n$ on a finite state space $S$, a subset $A$, boundary values $F$ on $A$, and $T = \\min\\{n \\ge 0 : X_n \\in A\\}$, $T_n = \\min\\{T, n\\}$. Let $f$ equal $F$ on $A$ and be harmonic on $S \\setminus A$. (1) Write the harmonic condition. (2) Which martingale is used? (3) Derive the formula for $f$. (4) State the general relation between linear equations and martingales.",
+      "pts": [
+        "(1) $\\sum_{y \\in S}p(x, y)f(y) = f(x)$ for $x \\in S \\setminus A$.",
+        "(2) $M_n = f(X_{T_n})$, a bounded martingale.",
+        "(3) $f(x) = \\mathbb{E}[M_0 \\mid X_0 = x] = \\mathbb{E}[M_T \\mid X_0 = x] = \\mathbb{E}[F(X_T) \\mid X_0 = x]$; in particular $f$ is unique.",
+        "(4) “$f$ is harmonic” (one step) becomes “$f(X_n)$ is a martingale” (any number of steps, including a random number). Gambler's ruin: the equation $\\alpha(x) = \\tfrac12\\alpha(x-1) + \\tfrac12\\alpha(x+1)$ against $\\mathbb{E}X_T = a$."
+      ],
+      "pit": "The book prints the condition as $Pf(x) := \\sum_{y \\in A}p(x, y)f(y) = 0$; that is wrong. For the walk on $\\{0, \\dots, 4\\}$ with $F(0) = 0$, $F(4) = 1$, $f(x) = \\tfrac x4$ satisfies the corrected equation, while the printed one gives $\\tfrac12f(4) = \\tfrac12 \\ne 0$ at $x = 3$.",
+      "src": "LW p113–114",
+      "seen": [
+        "Ex 5.9"
+      ]
+    },
+    {
+      "id": "STO-05-20",
+      "g": "5.4 Uniform integ.",
+      "k": "UI: definition",
+      "q": "(1) What happens to $\\mathbb{E}(|X|I\\{|X| > K\\})$ as $K \\to \\infty$ for one variable with $\\mathbb{E}|X| < \\infty$? (2) Define uniform integrability of a sequence $X_1, X_2, \\dots$ (3) State the “small sets” property. (4) Why is the doubling martingale not uniformly integrable?",
+      "pts": [
+        "(1) It tends to 0.",
+        "(2) The same happens at the same rate for all $n$: for every $\\varepsilon > 0$ there is a $K$ such that $\\mathbb{E}\\big[|X_n|I\\{|X_n| > K\\}\\big] < \\varepsilon$ for every $n$.",
+        "(3) For every $\\varepsilon > 0$ there is $\\delta > 0$ such that $\\mathbb{P}(A) < \\delta$ implies $\\mathbb{E}(|X_n|I_A) < \\varepsilon$ for every $n$.",
+        "(4) With $A_n = \\{X_1 = \\dots = X_n = -1\\}$: $\\mathbb{P}(A_n) = 2^{-n} \\to 0$ but $\\mathbb{E}(|W_n|I_{A_n}) = 2^{-n}(2^n - 1) \\to 1$. Arbitrarily small sets carry about 1 of mass."
+      ],
+      "pit": "The book prints the indicator as $I\\{|X| > K\\}$; it should be $I\\{|X_n| > K\\}$. The point is that $K$ does not depend on $n$.",
+      "src": "LW p114",
+      "seen": []
+    },
+    {
+      "id": "STO-05-21",
+      "g": "5.4 Uniform integ.",
+      "k": "Small sets: proof",
+      "q": "$X_1, X_2, \\dots$ is uniformly integrable. Prove: for every $\\varepsilon > 0$ there is $\\delta > 0$ such that $\\mathbb{P}(A) < \\delta$ implies $\\mathbb{E}(|X_n|I_A) < \\varepsilon$ for every $n$. (1) Choose $K$ and $\\delta$. (2) Split the event $A$. (3) Bound the two pieces.",
+      "pts": [
+        "(1) Choose $K$ with $\\mathbb{E}\\big[|X_n|I\\{|X_n| > K\\}\\big] < \\tfrac\\varepsilon2$ for all $n$, and $\\delta = \\tfrac{\\varepsilon}{2K}$.",
+        "(2) By whether $|X_n| \\le K$ or $|X_n| > K$.",
+        "(3) $\\mathbb{E}(|X_n|I_A) \\le \\mathbb{E}\\big(|X_n|; A, |X_n| \\le K\\big) + \\mathbb{E}\\big(|X_n|; |X_n| > K\\big) < K\\,\\mathbb{P}(A) + \\tfrac\\varepsilon2 < \\varepsilon$."
+      ],
+      "pit": "",
+      "src": "LW p114–115",
+      "seen": []
+    },
+    {
+      "id": "STO-05-22",
+      "g": "5.4 Uniform integ.",
+      "k": "Optional sampling II",
+      "q": "(1) State the second version of the optional sampling theorem. (2) Why does uniform integrability give the condition $\\mathbb{E}(|M_n|I\\{T > n\\}) \\to 0$ of the first version? (3) Give two criteria for uniform integrability. (4) What is gained compared with the first version?",
+      "pts": [
+        "(1) If $M_n$ is a uniformly integrable martingale and $T$ a stopping time with $\\mathbb{P}\\{T < \\infty\\} = 1$ and $\\mathbb{E}(|M_T|) < \\infty$, then $\\mathbb{E}(M_T) = \\mathbb{E}(M_0)$.",
+        "(2) $\\mathbb{P}\\{T < \\infty\\} = 1$ gives $\\mathbb{P}\\{T > n\\} \\to 0$, and by the small-sets property $\\mathbb{E}(|M_n|I\\{T > n\\}) \\to 0$.",
+        "(3) $\\mathbb{E}(M_n^2) < C$ for all $n$; or $|M_n| \\le Y$ for a random variable $Y$ with $\\mathbb{E}Y < \\infty$.",
+        "(4) The condition is on the martingale alone, not on the stopping time."
+      ],
+      "pit": "",
+      "src": "LW p115",
+      "seen": [
+        "Ex 5.15"
+      ]
+    },
+    {
+      "id": "STO-05-23",
+      "g": "5.4 Uniform integ.",
+      "k": "Second-moment test",
+      "q": "Prove: if $\\mathbb{E}(X_n^2) < C$ for every $n$, then $X_1, X_2, \\dots$ is uniformly integrable. (1) Given $\\varepsilon$, choose $\\delta$ and the level at which to split. (2) Bound the part where $|X_n|$ is large. (3) Bound the part where it is small. (4) Conclude.",
+      "pts": [
+        "(1) $\\delta = \\tfrac{\\varepsilon^2}{4C}$, and split an event $A$ with $\\mathbb{P}(A) < \\delta$ at the level $\\tfrac{2C}{\\varepsilon}$.",
+        "(2) Where $|X_n| \\ge \\tfrac{2C}{\\varepsilon}$ we have $|X_n| \\le \\tfrac{\\varepsilon}{2C}|X_n|^2$, so that part is at most $\\tfrac{\\varepsilon}{2C}\\mathbb{E}(X_n^2) < \\tfrac\\varepsilon2$.",
+        "(3) Where $|X_n| < \\tfrac{2C}{\\varepsilon}$ the part on $A$ is at most $\\tfrac{2C}{\\varepsilon}\\mathbb{P}(A) < \\tfrac{2C}{\\varepsilon}\\cdot\\tfrac{\\varepsilon^2}{4C} = \\tfrac\\varepsilon2$.",
+        "(4) $\\mathbb{E}(|X_n|I_A) < \\varepsilon$ for every $n$, which is the small-sets property."
+      ],
+      "pit": "Shorter: $\\mathbb{E}\\big[|X_n|I\\{|X_n| > K\\}\\big] \\le \\tfrac{\\mathbb{E}(X_n^2)}{K} \\le \\tfrac CK$, uniformly in $n$.",
+      "src": "LW p115",
+      "seen": []
+    },
+    {
+      "id": "STO-05-24",
+      "g": "5.4 Uniform integ.",
+      "k": "Two UI martingales",
+      "q": "(1) Random harmonic series: $M_n = \\sum_{j=1}^n\\tfrac1jX_j$ with independent $X_j = \\pm1$, probability $\\tfrac12$ each. Show that $M_n$ is a uniformly integrable martingale. (2) Branching process with offspring mean $\\mu$ and variance $\\sigma^2$, $X_0 = 1$: which martingale is used, and when is it uniformly integrable? (3) Evaluate the limit of $\\mathbb{E}(M_n^2)$ for offspring 0 with probability $\\tfrac14$ and 2 with probability $\\tfrac34$.",
+      "pts": [
+        "(1) It is a sum of independent mean-zero terms, hence a martingale with $\\mathbb{E}M_n = 0$, and $\\mathbb{E}(M_n^2) = \\operatorname{Var}(M_n) = \\sum_{j=1}^n\\tfrac{1}{j^2} \\le \\tfrac{\\pi^2}{6}$: bounded second moment.",
+        "(2) $M_n = \\mu^{-n}X_n$. For $\\mu > 1$, $\\mathbb{E}(M_n^2)$ increases to $1 + \\tfrac{\\sigma^2}{\\mu^2 - \\mu} < \\infty$, so it is uniformly integrable; for $\\mu \\le 1$ the second moments are unbounded.",
+        "(3) $\\mu = \\tfrac32$, $\\sigma^2 = 4 \\cdot \\tfrac34 - \\tfrac94 = \\tfrac34$: the limit is $1 + \\tfrac{3/4}{3/4} = 2$."
+      ],
+      "pit": "The book writes $\\operatorname{Var}(M_n^2)$ for the harmonic series; it should be $\\operatorname{Var}(M_n)$.",
+      "src": "LW p115–116",
+      "seen": [
+        "Ex 5.5",
+        "Ex 5.11"
+      ]
+    },
+    {
+      "id": "STO-05-25",
+      "g": "5.5 Convergence",
+      "k": "Does the urn settle?",
+      "q": "Polya's urn: start with 1 red and 1 green ball; at each step draw a ball at random and return it together with one more ball of the same colour. $X_n$ is the number of red balls after $n$ draws (there are then $n + 2$ balls) and $M_n = \\tfrac{X_n}{n+2}$ the fraction of red balls. Fix $0 < a < b < 1$. (1) Suppose $M_n < a$ and let $T$ be the first time after $n$ with $M_j \\ge b$. Bound $\\mathbb{P}\\{T < \\infty\\}$. (2) Bound the probability of coming back down from above $b$ to below $a$. (3) Bound the probability of $k$ round trips and conclude. (4) What is the limit, and how good is the bound from step 1 for reaching $\\tfrac34$ from $M_0 = \\tfrac12$?",
+      "pts": [
+        "(1) With $T_m = \\min\\{T, m\\}$, a bounded stopping time: given $\\mathcal{F}_n$, $a > M_n = E(M_{T_m} \\mid \\mathcal{F}_n) \\ge b\\,\\mathbb{P}\\{T \\le m \\mid \\mathcal{F}_n\\}$ for every $m$, so $\\mathbb{P}\\{T < \\infty\\} \\le \\tfrac ab$.",
+        "(2) The same argument for the green fraction $1 - M_n$: at most $\\tfrac{1-b}{1-a}$.",
+        "(3) At most $\\big(\\tfrac ab\\big)^k\\big(\\tfrac{1-b}{1-a}\\big)^k \\to 0$. So $M_n$ crosses between $a$ and $b$ only finitely often, for every $a < b$: $M_\\infty = \\lim M_n$ exists.",
+        "(4) $M_\\infty$ is uniform on $[0, 1]$. The bound gives $\\tfrac{1/2}{3/4} = \\tfrac23$; the exact probability is about $0.44$."
+      ],
+      "pit": "The limit exists but is random: early draws fix the long-run fraction. The opposite picture from the law of large numbers.",
+      "src": "LW p116–117",
+      "seen": [
+        "Ex 5.6",
+        "Ex 5.12"
+      ]
+    },
+    {
+      "id": "STO-05-26",
+      "g": "5.5 Convergence",
+      "k": "Convergence theorem",
+      "q": "(1) State the martingale convergence theorem. (2) Describe the betting strategy used in the proof for levels $a < b$. (3) Bound its winnings $W_n$ from below using the number $U_n$ of upcrossings by time $n$. (4) Finish the proof.",
+      "pts": [
+        "(1) If $M_n$ is a martingale with $\\mathbb{E}(|M_n|) < C < \\infty$ for all $n$, there is a random variable $M_\\infty$ with $M_n \\to M_\\infty$.",
+        "(2) Bet 1 on each game while $M_n$ was most recently below $a$, and 0 while it was most recently above $b$; the winnings $W_n = \\sum_{j=1}^nB_j(M_j - M_{j-1})$ form a martingale.",
+        "(3) Each completed upcrossing gains at least $b - a$; the unfinished round loses at most $|M_n - a|$: $W_n \\ge (b - a)U_n - |M_n - a|$.",
+        "(4) $\\mathbb{E}W_0 = \\mathbb{E}W_n \\ge (b - a)\\mathbb{E}U_n - (C + a)$, so $\\mathbb{E}U_n \\le \\tfrac{\\mathbb{E}W_0 + C + a}{b - a}$, independent of $n$. The total number of upcrossings is finite with probability 1, for every pair $a < b$, so $M_n$ converges."
+      ],
+      "pit": "Idea: if the martingale crossed from below a to above b infinitely often, a betting strategy could exploit it, which a fair game forbids.",
+      "src": "LW p117–118",
+      "seen": []
+    },
+    {
+      "id": "STO-05-27",
+      "g": "5.5 Convergence",
+      "k": "Is the mean kept?",
+      "q": "A martingale with $\\mathbb{E}|M_n| < C$ converges to some $M_\\infty$. (1) Must $\\mathbb{E}M_\\infty = \\mathbb{E}M_0$? Give the standard example. (2) State the condition that guarantees it. (3) Compare the doubling winnings, the red fraction in Polya's urn and the random harmonic series: which bound gives convergence, and is the mean kept? (4) Summarise.",
+      "pts": [
+        "(1) No. Doubling: $W_n \\to 1$ but $\\mathbb{E}W_n = 0$ for every $n$, so $\\mathbb{E}W_\\infty = 1 \\ne 0$.",
+        "(2) If $M_n$ is a uniformly integrable martingale, then $M_\\infty$ exists and $\\mathbb{E}(M_\\infty) = \\mathbb{E}(M_0)$.",
+        "(3) Doubling: $\\mathbb{E}|W_n| = 2(1 - 2^{-n}) < 2$, converges, not uniformly integrable, mean not kept. Polya: $0 \\le M_n \\le 1$, converges to a uniform variable, mean $\\tfrac12$ kept. Harmonic series: $\\mathbb{E}M_n^2 \\le \\tfrac{\\pi^2}{6}$, the random series converges, mean 0 kept.",
+        "(4) Convergence needs only a bound on $\\mathbb{E}|M_n|$; keeping the mean in the limit needs uniform integrability."
+      ],
+      "pit": "For a stopped martingale $Y_n = M_{T_n}$ with $\\mathbb{P}\\{T < \\infty\\} = 1$: $Y_n \\to M_T$, and $\\mathbb{E}Y_\\infty = \\mathbb{E}Y_0$ holds if $M_n$ is uniformly integrable but not in general.",
+      "src": "LW p118–119",
+      "seen": [
+        "Ex 5.13"
+      ]
+    },
+    {
+      "id": "STO-05-28",
+      "g": "5.5 Convergence",
+      "k": "Branching process",
+      "q": "Branching process with offspring mean $\\mu$, $X_0 = 1$, and the martingale $M_n = \\mu^{-n}X_n \\ge 0$. (1) What is $M_\\infty$ for $\\mu \\le 1$, and is the mean kept? (2) What happens for $\\mu > 1$? (3) Interpret. (4) For offspring 0 with probability $\\tfrac14$ and 2 with probability $\\tfrac34$, find the probability that $M_\\infty = 0$ through extinction.",
+      "pts": [
+        "(1) Extinction is certain, so $M_n \\to 0$ and $\\mathbb{E}M_\\infty = 0 \\ne 1$.",
+        "(2) $M_n$ is uniformly integrable (bounded second moment), so $\\mathbb{E}M_\\infty = 1$: the limit is not identically 0.",
+        "(3) A supercritical population that survives grows like $M_\\infty\\mu^n$, with a random constant $M_\\infty$.",
+        "(4) The extinction probability solves $a = \\tfrac14 + \\tfrac34a^2$, i.e. $(3a - 1)(a - 1) = 0$: $a = \\tfrac13$, and $M_\\infty = 0$ on that event."
+      ],
+      "pit": "",
+      "src": "LW p119",
+      "seen": [
+        "Ex 5.5",
+        "Ex 5.11"
+      ]
+    },
+    {
+      "id": "STO-05-29",
+      "g": "5.5 Convergence",
+      "k": "Recurrence criterion",
+      "q": "Irreducible Markov chain on a countable state space $S$ with a fixed state $z$; $T = \\min\\{j \\ge 0 : X_j = z\\}$, $T_n = \\min\\{T, n\\}$. Suppose $v$ satisfies $v(z) = 1$, $0 \\le v(x) \\le 1$, and $v(x) = \\sum_yp(x, y)v(y)$ for $x \\ne z$. Show that if the chain is recurrent then $v \\equiv 1$. (1) Which martingale is used? (2) What do convergence and uniform integrability give? (3) Use recurrence. (4) What does this prove about the transience test?",
+      "pts": [
+        "(1) $M_n = v(X_{T_n})$: a bounded martingale, because $v$ is harmonic off $z$ and the chain is stopped at $z$.",
+        "(2) Bounded, hence uniformly integrable: $M_n \\to M_\\infty$ and $\\mathbb{E}M_\\infty = \\mathbb{E}M_0 = v(x)$ for the chain started at $x$.",
+        "(3) If the chain is recurrent, $T < \\infty$ and $M_\\infty = v(X_T) = v(z) = 1$, so $v(x) = 1$ for every $x$.",
+        "(4) A recurrent chain has no nonconstant solution, so a nonconstant solution proves transience. This is the direction of the test for countable chains that was stated there without proof."
+      ],
+      "pit": "",
+      "src": "LW p119–120",
+      "seen": []
+    },
+    {
+      "id": "STO-05-30",
+      "g": "5.5 Convergence",
+      "k": "Converges to 0",
+      "q": "$X_1, X_2, \\dots$ are independent with $X_i = \\tfrac32$ or $\\tfrac12$, probability $\\tfrac12$ each, and $M_n = X_1\\cdots X_n$, $M_0 = 1$. (1) Show that $M_n$ is a martingale that converges. (2) Find the limit. (3) Is $M_n$ uniformly integrable? (4) Compute $\\mathbb{E}(M_n^2)$ and interpret.",
+      "pts": [
+        "(1) $\\mathbb{E}X_i = 1$, so $E(M_{n+1} \\mid \\mathcal{F}_n) = M_n\\mathbb{E}(X_{n+1}) = M_n$; and $\\mathbb{E}|M_n| = 1$, so it converges.",
+        "(2) $\\ln M_n = \\sum_j\\ln X_j$ with $\\mathbb{E}(\\ln X_i) = \\tfrac12\\ln\\tfrac32 + \\tfrac12\\ln\\tfrac12 = \\tfrac12\\ln\\tfrac34 \\approx -0.144 < 0$. By the law of large numbers $\\ln M_n \\to -\\infty$: $M_\\infty = 0$.",
+        "(3) No: $\\mathbb{E}M_\\infty = 0 \\ne 1 = \\mathbb{E}M_0$.",
+        "(4) $\\mathbb{E}(M_n^2) = \\big(\\mathbb{E}X_i^2\\big)^n = \\big(\\tfrac54\\big)^n$, unbounded. A fair bet each period, yet almost every path goes to 0; the mean is held up by rare huge paths."
+      ],
+      "pit": "In finance this is the volatility drag of compounding: the expected growth factor is 1, the typical one is below 1.",
+      "src": "LW p120",
+      "seen": []
+    },
+    {
+      "id": "STO-05-31",
+      "g": "5.5 Convergence",
+      "k": "Bayesian learning",
+      "q": "(1) An unknown mean $\\theta$ has a prior distribution and $Y_1, Y_2, \\dots$ are observations. Which process is a martingale, and what is its limit? (2) Bernoulli trials with a uniform prior on $\\theta$: give the posterior density after $k$ successes in $n$ trials. (3) Give the posterior mean and the probability that the next trial succeeds. (4) What is the link with Polya's urn? Evaluate for 7 successes in 10 trials. (5) For an urn started with $k$ red and $m$ green balls, give the limit of the red fraction.",
+      "pts": [
+        "(1) $M_n = \\mathbb{E}[\\theta \\mid Y_1, \\dots, Y_n]$, the posterior mean. It converges, and by the law of large numbers the limit is $\\theta$ itself.",
+        "(2) $f_n(\\theta \\mid k) = \\dfrac{(n+1)!}{k!(n-k)!}\\theta^k(1 - \\theta)^{n-k}$: a beta distribution with parameters $k + 1$, $n - k + 1$.",
+        "(3) Both are $\\dfrac{k+1}{n+2}$.",
+        "(4) That is Polya's urn with $k + 1$ red and $n - k + 1$ green balls. Example: $\\tfrac{8}{12} = \\tfrac23$.",
+        "(5) Beta with parameters $k$, $m$: density $\\dfrac{(k+m-1)!}{(k-1)!(m-1)!}x^{k-1}(1-x)^{m-1}$ on $(0, 1)$, mean $\\tfrac{k}{k+m} = \\mathbb{E}M_0$. $k = m = 1$ is the uniform law."
+      ],
+      "pit": "The book defines the posterior density as given “$Y_1 + \\dots + Y_k = n$”; it should be $Y_1 + \\dots + Y_n = k$.",
+      "src": "LW p119, p121–122",
+      "seen": []
+    },
+    {
+      "id": "STO-05-32",
+      "g": "5.6 Maximal ineq.",
+      "k": "Reflection principle",
+      "q": "$X_1, X_2, \\dots$ are independent with distributions symmetric about 0, $M_0 = 0$, $M_n = X_1 + \\dots + X_n$ and $\\overline{M}_n = \\max\\{M_0, \\dots, M_n\\}$. (1) State the reflection principle. (2) Prove it. (3) For the fair coin game with $n = 10$ and $a = 3$ give both probabilities. (4) Why is there equality in that case?",
+      "pts": [
+        "(1) For every $a > 0$: $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le 2\\,\\mathbb{P}\\{M_n \\ge a\\}$.",
+        "(2) Let $T$ be the first $j$ with $M_j \\ge a$, so $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} = \\sum_{j \\le n}\\mathbb{P}\\{T = j\\}$. Given $T = j$, what happens afterwards is independent and symmetric: $\\mathbb{P}\\{M_n \\ge a \\mid T = j\\} \\ge \\mathbb{P}\\{M_n - M_j \\ge 0\\} \\ge \\tfrac12$. Sum over $j$: $\\mathbb{P}\\{M_n \\ge a\\} \\ge \\tfrac12\\mathbb{P}\\{\\overline{M}_n \\ge a\\}$.",
+        "(3) $\\mathbb{P}\\{\\max_{k \\le 10}S_k \\ge 3\\} = \\tfrac{352}{1024} \\approx 0.344$ and $\\mathbb{P}\\{S_{10} \\ge 3\\} = \\tfrac{176}{1024} \\approx 0.172$.",
+        "(4) $S_{10}$ is even and never equals 3; in general, for the simple walk, $\\mathbb{P}\\{\\overline{S}_n \\ge a\\} = 2\\,\\mathbb{P}\\{S_n \\ge a\\} - \\mathbb{P}\\{S_n = a\\}$."
+      ],
+      "pit": "",
+      "src": "LW p122–123",
+      "seen": []
+    },
+    {
+      "id": "STO-05-33",
+      "g": "5.6 Maximal ineq.",
+      "k": "Doob's inequality",
+      "q": "$M_n$ is a nonnegative submartingale and $\\overline{M}_n = \\max\\{M_0, \\dots, M_n\\}$. (1) State Doob's maximal inequality and compare it with Markov's inequality. (2) Set up the proof with a stopping time. (3) Bound one term. (4) Add up.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le \\dfrac{\\mathbb{E}[M_n]}{a}$ for every $a > 0$. Markov's inequality gives the same bound for the endpoint $M_n$ only; Doob's holds for the whole path.",
+        "(2) $T$ = first $j$ with $M_j \\ge a$, $A_j = \\{T = j\\}$, an $\\mathcal{F}_j$-event. Since $M_n \\ge 0$: $\\mathbb{E}[M_n] \\ge \\mathbb{E}[M_nI\\{T \\le n\\}] = \\sum_{j=0}^n\\mathbb{E}[M_nI_{A_j}]$.",
+        "(3) $\\mathbb{E}[M_nI_{A_j}] = \\mathbb{E}\\big[E(M_n \\mid \\mathcal{F}_j)I_{A_j}\\big] \\ge \\mathbb{E}[M_jI_{A_j}] \\ge a\\,\\mathbb{P}(A_j)$: averaging property, then submartingale, then $M_j \\ge a$ on $A_j$.",
+        "(4) The $A_j$ are disjoint with union $\\{\\overline{M}_n \\ge a\\}$: $\\mathbb{E}[M_n] \\ge a\\,\\mathbb{P}\\{\\overline{M}_n \\ge a\\}$."
+      ],
+      "pit": "",
+      "src": "LW p123",
+      "seen": []
+    },
+    {
+      "id": "STO-05-34",
+      "g": "5.6 Maximal ineq.",
+      "k": "From martingale to sub",
+      "q": "$M_n$ is a martingale with respect to $\\{\\mathcal{F}_n\\}$, and $\\overline{M}_n = \\max_{j \\le n}M_j$, $M_n^* = \\max_{j \\le n}|M_j|$. (1) State the two conditional Jensen inequalities used. (2) Which submartingales do they produce? (3) State Doob's inequality in its two martingale forms. (4) Apply the first with $r = 2$ to the fair coin game, $n = 100$, $a = 20$.",
+      "pts": [
+        "(1) For $r \\ge 1$: $E\\big[|Y|^r \\mid \\mathcal{F}_n\\big] \\ge \\big|E[Y \\mid \\mathcal{F}_n]\\big|^r$, and $E\\big[e^Y \\mid \\mathcal{F}\\big] \\ge e^{E(Y \\mid \\mathcal{F})}$.",
+        "(2) $|M_n|^r$ and $e^{bM_n}$: e.g. $E\\big[|M_{n+1}|^r \\mid \\mathcal{F}_n\\big] \\ge \\big|E(M_{n+1} \\mid \\mathcal{F}_n)\\big|^r = |M_n|^r$.",
+        "(3) For $a, b > 0$ and $r \\ge 1$: $\\mathbb{P}\\{M_n^* \\ge a\\} \\le \\dfrac{\\mathbb{E}[|M_n|^r]}{a^r}$ and $\\mathbb{P}\\{\\overline{M}_n \\ge a\\} \\le \\dfrac{\\mathbb{E}[e^{bM_n}]}{e^{ba}}$.",
+        "(4) $\\mathbb{P}\\{\\max_{k \\le 100}|S_k| \\ge 20\\} \\le \\tfrac{\\mathbb{E}S_{100}^2}{400} = 0.25$; the exact value is about $0.092$."
+      ],
+      "pit": "The book writes the first form with $|\\overline{M}_n|$; the maximum of the absolute values is $M_n^*$.",
+      "src": "LW p123–124",
+      "seen": [
+        "Ex 5.3"
+      ]
+    },
+    {
+      "id": "STO-05-35",
+      "g": "5.6 Maximal ineq.",
+      "k": "Exponential bound",
+      "q": "Simple random walk $S_n$ (steps $\\pm1$ with probability $\\tfrac12$). Derive a bound on $\\mathbb{P}\\{\\max\\{S_1, \\dots, S_n\\} \\ge a\\sqrt n\\}$. (1) Apply the exponential form of Doob's inequality with $b = \\tfrac{1}{\\sqrt n}$. (2) Compute the expectation. (3) Take the limit. (4) State the result and give the numbers for $n = 100$, $a = 2$.",
+      "pts": [
+        "(1) $\\mathbb{P}\\{\\max\\{S_1, \\dots, S_n\\} \\ge a\\sqrt n\\} \\le e^{-a}\\,\\mathbb{E}\\big[e^{S_n/\\sqrt n}\\big]$.",
+        "(2) By independence $\\mathbb{E}\\big[e^{S_n/\\sqrt n}\\big] = \\Big(\\dfrac{e^{1/\\sqrt n} + e^{-1/\\sqrt n}}{2}\\Big)^n$, and $\\dfrac{e^{1/\\sqrt n} + e^{-1/\\sqrt n}}{2} = 1 + \\dfrac{1}{2n} + O\\big(\\tfrac{1}{n^2}\\big)$.",
+        "(3) $\\big[1 + \\tfrac{1}{2n} + O(\\tfrac{1}{n^2})\\big]^n \\to e^{1/2}$, so the expectation stays bounded.",
+        "(4) There is $C < \\infty$ with $\\mathbb{P}\\{\\max\\{S_1, \\dots, S_n\\} \\ge a\\sqrt n\\} \\le Ce^{-a}$ for all large $n$ and all $a > 0$. Numbers: $\\cosh(0.1)^{100} \\approx 1.647$, bound $e^{-2} \\cdot 1.647 \\approx 0.223$; the exact probability of reaching 20 within 100 steps is about $0.046$."
+      ],
+      "pit": "The bound is loose, but it decays exponentially in a, which is what matters for almost-sure growth rates.",
+      "src": "LW p124–125",
+      "seen": [
+        "Ex 5.17"
+      ]
+    },
+    {
+      "id": "STO-05-36",
+      "g": "5.6 Maximal ineq.",
+      "k": "Three bounds",
+      "q": "Compare the reflection principle, Doob's inequality with $r = 2$ and Doob's exponential inequality: (1) what each needs; (2) the bound each gives on the maximum; (3) the numbers for the simple random walk with $n = 100$ and level 20; (4) what a bound on the running maximum is used for.",
+      "pts": [
+        "(1) Independent symmetric steps; a martingale; a martingale with $\\mathbb{E}e^{bM_n} < \\infty$.",
+        "(2) $2\\,\\mathbb{P}\\{M_n \\ge a\\}$; $\\tfrac{\\mathbb{E}M_n^2}{a^2}$ (two-sided); $\\tfrac{\\mathbb{E}e^{bM_n}}{e^{ba}}$ (one-sided).",
+        "(3) Reflection: $2\\,\\mathbb{P}\\{S_{100} \\ge 20\\} \\approx 0.057$ against the exact one-sided $0.046$. $r = 2$: $0.25$ against the exact two-sided $0.092$. Exponential: $0.223$ against $0.046$.",
+        "(4) Controlling how far a process can wander before a given time (drawdowns, crossing times), and proving growth rates such as $S_n/(\\sqrt n\\log n) \\to 0$."
+      ],
+      "pit": "",
+      "src": "LW p122–125",
+      "seen": []
+    },
+    {
+      "id": "STO-05-37",
+      "g": "Exercises",
+      "k": "Ex 5.1/5.2: two ways",
+      "q": "(1) Two dice, $X$ = first roll, $Y$ = sum. Find $E(X \\mid Y)$ without enumerating. (2) Why does the argument not need the conditional distribution? (3) $X_t$ is a Poisson process with rate 1. Find $E(X_2 \\mid X_1)$. (4) Find $E(X_1 \\mid X_2)$.",
+      "pts": [
+        "(1) With $X_1, X_2$ the two rolls, swapping them does not change $Y$, so $E(X_1 \\mid Y) = E(X_2 \\mid Y)$. Adding: $2E(X_1 \\mid Y) = E(X_1 + X_2 \\mid Y) = Y$, so $E(X \\mid Y) = \\tfrac Y2$.",
+        "(2) Given $Y = y$ the pairs are not equally likely across different $y$, but symmetry holds whatever the conditional distribution is.",
+        "(3) $X_2 = X_1 + (X_2 - X_1)$ with an independent increment of mean 1: $E(X_2 \\mid X_1) = X_1 + 1$.",
+        "(4) Given $X_2 = n$, the $n$ arrival times are independent and uniform on $[0, 2]$, each in $[0, 1]$ with probability $\\tfrac12$: $E(X_1 \\mid X_2) = \\tfrac{X_2}{2}$."
+      ],
+      "pit": "Looking forward uses independent increments and the rate appears; looking back gives a binomial law that does not involve the rate.",
+      "src": "LW p125",
+      "seen": [
+        "Ex 5.1",
+        "Ex 5.2"
+      ]
+    },
+    {
+      "id": "STO-05-38",
+      "g": "Exercises",
+      "k": "Ex 5.3: Jensen",
+      "q": "A function $f$ is convex if $f(px + (1-p)y) \\le pf(x) + (1-p)f(y)$ for $0 \\le p \\le 1$. (1) Show that $f'' \\ge 0$ implies convexity. (2) Why is $|x|^r$ convex for $r \\ge 1$, and $e^{bx}$? (3) Prove Jensen's inequality $\\mathbb{E}[f(X)] \\ge f(\\mathbb{E}[X])$. (4) Give the conditional form and what it does to a martingale.",
+      "pts": [
+        "(1) With $z = px + (1-p)y$, Taylor's formula gives $f(x) \\ge f(z) + f'(z)(x - z)$ and the same for $y$. Weight by $p$ and $1 - p$: the linear terms cancel because $p(x - z) + (1-p)(y - z) = 0$.",
+        "(2) $t \\mapsto t^r$ is convex and increasing on $[0, \\infty)$ and $|\\cdot|$ is convex: $|px + (1-p)y|^r \\le (p|x| + (1-p)|y|)^r \\le p|x|^r + (1-p)|y|^r$. For $e^{bx}$: $f'' = b^2e^{bx} \\ge 0$.",
+        "(3) A convex function lies above a supporting line at each point: with $m = \\mathbb{E}[X]$, $f(x) \\ge f(m) + c(x - m)$ for all $x$. Put $x = X$ and take expectations.",
+        "(4) $E(f(X) \\mid Y) \\ge f(E(X \\mid Y))$: apply part 3 to each conditional distribution. So a convex function of a martingale is a submartingale: $E[f(M_{n+1}) \\mid \\mathcal{F}_n] \\ge f(M_n)$."
+      ],
+      "pit": "$|x|^r$ is not twice differentiable at 0 for $r < 2$, which is why part 2 uses composition and not the second derivative.",
+      "src": "LW p125",
+      "seen": [
+        "Ex 5.3"
+      ]
+    },
+    {
+      "id": "STO-05-39",
+      "g": "Exercises",
+      "k": "Ex 5.4/5.5: examples",
+      "q": "(1) $X_1, X_2, \\dots$ are independent and identically distributed with moment generating function $m(t) = \\mathbb{E}(e^{tX_1}) < \\infty$, $S_n = X_1 + \\dots + X_n$. Show that $M_n = m(t)^{-n}e^{tS_n}$ is a martingale. (2) Which special cases are used for a walk with $\\mathbb{P}\\{+1\\} = p$, $\\mathbb{P}\\{-1\\} = 1 - p$? (3) $X_n$ is a branching process with offspring mean $\\mu$. Show that $\\mu^{-n}X_n$ is a martingale. (4) What does the convergence theorem say about it?",
+      "pts": [
+        "(1) $e^{tS_{n+1}} = e^{tS_n}e^{tX_{n+1}}$: the first factor is known, the second is independent of $\\mathcal{F}_n$ with mean $m(t)$. So $E(M_{n+1} \\mid \\mathcal{F}_n) = m(t)^{-(n+1)}e^{tS_n}m(t) = M_n$, and $\\mathbb{E}M_n = 1$.",
+        "(2) Choosing $t$ with $m(t) = 1$, i.e. $e^t = \\tfrac{1-p}{p}$, gives the martingale $\\big(\\tfrac{1-p}{p}\\big)^{S_n}$ with no normalising factor.",
+        "(3) $X_{n+1}$ is the sum of $X_n$ independent offspring numbers of mean $\\mu$, so $E(X_{n+1} \\mid \\mathcal{F}_n) = \\mu X_n$ and $E(\\mu^{-(n+1)}X_{n+1} \\mid \\mathcal{F}_n) = \\mu^{-n}X_n$.",
+        "(4) It is nonnegative with constant mean, so it converges; whether the limit is identically 0 depends on $\\mu$."
+      ],
+      "pit": "One martingale for every t: the family carries all the information in the moment generating function.",
+      "src": "LW p126",
+      "seen": [
+        "Ex 5.4",
+        "Ex 5.5"
+      ]
+    },
+    {
+      "id": "STO-05-40",
+      "g": "Exercises",
+      "k": "Ex 5.7: biased ruin",
+      "q": "Random walk $S_n$ on the integers with $\\mathbb{P}\\{+1\\} = p < \\tfrac12$ and $\\mathbb{P}\\{-1\\} = 1 - p$, $S_0 = a$ with $0 < a < N$, and $T = \\min\\{n : S_n = 0 \\text{ or } N\\}$. Put $r = \\tfrac{1-p}{p}$. (1) Show that $M_n = r^{S_n}$ is a martingale. (2) Why does optional sampling apply? (3) Find $\\mathbb{P}\\{S_T = 0\\}$. (4) Evaluate for $p = 0.4$, $N = 10$, $a = 3$.",
+      "pts": [
+        "(1) $E(r^{S_{n+1}} \\mid \\mathcal{F}_n) = r^{S_n}\\big(pr + (1-p)r^{-1}\\big) = r^{S_n}\\big((1-p) + p\\big) = r^{S_n}$.",
+        "(2) Up to time $T$ the walk stays in $[0, N]$, so the stopped martingale is bounded, and $T < \\infty$ with probability 1.",
+        "(3) $M_T$ takes the values $1$ and $r^N$. With $q = \\mathbb{P}\\{S_T = 0\\}$: $q + (1 - q)r^N = r^a$, so $q = \\dfrac{r^N - r^a}{r^N - 1}$.",
+        "(4) $r = 1.5$: $q \\approx 0.958$."
+      ],
+      "pit": "",
+      "src": "LW p126",
+      "seen": [
+        "Ex 5.7"
+      ]
+    },
+    {
+      "id": "STO-05-41",
+      "g": "Exercises",
+      "k": "Ex 5.8: duration",
+      "q": "Random walk $S_n$ with $\\mathbb{P}\\{+1\\} = p < \\tfrac12$, $\\mathbb{P}\\{-1\\} = 1 - p$, $S_0 = a$, $0 < a < N$, $T = \\min\\{n : S_n = 0 \\text{ or } N\\}$, $r = \\tfrac{1-p}{p}$; it is known that $\\mathbb{P}\\{S_T = N\\} = \\tfrac{r^a - 1}{r^N - 1}$. (1) Show that $M_n = S_n + (1 - 2p)n$ is a martingale. (2) Why can optional sampling not be applied as for a bounded martingale, and what replaces boundedness? (3) Find $\\mathbb{E}(T)$. (4) Evaluate for $p = 0.4$, $N = 10$, $a = 3$.",
+      "pts": [
+        "(1) The mean step is $p - (1 - p) = 2p - 1$, so $E(M_{n+1} \\mid \\mathcal{F}_n) = S_n + (2p - 1) + (1 - 2p)(n + 1) = M_n$.",
+        "(2) $M_n$ contains the term $n$ and is unbounded. But the stopped process $Z_n = M_{T_n}$ satisfies $|Z_n| \\le N + T$, and $T$ has an exponential tail, so $\\mathbb{E}(Z_n^2) \\le 2N^2 + 2\\mathbb{E}(T^2) < \\infty$: bounded second moment, hence uniformly integrable.",
+        "(3) $a = \\mathbb{E}M_0 = \\mathbb{E}S_T + (1 - 2p)\\mathbb{E}T$ with $\\mathbb{E}S_T = N\\,\\mathbb{P}\\{S_T = N\\}$: $$\\mathbb{E}(T) = \\frac{1}{1 - 2p}\\Big[a - N\\frac{r^a - 1}{r^N - 1}\\Big]$$",
+        "(4) $\\mathbb{E}(T) \\approx 12.90$."
+      ],
+      "pit": "Recipe for a hitting problem: find a martingale, check optional sampling, evaluate the martingale at the boundary, solve one linear equation per martingale.",
+      "src": "LW p126",
+      "seen": [
+        "Ex 5.8"
+      ]
+    },
+    {
+      "id": "STO-05-42",
+      "g": "Exercises",
+      "k": "Ex 5.9: with a cost",
+      "q": "Irreducible chain $X_n$ on a finite $S$ with transition matrix $P$; $A \\subset S$, $F$ given on $A$, $g$ given on $S \\setminus A$, $T = \\min\\{n : X_n \\in A\\}$, $T_n = \\min\\{n, T\\}$. Let $f = F$ on $A$ and $Pf(x) - f(x) = g(x)$ for $x \\in S \\setminus A$. (1) Show that $M_n = f(X_{T_n}) - \\sum_{j=0}^{T_n - 1}g(X_j)$ is a martingale. (2) Why does optional sampling apply? (3) State the conclusion. (4) Which two classical equations are special cases?",
+      "pts": [
+        "(1) On $\\{T \\le n\\}$ nothing changes. On $\\{T > n\\}$: $E(M_{n+1} \\mid \\mathcal{F}_n) = Pf(X_n) - \\sum_{j=0}^ng(X_j) = \\big[f(X_n) + g(X_n)\\big] - \\sum_{j=0}^ng(X_j) = M_n$: the new term of the sum is cancelled by $g$.",
+        "(2) $|M_n| \\le \\max|f| + T\\max|g|$, a variable with finite mean since $\\mathbb{E}T < \\infty$; a martingale dominated by an integrable variable is uniformly integrable.",
+        "(3) $f(x) = \\mathbb{E}\\Big[F(X_T) - \\sum_{j=0}^{T-1}g(X_j) \\,\\Big|\\, X_0 = x\\Big]$.",
+        "(4) $g \\equiv 0$: hitting probabilities ($f$ harmonic). $F \\equiv 0$, $g \\equiv -1$: mean hitting times, $f = \\mathbb{E}[T]$."
+      ],
+      "pit": "The book prints the condition as $Pf(x) = g(x)$; with that the statement is false. Counterexample: $S = \\{0, 1\\}$, $A = \\{0\\}$, $p(1, 0) = 1$, $F(0) = 0$: the printed condition leaves $f(1)$ free.",
+      "src": "LW p127",
+      "seen": [
+        "Ex 5.9"
+      ]
+    },
+    {
+      "id": "STO-05-43",
+      "g": "Exercises",
+      "k": "Ex 5.10: uniqueness",
+      "q": "Random walk $S_n$ with $\\mathbb{P}\\{+1\\} = p$, $\\mathbb{P}\\{-1\\} = 1 - p$. Let $\\beta = \\sqrt{\\tfrac{1-p}{p}}$, $c = \\tfrac{1}{\\sqrt{4p(1-p)}}$ and $M_n = c^n\\beta^{S_n}$. (1) Compute $p\\beta + \\tfrac{1-p}{\\beta}$ and $p\\beta - \\tfrac{1-p}{\\beta}$. (2) Show that $M_n$ is a martingale. (3) Show that $M_nS_n$ is a martingale. (4) Why is a process $R_n$ with $R_0 = M_0$ such that $R_n$ and $R_nS_n$ are martingales equal to $M_n$?",
+      "pts": [
+        "(1) $2\\sqrt{p(1-p)} = \\tfrac1c$, and $0$.",
+        "(2) $E(\\beta^{S_{n+1}} \\mid \\mathcal{F}_n) = \\beta^{S_n}\\big(p\\beta + (1-p)\\beta^{-1}\\big) = \\beta^{S_n}/c$, so $E(M_{n+1} \\mid \\mathcal{F}_n) = M_n$.",
+        "(3) $E(M_{n+1}S_{n+1} \\mid \\mathcal{F}_n) = c^{n+1}\\beta^{S_n}\\Big[S_n\\big(p\\beta + \\tfrac{1-p}{\\beta}\\big) + \\big(p\\beta - \\tfrac{1-p}{\\beta}\\big)\\Big] = M_nS_n$: the second bracket is 0.",
+        "(4) Let $D_n = R_n - M_n$ and suppose $D_n = 0$. Given $\\mathcal{F}_n$, $D_{n+1}$ takes a value $u$ after a step up and $w$ after a step down, with $pu + (1-p)w = 0$ and $pu(S_n + 1) + (1-p)w(S_n - 1) = 0$. These give $pu - (1-p)w = 0$, hence $u = w = 0$. Induction."
+      ],
+      "pit": "Each step has two branches, so two unknowns, and the two martingale conditions are two independent linear equations.",
+      "src": "LW p127",
+      "seen": [
+        "Ex 5.10"
+      ]
+    },
+    {
+      "id": "STO-05-44",
+      "g": "Exercises",
+      "k": "Ex 5.11: 2nd moment",
+      "q": "Branching process $X_n$ with offspring mean $\\mu$ and variance $\\sigma^2 > 0$, $X_0 = 1$, and $M_n = \\mu^{-n}X_n$. (1) Compute $E(X_{n+1}^2 \\mid \\mathcal{F}_n)$. (2) Derive a recursion for $\\mathbb{E}(M_n^2)$. (3) Solve it. (4) Discuss $\\mu > 1$, $\\mu = 1$, $\\mu < 1$.",
+      "pts": [
+        "(1) Given $X_n = k$, $X_{n+1}$ is a sum of $k$ independent terms: variance $k\\sigma^2$, mean $k\\mu$. So $E(X_{n+1}^2 \\mid \\mathcal{F}_n) = \\mu^2X_n^2 + \\sigma^2X_n$.",
+        "(2) Divide by $\\mu^{2n+2}$ and take expectations, using $\\mathbb{E}X_n = \\mu^n$: $\\mathbb{E}(M_{n+1}^2) = \\mathbb{E}(M_n^2) + \\sigma^2\\mu^{-n-2}$.",
+        "(3) $\\mathbb{E}(M_n^2) = 1 + \\sigma^2\\sum_{k=0}^{n-1}\\mu^{-(k+2)} = 1 + \\dfrac{\\sigma^2(1 - \\mu^{-n})}{\\mu(\\mu - 1)}$ for $\\mu \\ne 1$.",
+        "(4) $\\mu > 1$: increases to $1 + \\tfrac{\\sigma^2}{\\mu^2 - \\mu} < \\infty$, so $M_n$ is uniformly integrable. $\\mu = 1$: $1 + n\\sigma^2 \\to \\infty$. $\\mu < 1$: the geometric sum diverges."
+      ],
+      "pit": "Unbounded second moments for $\\mu \\le 1$ match $M_\\infty \\equiv 0$: the martingale converges but its mean does not follow.",
+      "src": "LW p127",
+      "seen": [
+        "Ex 5.11"
+      ]
+    },
+    {
+      "id": "STO-05-45",
+      "g": "Exercises",
+      "k": "Ex 5.12: uniform law",
+      "q": "Polya's urn: start with 1 red and 1 green ball; at each step draw a ball at random and return it together with one more ball of the same colour. $X_n$ is the number of red balls after $n$ draws (there are then $n + 2$ balls) and $M_n = \\tfrac{X_n}{n+2}$ the fraction of red balls. Prove by induction that $\\mathbb{P}\\{X_n = k\\} = \\tfrac{1}{n+1}$ for $k = 1, \\dots, n + 1$. (1) Check $n = 0$. (2) Write $\\mathbb{P}\\{X_{n+1} = k\\}$ in terms of the law of $X_n$. (3) Substitute the induction hypothesis. (4) What follows for $M_n$ and its limit?",
+      "pts": [
+        "(1) $X_0 = 1$ with probability $1 = \\tfrac11$.",
+        "(2) $\\mathbb{P}\\{X_{n+1} = k\\} = \\mathbb{P}\\{X_n = k - 1\\}\\dfrac{k-1}{n+2} + \\mathbb{P}\\{X_n = k\\}\\dfrac{n + 2 - k}{n + 2}$.",
+        "(3) $\\dfrac{1}{(n+1)(n+2)}\\big[(k - 1) + (n + 2 - k)\\big] = \\dfrac{1}{n+2}$. At the two ends the missing term has coefficient 0, so no separate case is needed.",
+        "(4) $M_n$ is uniform on $\\{\\tfrac{1}{n+2}, \\dots, \\tfrac{n+1}{n+2}\\}$, so $M_\\infty$ is uniform on $[0, 1]$."
+      ],
+      "pit": "In a simulation the fractions at 1000 and at 2000 balls differ by less than 0.01 on average: early draws fix the limit.",
+      "src": "LW p128",
+      "seen": [
+        "Ex 5.12",
+        "Ex 5.6"
+      ]
+    },
+    {
+      "id": "STO-05-46",
+      "g": "Exercises",
+      "k": "Ex 5.13/5.15: UI",
+      "q": "(1) $X_1, X_2, \\dots$ is uniformly integrable and $X_n \\to Y$ with probability 1. Outline the proof that $\\mathbb{E}(X_n) \\to \\mathbb{E}(Y)$. (2) Give an example showing that uniform integrability is needed. (3) $M_n$ is a martingale with $|M_n| \\le Y$ for a random variable $Y \\ge 0$ with $\\mathbb{E}Y < \\infty$. Show that $M_n$ is uniformly integrable. (4) Why is this more useful than boundedness by a constant?",
+      "pts": [
+        "(1) Truncate at level $K$ with $\\varphi_K(x) = \\max(-K, \\min(K, x))$ and split $|\\mathbb{E}X_n - \\mathbb{E}Y|$ into three parts: $\\mathbb{E}|X_n - \\varphi_K(X_n)|$, small uniformly in $n$ for large $K$; $|\\mathbb{E}\\varphi_K(X_n) - \\mathbb{E}\\varphi_K(Y)| \\to 0$ as $n \\to \\infty$ (bounded variables); $\\mathbb{E}|\\varphi_K(Y) - Y|$, small because $Y$ is integrable.",
+        "(2) On $[0, 1]$ with the uniform distribution let $X_n = n$ on $[0, \\tfrac1n]$ and 0 elsewhere: $X_n \\to 0$ but $\\mathbb{E}X_n = 1$.",
+        "(3) $\\{|M_n| > K\\} \\subset \\{Y > K\\}$ and $|M_n| \\le Y$, so $\\mathbb{E}\\big[|M_n|I\\{|M_n| > K\\}\\big] \\le \\mathbb{E}\\big[YI\\{Y > K\\}\\big]$, which does not depend on $n$ and tends to 0.",
+        "(4) $Y$ may be unbounded, e.g. it may contain a random time $T$ with finite mean."
+      ],
+      "pit": "",
+      "src": "LW p128",
+      "seen": [
+        "Ex 5.13",
+        "Ex 5.15"
+      ]
+    },
+    {
+      "id": "STO-05-47",
+      "g": "Exercises",
+      "k": "Ex 5.14: finite mean",
+      "q": "$X_1, X_2, \\dots$ are independent and identically distributed with values in $\\{-1, 0, 1, 2, \\dots\\}$ and mean $\\mu < 0$; $S_n = 1 + X_1 + \\dots + X_n$ and $T = \\min\\{n : S_n = 0\\}$. Show $\\mathbb{E}(T) \\le \\tfrac{1}{|\\mu|}$. (1) Which martingale and which stopping time are used? (2) What is the sign of $S_{T_n}$, and why? (3) Derive the bound for $T_n$. (4) Pass to $T$. (5) Evaluate for steps $\\pm1$ with $\\mathbb{P}\\{+1\\} = 0.4$.",
+      "pts": [
+        "(1) $M_n = S_n - n\\mu$ with $M_0 = 1$, and the bounded stopping time $T_n = \\min\\{n, T\\}$, for which optional sampling needs no extra condition: $\\mathbb{E}[S_{T_n}] - \\mu\\,\\mathbb{E}[T_n] = 1$.",
+        "(2) $S_{T_n} \\ge 0$: the steps are at least $-1$, so the walk cannot jump over 0.",
+        "(3) $|\\mu|\\,\\mathbb{E}[T_n] = 1 - \\mathbb{E}[S_{T_n}] \\le 1$.",
+        "(4) $T_n$ increases to $T$, so $\\mathbb{E}[T] = \\lim\\mathbb{E}[T_n] \\le \\tfrac{1}{|\\mu|}$ by monotone convergence.",
+        "(5) $\\mu = -0.2$: $\\mathbb{E}(T) \\le 5$; with Wald's equation there is equality."
+      ],
+      "pit": "Applying optional sampling directly to $T$ would be circular: its hypotheses include what is to be proved. Going through $T_n$ first is the standard way to show that a stopping time has finite mean.",
+      "src": "LW p128",
+      "seen": [
+        "Ex 5.14"
+      ]
+    },
+    {
+      "id": "STO-05-48",
+      "g": "Exercises",
+      "k": "Ex 5.16: Wald",
+      "q": "$X_1, X_2, \\dots$ are independent and identically distributed with mean $\\mu$, and $T$ is a stopping time with $\\mathbb{E}(T) < \\infty$. Prove $\\mathbb{E}\\big(\\sum_{n=1}^TX_n\\big) = \\mu\\,\\mathbb{E}(T)$. (1) Which independence is the key? (2) Show $\\mathbb{E}(Y) < \\infty$ for $Y = \\sum_{n \\ge 1}|X_n|I\\{T \\ge n\\}$. (3) Which martingale is used, and why is it uniformly integrable? (4) Conclude. (5) Why is $\\mathbb{E}(T) < \\infty$ needed?",
+      "pts": [
+        "(1) $\\{T \\ge n\\}$ is the complement of $\\{T \\le n - 1\\}$, which is decided by $X_1, \\dots, X_{n-1}$; so $I\\{T \\ge n\\}$ is independent of $X_n$.",
+        "(2) $\\mathbb{E}(Y) = \\sum_n\\mathbb{E}|X_n|\\,\\mathbb{P}\\{T \\ge n\\} = \\mathbb{E}|X_1|\\,\\mathbb{E}(T) < \\infty$.",
+        "(3) $M_n = X_1 + \\dots + X_{T_n} - \\mu T_n$, the martingale $S_k - \\mu k$ stopped at $T$. $|M_n| \\le Y + |\\mu|T$, which has finite mean, so it is uniformly integrable.",
+        "(4) $M_n \\to S_T - \\mu T$ and the expectations converge: $\\mathbb{E}[S_T - \\mu T] = \\mathbb{E}M_0 = 0$.",
+        "(5) Simple random walk and $T$ = first visit to 1: $T < \\infty$ but $\\mathbb{E}T = \\infty$, and $\\mathbb{E}S_T = 1 \\ne 0$."
+      ],
+      "pit": "$\\{T = n\\}$ is in general not independent of $X_n$; the argument must cut with $\\{T \\ge n\\}$.",
+      "src": "LW p128",
+      "seen": [
+        "Ex 5.16"
+      ]
+    },
+    {
+      "id": "STO-05-49",
+      "g": "Exercises",
+      "k": "Ex 5.17: growth rate",
+      "q": "Simple random walk $S_n$. (1) Show that for each $\\beta > 0$, $\\mathbb{P}\\{\\max\\{S_1, \\dots, S_n\\} \\ge a\\sqrt n\\} \\le C_\\beta e^{-a\\beta}$ for all $n$ and $a > 0$, and give $C_\\beta$. (2) Show $\\sum_n\\mathbb{P}\\{S_n \\ge c\\sqrt n\\log n\\} < \\infty$ for every $c > 0$. (3) Conclude that $\\tfrac{S_n}{\\sqrt n\\log n} \\to 0$ with probability 1.",
+      "pts": [
+        "(1) Doob's exponential inequality with $b = \\tfrac{\\beta}{\\sqrt n}$: the bound is $e^{-a\\beta}\\big(\\cosh\\tfrac{\\beta}{\\sqrt n}\\big)^n \\le e^{-a\\beta}e^{\\beta^2/2}$, using $\\cosh u \\le e^{u^2/2}$. So $C_\\beta = e^{\\beta^2/2}$.",
+        "(2) Take $a = c\\log n$ and $\\beta = \\tfrac2c$: the probability is at most $C_\\beta e^{-2\\log n} = C_\\beta n^{-2}$, which is summable.",
+        "(3) By the Borel–Cantelli lemma, with probability 1 only finitely many of the events $\\{S_n \\ge c\\sqrt n\\log n\\}$ occur; by symmetry the same holds for $-S_n$. So $\\limsup\\tfrac{|S_n|}{\\sqrt n\\log n} \\le c$ for every $c > 0$."
+      ],
+      "pit": "",
+      "src": "LW p129",
+      "seen": [
+        "Ex 5.17"
+      ]
+    },
+    {
+      "id": "STO-05-50",
+      "g": "Recipe",
+      "k": "Which result",
+      "q": "For a process $M_n$ and a stopping time $T$, say which result to use and what to check for each goal: (1) show that $M_n$ is a martingale; (2) evaluate $\\mathbb{E}M_T$; (3) show uniform integrability; (4) find the limit of $M_n$ and its mean; (5) bound the running maximum.",
+      "pts": [
+        "(1) $\\mathbb{E}|M_n| < \\infty$ and one step, $E(M_{n+1} \\mid \\mathcal{F}_n) = M_n$, using the six rules.",
+        "(2) $\\mathbb{E}M_T = \\mathbb{E}M_0$ if $T$ is bounded; or $M$ is bounded and $T < \\infty$; or $\\mathbb{E}|M_T| < \\infty$ and $\\mathbb{E}(|M_n|I\\{T > n\\}) \\to 0$; or $M$ is uniformly integrable and $\\mathbb{E}|M_T| < \\infty$.",
+        "(3) $\\mathbb{E}M_n^2 < C$; or $|M_n| \\le Y$ with $\\mathbb{E}Y < \\infty$.",
+        "(4) $M_n \\to M_\\infty$ if $\\mathbb{E}|M_n| < C$; for $\\mathbb{E}M_\\infty = \\mathbb{E}M_0$ also uniform integrability.",
+        "(5) Reflection principle for independent symmetric steps; Doob's inequality for a nonnegative submartingale, or for $|M_n|^r$ and $e^{bM_n}$ built from a martingale."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    },
+    {
+      "id": "STO-05-51",
+      "g": "Recipe",
+      "k": "Practice",
+      "q": "(1) Fair coin game $S_n$: is $S_n^2$ a martingale? If not, what is, and what kind of process is $S_n^2$? (2) Polya's urn from one red and one green ball: give the law of the red fraction $M_2$ and $\\mathbb{E}M_2$. (3) Fair gambler's ruin with $N = 5$, $a = 2$: probability of reaching 5, and mean duration. (4) Using the doubling strategy, explain the difference between the hypothesis of the convergence theorem and uniform integrability. (5) In the die game with value function $v$, where is $v(X_n)$ a martingale?",
+      "pts": [
+        "(1) No: $E(S_{n+1}^2 \\mid \\mathcal{F}_n) = S_n^2 + 1$, so $S_n^2$ is a submartingale; $S_n^2 - n$ is a martingale.",
+        "(2) $\\tfrac14, \\tfrac12, \\tfrac34$ with probability $\\tfrac13$ each; $\\mathbb{E}M_2 = \\tfrac12$.",
+        "(3) $\\tfrac25$ and $2 \\cdot 3 = 6$; check: $25 \\cdot \\tfrac25 - 6 = 4 = a^2$.",
+        "(4) Convergence needs only $\\mathbb{E}|M_n| < C$: doubling has $\\mathbb{E}|W_n| < 2$ and $W_n \\to 1$. Keeping the mean needs uniform integrability, which doubling fails: $\\mathbb{E}W_\\infty = 1 \\ne 0$.",
+        "(5) On the continuation set, where $v = Pv$; at stopping states such as 4 it drops in expectation (from 4 to 3)."
+      ],
+      "pit": "",
+      "src": "",
+      "seen": []
+    }
+  ]
+}

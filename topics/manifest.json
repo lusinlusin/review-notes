@@ -96,6 +96,10 @@
         {
           "title": "Optimal stopping",
           "file": "stochastic/ch04-optimal-stopping.json"
+        },
+        {
+          "title": "Martingales",
+          "file": "stochastic/ch05-martingales.json"
         }
       ]
     },
