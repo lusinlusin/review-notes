@@ -2,33 +2,171 @@
   "title": "Research cases",
   "notes": [
     {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "What this topic is about",
+          "d": [
+            "The five questions ask one thing from two sides: how does a signal you think is useful become a conclusion that someone else will believe and fund, and how do you recognize promptly that it does not hold?",
+            "$$\\begin{array}{lll} \\textsf{Tool} & \\textsf{Question it answers} & \\textsf{Section} \\\\ \\hline \\textsf{signal} \\to \\textsf{portfolios, controls} & \\textsf{how is a signal evaluated; is it new information?} & \\textsf{Presenting research} \\\\ t\\textsf{, IR, IC with their errors} & \\textsf{luck; worth; accuracy} & \\textsf{Presenting research} \\\\ \\textsf{event-study regression} & \\textsf{how to test signals that arrive on scattered dates} & \\textsf{Presenting research} \\\\ \\textsf{trials counted, kill criteria} & \\textsf{why testing until it works always works} & \\textsf{Presenting research} \\\\ \\textsf{Sharpe sampling error} & \\textsf{is the live gap within luck?} & \\textsf{Live \\& stopping} \\\\ \\textsf{shortfall, attribution} & \\textsf{did execution or exposures eat it?} & \\textsf{Live \\& stopping} \\\\ \\textsf{Bonferroni, deflated Sharpe} & \\textsf{when to stop} & \\textsf{Live \\& stopping} \\end{array}$$",
+            "The other Bagu topics hold the tools one by one (Alpha research, Statistics). Here they are used in the order a project is told: design, evidence, failure, live, stop.",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Two running examples",
+          "d": [
+            "Signal T (design and evidence): an event score. Each of 1000 stocks gets one score a quarter, on its own results date; 10 years = 40 quarters. The quarterly cross-sectional IC has mean 0.03 and standard deviation 0.08. T is correlated with the earnings surprise, a known signal.",
+            "Strategy L (live and stopping): long-short, 10% annual vol. A 5-year daily backtest ($T=1260$) shows annual Sharpe 1.5; this version was the best of 50 variants. After 6 months live (126 days) the annual Sharpe is 0.3. Annual turnover 40 times; the backtest assumed a one-way cost of 5 bp, the actual is 10 bp.",
+            "Numbers marked \"simulated\" come from Monte Carlo runs; all others follow from the formulas shown."
+          ],
+          "cards": []
+        }
+      ]
+    },
+    {
       "h": "Presenting research",
       "items": [
         {
-          "t": "Test-design template",
+          "t": "From a theme to a hypothesis",
           "d": [
-            "Hypothesis + mechanism → timestamps → feature → target/horizon → universe → baselines → main test → falsification → costs/capacity → abandonment rule."
+            "Answers: what must be pinned down before any test?",
+            "A theme (\"there is information in X\") is not testable. A hypothesis says which number, predicting what, over what horizon: the signal's exact definition; the target (residual return: what is left after market, industry and style exposures); the horizon $h$.",
+            "Mechanism, stated before the backtest: who is wrong or paid for risk, and why it is not arbitraged away (e.g. limited attention: the headline number is read at once; information that takes effort to process, or that only shows against the firm's own history, is absorbed slowly).",
+            "Example (T): score = this quarter's value minus the same firm's previous value, standardized within industry; target = residual return from day 1 to day 63 after the event.",
+            "Key point: evaluation does not care where the idea came from, only whether the final number predicts residual returns. Get to the number quickly."
           ],
           "cards": [
             "BAG-H-01"
           ]
         },
         {
-          "t": "Project pitch",
+          "t": "Timestamps and universe",
           "d": [
-            "Conclusion → design → OOS evidence vs baseline → robustness → limitations → next steps."
+            "Answers: what was actually known, and which stocks actually existed, at each decision?",
+            "$$\\begin{array}{lll} \\textsf{Timestamp used} & \\textsf{Returns counted from} & \\textsf{Verdict} \\\\ \\hline \\textsf{quarter end (Dec 31)} & \\textsf{Jan 2} & \\textsf{look-ahead: about a month early} \\\\ \\textsf{event day close (Feb 1)} & \\textsf{Feb 1 close} & \\textsf{look-ahead: event was after the close} \\\\ \\textsf{event end time (Feb 1, 18:00)} & \\textsf{Feb 2 open} & \\textsf{correct} \\end{array}$$",
+            "Other standard lags: book value as reported 3 months earlier; inflation from the index released one month late.",
+            "Universe: on each date, every stock that qualified on that date, including those later delisted or acquired. Simulated (10,000 stocks, annual returns with mean 8% and sd 30%, delisted below 30% of the starting price, no signal at all): the full sample averages 8.0% a year; the 88.3% that survive average 9.8%.",
+            "Key point: \"point-in-time universe, signal stamped when the event ended, returns from the next open\" closes both holes in one sentence."
+          ],
+          "cards": [
+            "BAG-H-01"
+          ]
+        },
+        {
+          "t": "Turning a signal into portfolios",
+          "d": [
+            "Answers: how do you look at a column of scores so that only its own information shows?",
+            "Two steps: turn the scores into portfolios, then evaluate the portfolios. This comes before the backtest, which adds turnover, tradability and costs.",
+            "$$\\begin{array}{lll} \\textsf{Construction} & \\textsf{What it does} & \\textsf{Controls for} \\\\ \\hline \\textsf{buy list / sell list} & \\textsf{equal-weight each} & \\textsf{nothing} \\\\ \\textsf{quantile buckets} & \\textsf{one portfolio per score group} & \\textsf{nothing} \\\\ \\textsf{factor portfolio} & \\textsf{long and short of equal value and beta, unit bet on the signal} & \\textsf{market} \\\\ \\textsf{factor portfolio + controls} & \\textsf{also matched on industry, size, other signals} & \\textsf{market + chosen controls} \\end{array}$$",
+            "Published example (book-to-price, 500 large stocks, 1988–1992): with quintile buckets the lowest book-to-price bucket has the best record (IR 0.53); with a beta-matched factor portfolio the long-minus-short has IR 0.27, $t=0.59$. Same information, two constructions, two stories.",
+            "Relationship: buckets carry incidental bets (a whole style doing badly for two years). The last two rows are a controlled experiment, which is why a result is stated as \"long-short, neutral to industry, size and beta\".",
+            "Timing: rebuild at the frequency of the information (quarterly scores: quarterly, or a fixed number of days after each event)."
+          ],
+          "cards": [
+            "BAG-H-01",
+            "BAG-H-02"
+          ]
+        },
+        {
+          "t": "Event-study regression",
+          "d": [
+            "Answers: how do you test a signal whose dates differ by firm?",
+            "For event $n$, regress the standardized residual return after the event on the event's descriptors: $$\\frac{\\theta_n(1,j)}{\\omega_n(1,j)}=b_0+\\sum_kX_{nk}\\,b_k+\\epsilon_n$$",
+            "Symbols: $\\theta_n(1,j)$ residual return cumulated over periods 1 to $j$ after the event; $\\omega_n(1,j)$ its forecast risk, so the left side has mean 0 and sd 1 beforehand; $X_{nk}$ the signal and each control for event $n$.",
+            "Why residual returns: events fall on different calendar dates with very different markets; removing market and common factors keeps calendar time out of \"time since the event\".",
+            "Because the left side is standardized, the in-sample IC is $\\sqrt{R^2}$. Re-run on later segments, $(6,10)$, $(11,15)$, to see how the coefficient decays: this sets the horizon and the turnover.",
+            "Forecast for a fresh event: $\\alpha_n=\\omega_n\\times$ (fitted value), i.e. volatility × IC × score."
+          ],
+          "cards": [
+            "BAG-H-01"
+          ]
+        },
+        {
+          "t": "Is it new information?",
+          "d": [
+            "Answers: does the signal survive once known signals are held fixed?",
+            "Simulated world in which T has no information of its own: T and the earnings surprise are 0.5 correlated, returns are driven by the surprise only; 1000 stocks, 40 quarters.",
+            "$$\\begin{array}{lcc} \\textsf{Test of T} & \\textsf{coefficient or IC} & \\textsf{t} \\\\ \\hline \\textsf{rank IC, T alone} & \\textsf{0.031} & \\textsf{8.4} \\\\ \\textsf{regression, T alone} & \\textsf{0.030} & \\textsf{8.6} \\\\ \\textsf{per-quarter regression with the surprise added (truth 0)} & \\textsf{0.006} & \\textsf{1.3} \\\\ \\textsf{same, when T truly adds 0.02} & \\textsf{0.024} & \\textsf{3.5} \\end{array}$$",
+            "Relationship: alone, $t=8.4$ looks decisive; all of it is borrowed from the known signal. The controlled coefficient is the main test.",
+            "Two timing checks. (a) Pseudo-events: move the event dates to random days with no event; the signal should predict nothing. (b) Predictability should start exactly after the timestamp; if it already shows in the hours before, the timestamp is wrong.",
+            "Not a valid check: \"the signal is correlated with returns before the event\". That is normal (a good quarter precedes a good score) and says nothing about timing.",
+            "Also report separately any sub-period in which a model used to build the signal could have seen later data."
+          ],
+          "cards": [
+            "BAG-H-01",
+            "BAG-H-03"
+          ]
+        },
+        {
+          "t": "Is it worth pursuing?",
+          "d": [
+            "Answers: what IR can an event signal reach, before any backtest?",
+            "Model: an event occurs on any day with probability $p$; the IC is $IC(1)$ on the first day and decays by a factor $\\gamma$ per day (half-life $=\\ln0.5/\\ln\\gamma$ days); $J$ trading days a year; $N$ stocks. $$IC(J)=IC(1)\\,\\frac{1-\\gamma^J}{(1-\\gamma)\\sqrt J},\\qquad IR=IC(J)\\sqrt{N^*},\\qquad N^*=\\frac{pN}{1-(1-p)\\gamma^2}$$ $N^*$ is the effective breadth: the number of stocks a year with fresh information.",
+            "Example (T: $IC(1)=0.01$, one event a quarter so $p=1/63$, $N=1000$, $J=252$):",
+            "$$\\begin{array}{lcccc} \\textsf{Half-life (days)} & \\gamma & IC(J) & N^* & \\textsf{IR} \\\\ \\hline \\textsf{5} & \\textsf{0.871} & \\textsf{0.0049} & \\textsf{62} & \\textsf{0.04} \\\\ \\textsf{20} & \\textsf{0.966} & \\textsf{0.0185} & \\textsf{194} & \\textsf{0.26} \\\\ \\textsf{60} & \\textsf{0.989} & \\textsf{0.0519} & \\textsf{414} & \\textsf{1.06} \\end{array}$$",
+            "Relationship: same first-day IC; information that lasts 12 times longer gives about 27 times the IR. If the event came once in 7 years instead of quarterly, a 20-day half-life would give $N^*=8.3$ and IR 0.05.",
+            "Key point: the decay measured by the segment regressions decides whether the idea is worth anything. These are order-of-magnitude numbers from a simple model."
+          ],
+          "cards": [
+            "BAG-H-01"
+          ]
+        },
+        {
+          "t": "Three numbers and their errors",
+          "d": [
+            "Answers: which numbers carry the evidence, and how sure is each?",
+            "$$\\begin{array}{lll} \\textsf{Number} & \\textsf{Question} & \\textsf{Example} \\\\ \\hline \\textsf{t} & \\textsf{is it luck?} & 2.5 \\textsf{ over 10 years} \\\\ \\textsf{IR} \\approx t/\\sqrt{\\textsf{years}} & \\textsf{what is it worth?} & 2.5/\\sqrt{10}=0.79 \\\\ \\textsf{IC} & \\textsf{how accurate is each forecast?} & \\textsf{0.03} \\end{array}$$ Report IR with its standard error, about $1/\\sqrt{\\text{years}}$: $0.79\\pm0.32$.",
+            "The $t$ of an IC: one cross-sectional IC per period, then $t=\\overline{IC}\\big/(s_{IC}/\\sqrt T)$ with $s_{IC}$ the standard deviation of the per-period ICs.",
+            "$$\\begin{array}{lcc} s_{IC} \\textsf{ used (T: mean 0.03, 40 quarters)} & \\textsf{value} & \\textsf{t} \\\\ \\hline \\textsf{as if stocks were independent, } \\sqrt{(1-IC^2)/N} & \\textsf{0.0316} & \\textsf{6.0} \\\\ \\textsf{actual per-period series} & \\textsf{0.08} & \\textsf{2.37} \\end{array}$$",
+            "Relationship: stocks share industry and style shocks, so the IC swings far more than $1/\\sqrt N$. Use the actual series (and a correction for autocorrelation if horizons overlap).",
+            "Breadth is not stocks × periods. T has 4000 items a year: if independent, $IR=0.03\\sqrt{4000}=1.90$. From the actual $IR\\approx2.37/\\sqrt{10}=0.75$, the implied breadth is $(0.75/0.03)^2=625$.",
+            "Key point: an IR above 2 from public information more likely signals an error than a discovery; only about 10% of realized IRs exceed 1."
           ],
           "cards": [
             "BAG-H-02"
           ]
         },
         {
-          "t": "Failed idea",
+          "t": "Telling a project",
           "d": [
-            "Idea → promising start → killing diagnostic → stop decision → process change."
+            "Answers: in what order does a listener who decides on capital need the facts?",
+            "$$\\begin{array}{ll} \\textsf{Part} & \\textsf{Content} \\\\ \\hline \\textsf{conclusion} & \\textsf{hypothesis and headline result, one sentence} \\\\ \\textsf{design} & \\textsf{data, timestamps, sample, universe; how the portfolio is neutralized} \\\\ \\textsf{core evidence} & \\textsf{out-of-sample } t\\textsf{, IR, IC with errors; increment over the simplest baseline} \\\\ \\textsf{robustness} & \\textsf{sub-periods, cost stress, sensitivity to choices} \\\\ \\textsf{weakness} & \\textsf{the biggest one, stated by you first} \\\\ \\textsf{next} & \\textsf{what more resources would buy} \\end{array}$$",
+            "This is the two steps again: how the signal became a portfolio, then how the portfolio did.",
+            "Out-of-sample means: variants chosen on one segment, the final model tested once on another. Re-estimating parameters on a rolling window that moves through the test segment is fine; re-choosing the model is not.",
+            "Key point: only real numbers; prepare the follow-ups (why this horizon, correlation with known signals, how much the result moves under a different specification)."
+          ],
+          "cards": [
+            "BAG-H-02"
+          ]
+        },
+        {
+          "t": "Why tuning until it works always works",
+          "d": [
+            "Answers: what does trying variants cost?",
+            "With $m$ independent tests of useless ideas at level $\\alpha$, the chance that at least one passes is $1-(1-\\alpha)^m$.",
+            "$$\\begin{array}{lcccc} \\textsf{Variants } m & \\textsf{1} & \\textsf{5} & \\textsf{20} & \\textsf{100} \\\\ \\hline P(\\textsf{at least one passes}) & \\textsf{0.050} & \\textsf{0.226} & \\textsf{0.642} & \\textsf{0.994} \\\\ \\textsf{expected false passes} & \\textsf{0.05} & \\textsf{0.25} & \\textsf{1} & \\textsf{5} \\end{array}$$ With the exact $P(|Z|\\ge2)=0.0455$, 20 variants give 0.606.",
+            "Relationship: for one given variant, $t\\ge2$ is unlikely; that some variant out of 20 reaches it is more likely than not.",
+            "Four guards: intuition before data; all variants listed before testing; suspicion of results that are too good; a test on data not used for choosing.",
+            "Key point: a backtest is for discarding a fully specified model. Changing the model in response to it is selection; if it fails, start over rather than adjust."
           ],
           "cards": [
             "BAG-H-03"
+          ]
+        },
+        {
+          "t": "Kill criteria and the failure story",
+          "d": [
+            "Written before the backtest (T):",
+            "$$\\begin{array}{ll} \\textsf{Item} & \\textsf{Content} \\\\ \\hline \\textsf{one main test} & \\textsf{coefficient on T after controlling for known signals} \\\\ \\textsf{kill conditions} & \\textsf{out-of-sample } t<2\\textsf{; or net return} \\le 0 \\textsf{ at twice the costs; or works in one sub-period only} \\\\ \\textsf{allowed variants} & \\textsf{2 horizons} \\times \\textsf{2 definitions} = 4\\textsf{, all listed} \\\\ \\textsf{record} & \\textsf{all 4 results reported} \\end{array}$$ With 4 listed variants the chance of a false pass is $1-0.95^4=0.185$, and it is known.",
+            "What kills an idea, most convincing first: (1) the coefficient vanishes once known signals are added (a proxy, not new information); (2) it fails out of sample or works in one sub-period only; (3) it works only where the signal's inputs could have seen later data; (4) negative after costs (real but not tradable); (5) a data error (timestamps, survivorship).",
+            "Story order: idea and reason → first results that looked good → the diagnostic that killed it → the stop, because a criterion written in advance was triggered → the concrete change in process since (controls run before any return is looked at; every variant logged; the test segment used once).",
+            "Key point: the point is not the failure but \"criterion set → triggered → stopped → process changed\"."
+          ],
+          "cards": [
+            "BAG-H-03",
+            "BAG-H-05"
           ]
         }
       ]
@@ -37,23 +175,154 @@
       "h": "Live & stopping",
       "items": [
         {
-          "t": "Live vs backtest",
+          "t": "Five causes of a live gap",
           "d": [
-            "Implementation, data, execution, regime, luck. Reproduce from point-in-time inputs; compare signal → positions → fills → P&L.",
-            "Sharpe SE ≈ $1/\\sqrt{\\text{years}}$."
+            "Answers: live is much worse than the backtest. What could it be?",
+            "$$\\begin{array}{lll} \\textsf{Cause} & \\textsf{Typical symptom} & \\textsf{Remedy} \\\\ \\hline \\textsf{implementation mismatch} & \\textsf{live features, timing or universe differ from the backtest} & \\textsf{fix, restart the record} \\\\ \\textsf{data differences} & \\textsf{backtest used revised history; live data late or missing} & \\textsf{fix} \\\\ \\textsf{execution} & \\textsf{slippage, impact, partial fills, delay above assumption} & \\textsf{new cost model, capacity} \\\\ \\textsf{regime or decay} & \\textsf{the signal's IC has fallen} & \\textsf{de-weight by rule} \\\\ \\textsf{luck} & \\textsf{gap inside sampling error} & \\textsf{nothing; report the interval} \\end{array}$$",
+            "Key point: each cause has a different remedy, so separate them before acting. Check luck first: it is the cheapest."
           ],
           "cards": [
             "BAG-H-04"
           ]
         },
         {
-          "t": "Stopping rules",
+          "t": "Luck first",
           "d": [
-            "Pre-set evidence bar and variant budget; stop on failed falsification, weak OOS, costs, fragility, redundancy; record it."
+            "Answers: can sampling error alone explain the gap?",
+            "The standard error of an annual Sharpe (or IR) over $Y$ years is about $1/\\sqrt Y$. Three months: 2. Six months (L): $1/\\sqrt{0.5}=1.41$; the gap $1.5-0.3=1.2$ is under one standard error.",
+            "Sharper: the probability of seeing the live Sharpe or worse if the true one equals a benchmark $SR^*$, both at the daily frequency: $$\\Phi\\left[\\frac{(\\widehat{SR}-SR^*)\\sqrt{T-1}}{\\sqrt{1-\\hat\\gamma_3\\widehat{SR}+\\frac{\\hat\\gamma_4-1}{4}\\widehat{SR}^2}}\\right]$$ $\\hat\\gamma_3$ skewness, $\\hat\\gamma_4$ kurtosis (3 for a normal).",
+            "Example (L): $\\widehat{SR}=0.3/\\sqrt{252}=0.0189$, $SR^*=1.5/\\sqrt{252}=0.0945$, $T=126$: $z=-0.845$, probability 0.199.",
+            "$$\\begin{array}{lcccc} \\textsf{Live length} & 3\\textsf{ months} & 6\\textsf{ months} & 12\\textsf{ months} & 24\\textsf{ months} \\\\ \\hline \\textsf{SE of annual Sharpe} & \\textsf{2.00} & \\textsf{1.41} & \\textsf{1.00} & \\textsf{0.71} \\\\ P(\\textsf{live} \\le 0.3 \\mid \\textsf{true } 1.5) & \\textsf{27.6\\%} & \\textsf{19.9\\%} & \\textsf{11.6\\%} & \\textsf{4.5\\%} \\end{array}$$",
+            "Relationship: the same gap says nothing at 6 months and rejects \"the true Sharpe is 1.5\" at 2 years.",
+            "Scale: with a true IR of 0.5, the chance that realized alpha is positive is $\\Phi(0.5\\sqrt Y)$: 56% over a month, 69% over a year, 87% over 5 years. Showing IR 0.5 at $t=2$ takes 16 years.",
+            "Key point: \"not significant\" is not \"no problem\". Against a benchmark of 0, L's live record gives only 0.58: six months cannot even establish positive skill."
+          ],
+          "cards": [
+            "BAG-H-04"
+          ]
+        },
+        {
+          "t": "Was the backtest number real?",
+          "d": [
+            "Answers: what should live be compared with?",
+            "If the backtest was the best of $N$ variants, part of its Sharpe is selection. The best Sharpe expected from $N$ useless trials: $$SR^*=\\sqrt v\\left((1-\\gamma)\\,\\Phi^{-1}\\Big[1-\\frac1N\\Big]+\\gamma\\,\\Phi^{-1}\\Big[1-\\frac{1}{Ne}\\Big]\\right),\\qquad\\gamma\\approx0.5772$$ $v$ = variance of the trials' Sharpe estimates (about $1/(T-1)$ at the daily frequency when all are useless). The deflated Sharpe ratio is the probability above with this $SR^*$; it should exceed 0.95.",
+            "$$\\begin{array}{lccc} \\textsf{Trials } N \\textsf{ (L, 5 years)} & SR^* \\textsf{ (annual)} & \\textsf{deflated, Sharpe 1.5} & \\textsf{deflated, Sharpe 1.0} \\\\ \\hline \\textsf{1} & \\textsf{0} & \\textsf{0.9996} & \\textsf{0.987} \\\\ \\textsf{20} & \\textsf{0.85} & \\textsf{0.926} & \\textsf{0.631} \\\\ \\textsf{50} & \\textsf{1.02} & \\textsf{0.859} & \\textsf{0.484} \\\\ \\textsf{100} & \\textsf{1.13} & \\textsf{0.794} & \\textsf{0.384} \\end{array}$$",
+            "Relationship: L was the best of 50; luck alone gives about 1.0. The benchmark for live was never 1.5.",
+            "Key point: a backtest result is reported together with the number of trials behind it."
+          ],
+          "cards": [
+            "BAG-H-04",
+            "BAG-H-05"
+          ]
+        },
+        {
+          "t": "Locating the gap",
+          "d": [
+            "Answers: is it the code and data, or the market?",
+            "Point-in-time replication: feed the inputs that were actually available each live day into the backtest code and compare with the live signal and target positions, day by day. No match: implementation or data (restated values, data available only after the close, today's universe). Match: the code is fine; look at execution or the signal.",
+            "Layer by layer: signal → target positions → fills → profit and loss, each against the same layer of the backtest. The first layer that differs is where to dig."
+          ],
+          "cards": [
+            "BAG-H-04"
+          ]
+        },
+        {
+          "t": "Execution: implementation shortfall",
+          "d": [
+            "Answers: how much did trading cost, including trades that did not happen?",
+            "Shortfall = return of the paper portfolio (the desired trades, done at decision prices at no cost) − return of the actual portfolio. For a buy of $Q$ shares decided at $p_0$, with $q$ filled at average $\\bar p$, commission $c$ a share, final price $p_1$: $$q(\\bar p-p_0)+q\\,c+(Q-q)(p_1-p_0)$$ execution price difference + commission + opportunity cost.",
+            "$$\\begin{array}{llc} \\textsf{Component} & \\textsf{Calculation} & \\textsf{USD} \\\\ \\hline \\textsf{price difference} & 8000\\times(50.06-50.00) & \\textsf{480} \\\\ \\textsf{commission} & 8000\\times0.005 & \\textsf{40} \\\\ \\textsf{opportunity cost} & 2000\\times(50.40-50.00) & \\textsf{800} \\\\ \\textsf{total} & \\textsf{on a paper notional of 500,000} & \\textsf{1320} \\end{array}$$ 1320 on 500,000 is 26.4 bp. The unfilled part costs more than the filled part; comparing fill prices alone never sees it.",
+            "Strategy level (L): turnover 40 times a year. At 5 bp the drag is 2% a year, at 10 bp 4%; the extra 2% is 0.2 of Sharpe at 10% vol. Net return per unit of execution cost falls from $15/2=7.5$ to $13/4=3.25$.",
+            "Key point: a fixed cost in bp ignores that impact grows with size, so the gap widens with assets. High turnover makes a strategy most sensitive to the cost assumption."
+          ],
+          "cards": [
+            "BAG-H-04"
+          ]
+        },
+        {
+          "t": "Attribution: exposures or alpha?",
+          "d": [
+            "Answers: did the loss come from factor bets or from the signal itself?",
+            "$$r_P(t)=\\sum_jx_{Pj}(t)\\,b_j(t)+u_P(t)$$ $x_{Pj}$ the portfolio's exposure to factor $j$ at the start of the period; $b_j$ the factor's return; $u_P$ the specific return (what the factors do not explain).",
+            "$$\\begin{array}{lcc} \\textsf{L, 6 months (illustrative)} & \\textsf{Calculation} & \\textsf{Attributed} \\\\ \\hline \\textsf{momentum} & 0.3\\times(-8\\%) & \\textsf{-2.4\\%} \\\\ \\textsf{value} & -0.2\\times5\\% & \\textsf{-1.0\\%} \\\\ \\textsf{specific} & \\textsf{-} & \\textsf{+3.0\\%} \\\\ \\textsf{total} &  & \\textsf{-0.4\\%} \\end{array}$$",
+            "Relationship: here the specific part is still positive; the loss is from exposures nobody intended. The action is tighter neutrality, not dropping the signal. If instead the specific part and the signal's IC both fall, it is decay or regime.",
+            "Then act by cause (first table): fix and restart; recalibrate costs and capacity; de-weight or retire by the rule written in advance; or change nothing and report the interval."
+          ],
+          "cards": [
+            "BAG-H-04"
+          ]
+        },
+        {
+          "t": "Deciding when to stop, before starting",
+          "d": [
+            "Answers: when do you let an idea go?",
+            "Deciding after seeing results is itself selection: good results say continue, bad results say try another variant, and what survives is the best-looking one. So two things are written first: a minimum evidence bar (e.g. out-of-sample $t>2$ after known signals; net Sharpe above a level) and a budget of variants and time.",
+            "The budget is a statistical matter, not only a time one:",
+            "$$\\begin{array}{lcccc} \\textsf{Variants } k & \\textsf{1} & \\textsf{5} & \\textsf{10} & \\textsf{20} \\\\ \\hline P(\\textsf{at least one } |t|>1.96) & \\textsf{5\\%} & \\textsf{22.6\\%} & \\textsf{40.1\\%} & \\textsf{64.2\\%} \\end{array}$$ Variants of one idea are correlated, which lowers this but not back to 5%: with pairwise correlation 0.5, 20 variants still give 42% (simulated).",
+            "Paying for the trials: test each at $\\alpha/M$, i.e. $t^*=\\Phi^{-1}(1-\\alpha/(2M))$:",
+            "$$\\begin{array}{lccc} \\textsf{M} & \\textsf{1} & \\textsf{20} & \\textsf{100} \\\\ \\hline t^* \\ (\\alpha=0.05) & \\textsf{1.96} & \\textsf{3.02} & \\textsf{3.48} \\end{array}$$ or use the deflated Sharpe above. Your own $M$ is countable only if every trial was recorded."
           ],
           "cards": [
             "BAG-H-05"
           ]
+        },
+        {
+          "t": "Five stop signals",
+          "d": [
+            "$$\\begin{array}{ll} \\textsf{Signal} & \\textsf{Why it means stop} \\\\ \\hline \\textsf{falsification test fails (pseudo-events pass too)} & \\textsf{the result comes from data handling, not a mechanism} \\\\ \\textsf{weak out-of-sample evidence} & \\textsf{the in-sample result was mostly selected} \\\\ \\textsf{gross return below costs, or capacity too small} & \\textsf{significant is not the same as profitable} \\\\ \\textsf{works in a narrow parameter range only} & \\textsf{a real effect also exists nearby} \\\\ \\textsf{highly correlated with existing signals} & \\textsf{no increment to the combined IR} \\end{array}$$",
+            "Opportunity cost: when most of the budget is spent and the evidence still hovers at the bar, a new idea usually has the higher expected payoff.",
+            "On stopping, leave a record: what was done, how many variants, why it stopped. It can be reopened with new data or methods, and others know the road was walked."
+          ],
+          "cards": [
+            "BAG-H-05"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Benchmark of the Sharpe probability",
+          "d": [
+            "Against 0 it asks \"any skill?\"; against the backtest Sharpe it asks \"is live consistent with the backtest?\"; against the best-of-$N$ value it is the deflated Sharpe. L after 6 months: 0.58 against 0; 0.199 is the chance of a result this low if the truth were 1.5."
+          ],
+          "cards": []
+        },
+        {
+          "t": "T and Y",
+          "d": [
+            "$1/\\sqrt Y$ uses years and an annual Sharpe; the probability formula uses $T$ returns and the Sharpe at the data frequency (annual 1.5 is 0.0945 daily)."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Standard deviation of the IC",
+          "d": [
+            "$1/\\sqrt N$ assumes independent stocks; the actual per-period series is several times larger (0.0316 against 0.08 for T)."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Breadth",
+          "d": [
+            "The number of independent forecasts a year, not stocks × periods. For events, $N^*=pN/(1-(1-p)\\gamma^2)$."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Placebo",
+          "d": [
+            "A valid placebo is a setting where no effect can exist (random non-event dates, or the hours before the timestamp). Correlation with returns before the event is not one."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Source erratum",
+          "d": [
+            "The source answer to Q95 offers \"does the signal predict returns before the event\" as a timing test. Past returns and the score are naturally correlated; the two checks under \"Is it new information?\" replace it."
+          ],
+          "cards": []
         }
       ]
     }
@@ -67,10 +336,10 @@
       "pts": [
         "(1) One clear, falsifiable hypothesis with a mechanism: who misprices or bears risk, and why the effect is not arbitraged away (e.g. limited attention to information that takes effort to read).",
         "(2) Data and timestamps (when each input became known, returns from the next tradable time); feature definition; target and horizon (e.g. industry/style-adjusted returns over days +2 to +60); point-in-time universe; baselines (known signals it might proxy); main test (Fama-MacBeth with NW SEs, quintile long-short).",
-        "(3) Does it vanish after controlling for the baselines? Placebo: does it \"predict\" past returns (timing error)? Does it work only in a suspicious sub-sample?",
+        "(3) Does it vanish after controlling for the baselines? Placebo: on random non-event dates it should predict nothing, and predictability should start only after the timestamp (earlier means a timing error). Does it work only in a suspicious sub-sample?",
         "(4) Costs and capacity, and the pre-set abandonment rule (e.g. OOS rank IC $t<2$ after controls, or negative net returns with costs ×2)."
       ],
-      "pit": "",
+      "pit": "Correlation of the signal with returns before the event is normal (good news precedes a good score) and is not evidence of a timing error.",
       "src": "Q95",
       "seen": []
     },
@@ -122,7 +391,7 @@
       "q": "(1) What do you fix before starting research on an idea? (2) What signals tell you to stop? (3) What else should you weigh, and what do you do when you stop?",
       "pts": [
         "(1) A minimum evidence bar (e.g. OOS rank IC $t>2$ after known factors, net long-short Sharpe above a level) and a budget for variants and time.",
-        "(2) The mechanism fails its falsification tests (placebo significant too); weak OOS evidence; gross return below costs or capacity too small; works only in a narrow parameter range; highly correlated with existing alpha.",
+        "(2) The mechanism fails its falsification tests (the placebo passes too); weak OOS evidence; gross return below costs or capacity too small; works only in a narrow parameter range; highly correlated with existing alpha.",
         "(3) Opportunity cost of the time. Write a short record (what was tried, why it stopped) so it can be revived with new data or methods."
       ],
       "pit": "",
