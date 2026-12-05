@@ -2,21 +2,118 @@
   "title": "Portfolio & risk",
   "notes": [
     {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "What this topic is about",
+          "d": [
+            "One pipeline: raw signal → alpha → risk model → optimizer → positions → real money. Each section asks what can go wrong at one stage:",
+            "$$\\begin{array}{ll} \\textsf{Section} & \\textsf{Question it answers} \\\\ \\hline \\textsf{Construction} & \\textsf{how a signal becomes an alpha; what the optimizer needs; how to bet only on stock selection} \\\\ \\textsf{Risk estimation} & \\textsf{how correlation drives diversification; why covariances are hard to estimate; why optimizers amplify errors} \\\\ \\textsf{Sizing \\& drawdowns} & \\textsf{how much to bet given an edge; what a Sharpe ratio does not show} \\\\ \\textsf{Short side} & \\textsf{what shorting costs and why it biases a backtest} \\end{array}$$",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Running examples",
+          "d": [
+            "Universe U (Construction, Risk estimation): 500 stocks, each with 30% annual vol, pairwise correlation 0.3; a signal with $IC=0.05$. Inside it, two stocks A and B from one industry: both 20% vol, correlation 0.9, alphas 5% and 4%.",
+            "Strategy N (normal) and strategy J (jump) (Sizing & drawdowns). N: annual excess return 15%, vol 10% (Sharpe 1.5), i.i.d. normal daily returns, 10 years (2520 days). J: normal days with vol 3% and annual drift 20.5%, plus a $1/2520$ chance each day of a one-day $-35\\%$ loss; on paths with exactly one crash in 10 years its Sharpe is also about 1.5.",
+            "Numbers marked \"simulated\" come from Monte Carlo runs; all others follow from the formulas shown."
+          ],
+          "cards": []
+        }
+      ]
+    },
+    {
       "h": "Construction",
       "items": [
         {
-          "t": "Construction problem",
+          "t": "From signal to alpha",
           "d": [
-            "$\\max_w w^\\top\\hat\\mu-\\frac\\gamma2 w^\\top\\Sigma w-\\mathrm{TC}(\\Delta w)$ s.t. exposure, leverage, position limits."
+            "Answers: given a column of raw signals, how do you get \"expected excess return of x%\"?",
+            "$$IC=\\mathrm{Corr}(r,g),\\qquad \\text{score}=\\frac{g-E(g)}{\\mathrm{Std}(g)},\\qquad \\alpha=\\text{volatility}\\times IC\\times\\text{score}$$",
+            "Symbols: $r$ the return to forecast; $g$ the raw signal; IC measures skill; the score is the standardized signal; volatility is $\\mathrm{Std}(r)$.",
+            "Why: it is the regression of $r$ on $g$ rewritten. The slope is $\\mathrm{Cov}(r,g)/\\mathrm{Var}(g)=\\mathrm{Std}(r)\\cdot IC/\\mathrm{Std}(g)$.",
+            "Example (U): $0.30\\times0.05=1.5\\%$ per unit of score; a stock with score $+2$ gets alpha 3%.",
+            "Key points: with $IC=0$ every alpha is 0. The cross-sectional standard deviation of alphas should be about volatility × IC (1.5% in U). Feeding alphas with a 10% spread claims an IC of 0.33 and makes the optimizer over-bet. Forecasting ends here: an alpha has direction and size but is not a position."
+          ],
+          "cards": [
+            "BAG-G-01",
+            "BAG-G-02"
+          ]
+        },
+        {
+          "t": "Objective and inputs",
+          "d": [
+            "Answers: once alphas exist, what is optimized and with what inputs?",
+            "$$\\max_h\\ h^\\top\\alpha-\\lambda\\,h^\\top Vh\\qquad\\Rightarrow\\qquad h^*=\\frac{1}{2\\lambda}V^{-1}\\alpha$$",
+            "Symbols: $h$ active holdings (weights minus benchmark weights); $\\alpha$ the alpha vector; $V$ the covariance matrix; $\\lambda>0$ risk aversion; $\\sqrt{h^\\top Vh}$ the active risk.",
+            "Five inputs: current portfolio, alphas, covariance estimates, transaction-cost estimates, risk aversion. Only the first is known exactly; the job of construction is to be robust to the rest. In practice add a cost term and constraints on exposure, leverage and position size.",
+            "Example (A, B; $\\lambda=1$): $V=\\begin{pmatrix}0.04&0.036\\\\0.036&0.04\\end{pmatrix}$, $\\alpha=(5\\%,4\\%)$ give $h^*=(0.921,\\,-0.329)$: buy A, sell B.",
+            "Key point: only the portfolio layer sees interactions between assets (covariance) and between signals. A good signal can be ruined here: concentration, over-trading, unintended factor bets."
           ],
           "cards": [
             "BAG-G-01"
           ]
         },
         {
-          "t": "Scores to alphas",
+          "t": "Constraints are changed alphas",
           "d": [
-            "Grinold: $\\hat\\alpha_i=IC\\cdot\\sigma_i\\cdot z_i$. Dollar neutral $\\sum w_i=0$; beta neutral $w^\\top\\beta=0$ (not the same)."
+            "Theorem: any constrained process that ends at holdings $h^*$ with active risk $\\psi$ and information ratio $IR$ gives the same holdings as an unconstrained optimization with modified alphas $$\\alpha'=\\frac{IR}{\\psi}\\,Vh^*$$",
+            "Why: $\\alpha'$ satisfies the first-order condition $\\alpha'=2\\lambda'Vh^*$ with $\\lambda'=IR/(2\\psi)$.",
+            "Book example (20 large stocks, random alphas; constraints: no shorts, overweight at most 5%):",
+            "$$\\begin{array}{lcccc} \\textsf{Stock} & \\textsf{alpha} & \\textsf{unconstrained} & \\textsf{constrained} & \\textsf{modified alpha} \\\\ \\hline \\textsf{1} & \\textsf{-3.44\\%} & \\textsf{-0.54\\%} & \\textsf{0.00\\%} & \\textsf{-1.14\\%} \\\\ \\textsf{2} & \\textsf{-2.93\\%} & \\textsf{-2.22\\%} & \\textsf{0.00\\%} & \\textsf{-0.78\\%} \\\\ \\textsf{3} & \\textsf{3.98\\%} & \\textsf{17.95\\%} & \\textsf{14.23\\%} & \\textsf{0.91\\%} \\\\ \\textsf{sd across 20} & \\textsf{2.00\\%} &  &  & \\textsf{0.57\\%} \\end{array}$$ Positions are active weights.",
+            "Key point: constraints are not free risk control; they quietly rewrite the forecasts (here the spread of alphas shrinks by about 70%). Shrinking alphas explicitly is more transparent."
+          ],
+          "cards": [
+            "BAG-G-01"
+          ]
+        },
+        {
+          "t": "Scale and trim",
+          "d": [
+            "Scale: rescale all alphas so their cross-sectional standard deviation is about volatility × IC. Or by information ratio: the alphas imply $IR_0=\\sqrt{\\alpha^\\top V^{-1}\\alpha}$; multiply them by $IR/IR_0$ for a target $IR$.",
+            "Example (A, B): $IR_0=0.2565$; if you believe 0.5, multiply the alphas by 1.95.",
+            "Trim: look at every alpha beyond 3× the scale (U: $3\\times1.5\\%=4.5\\%$). Set it to 0 if the data are doubtful, pull it in to 3× if genuine. A stricter version keeps only ranks and maps them to a normal distribution.",
+            "Order in practice: winsorize or rank → neutralize → scale and trim last."
+          ],
+          "cards": [
+            "BAG-G-01",
+            "BAG-G-02"
+          ]
+        },
+        {
+          "t": "Neutralization",
+          "d": [
+            "Answers: the alphas may contain bets you do not mean to make (all of tech, high-beta stocks). How do you remove them?",
+            "Benchmark-neutral: if the alphas imply a benchmark alpha $\\alpha_B=h_B^\\top\\alpha$, set $\\alpha_n\\leftarrow\\alpha_n-\\beta_n\\alpha_B$. Industry-neutral: subtract each industry's average alpha from its members. Factor-neutral: remove the alpha's component along risk factors you do not forecast.",
+            "Symbols: $h_B$ benchmark weights; $\\beta_n$ stock $n$'s beta to the benchmark.",
+            "Key point: decide what to neutralize beforehand (\"does my signal say anything about industries? if not, neutralize them\"). Trying every neutralization and keeping the best backtest is data snooping."
+          ],
+          "cards": [
+            "BAG-G-02"
+          ]
+        },
+        {
+          "t": "Dollar neutral vs beta neutral",
+          "d": [
+            "Dollar neutral: long market value = short market value. Beta neutral: the weighted beta of the long book equals that of the short book, $\\sum_iw_i^L\\beta_i=\\sum_jw_j^S\\beta_j$; more generally zero exposure to every risk factor.",
+            "Book example: 10 longs and 10 shorts weighted by score, equal dollars. Long-book beta 1.78, short-book beta 2.36, so the portfolio beta is $1.78-2.36=-0.58$: dollar neutral but net short the market. Simplest fix: size the short book at $1.78/2.36=0.754$ of the long book.",
+            "Example (8 stocks: four tech with beta 1.2–1.5, four utilities with beta 0.5–0.7; raw scores higher for tech):",
+            "$$\\begin{array}{lccc} \\textsf{Portfolio} & \\textsf{net tech} & \\textsf{beta} & \\textsf{stock-selection alpha} \\\\ \\hline \\textsf{long top 4, short bottom 4 by raw score} & \\textsf{+100\\%} & \\textsf{+0.75} & \\textsf{0} \\\\ \\textsf{demean by industry, zero beta} & \\textsf{0} & \\textsf{0} & \\textsf{2.40\\%} \\end{array}$$",
+            "Relationship: dollar neutrality controls money, not risk. All of the first portfolio's return comes from industry and market. Build order: universe filters → process scores → alphas → size (top/bottom deciles, or an optimizer with $\\sum w_i=0$, $w^\\top\\beta=0$, zero industry exposure, position and participation caps) → rebalance at the signal's decay speed → check exposures."
+          ],
+          "cards": [
+            "BAG-G-02"
+          ]
+        },
+        {
+          "t": "Cost of the long-only constraint",
+          "d": [
+            "Setting: $N$ stocks, equal-weight benchmark, equal residual vol $\\omega$, uncorrelated residuals, active risk $\\psi$. The optimal active position is $h_n=\\dfrac{\\psi\\,z_n}{\\sqrt N\\,\\omega}$ for score $z_n$.",
+            "The benchmark weight is $1/N$, so long-only ($1/N+h_n\\ge0$) binds when $$z_n\\le-\\frac{\\omega}{\\sqrt N\\,\\psi}$$",
+            "Example: $N=500$, $\\omega=25\\%$, $\\psi=4\\%$: threshold $-0.28$, and $\\Phi(-0.28)=39\\%$ of stocks want a negative position that long-only cannot give.",
+            "Key point: the benefit of long-short is relaxing this constraint, not \"two books each with an IR\". It is largest with many stocks, low stock volatility and high target active risk."
           ],
           "cards": [
             "BAG-G-02"
@@ -28,27 +125,101 @@
       "h": "Risk estimation",
       "items": [
         {
-          "t": "Diversification",
+          "t": "Risk does not add",
           "d": [
-            "Equal weight: $\\sigma_p^2=\\sigma^2/N+\\frac{N-1}{N}\\rho\\sigma^2\\to\\rho\\sigma^2$."
+            "Answers: how does correlation decide diversification?",
+            "Two stocks at 50% each: $$\\sigma_P=\\sqrt{(0.5\\sigma_1)^2+(0.5\\sigma_2)^2+2(0.5\\sigma_1)(0.5\\sigma_2)\\rho_{12}}\\ \\le\\ 0.5\\sigma_1+0.5\\sigma_2$$ with equality only at $\\rho_{12}=1$. Book example: vols 27.4% and 29.7%, correlation 0.629: $\\sigma_P=25.8\\%$, below the average 28.55%.",
+            "$N$ stocks equally weighted, each with vol $\\sigma$, pairwise correlation $\\rho$ ($N$ diagonal terms $\\sigma^2/N^2$, $N(N-1)$ cross terms $\\rho\\sigma^2/N^2$): $$\\sigma_P=\\sigma\\sqrt{\\frac{1+\\rho(N-1)}{N}}\\ \\to\\ \\sigma\\sqrt\\rho$$",
+            "$$\\begin{array}{lccccc} N \\ (\\textsf{U: } \\sigma=30\\%,\\ \\rho=0.3) & \\textsf{1} & \\textsf{10} & \\textsf{100} & \\textsf{500} & \\infty \\\\ \\hline \\sigma_P & \\textsf{30.00\\%} & \\textsf{18.25\\%} & \\textsf{16.62\\%} & \\textsf{16.47\\%} & \\textsf{16.43\\%} \\end{array}$$",
+            "Relationship: $N$ decides how much of the uncorrelated part is removed; $\\rho$ decides the floor that stays."
           ],
           "cards": [
             "BAG-G-03"
           ]
         },
         {
-          "t": "Covariance fixes",
+          "t": "How many numbers a covariance needs",
           "d": [
-            "Factor model $B\\Sigma_fB^\\top+D$; Ledoit-Wolf shrinkage; eigenvalue clipping; EWMA."
+            "$N$ variances and $N(N-1)/2$ correlations: $N(N+1)/2$ entries. 500 stocks: 124,750 correlations, 125,250 entries.",
+            "Rank: a sample covariance from $T$ periods has rank $\\min(N,\\,T-1)$ (minus 1 because the sample mean is subtracted). It is singular whenever $T\\le N$; then some portfolios look riskless and an optimizer levers into them.",
+            "Example: 500 stocks, 250 days: rank 249, so 251 zero eigenvalues. Monthly data would need more than 40 years.",
+            "More problems even with $T>N$: correlations are not stable over long windows; they jump in crises; mergers and delistings make history stale.",
+            "Simple structured alternatives: single-factor model ($\\mathrm{Cov}=\\beta_n\\beta_m\\sigma_M^2$, ignores industry effects); constant correlation (crude)."
           ],
           "cards": [
             "BAG-G-03"
           ]
         },
         {
-          "t": "Mean-variance",
+          "t": "Factor risk model",
           "d": [
-            "$w^*=\\Sigma^{-1}\\mu/\\gamma$; unstable through $\\Sigma^{-1}$ and noisy $\\mu$. Fixes: shrink $\\mu$ and $\\Sigma$, constraints, robust optimisation, $\\lVert w\\rVert^2$ penalty."
+            "$$r_n=\\sum_kX_{n,k}b_k+u_n\\qquad\\Rightarrow\\qquad V=XFX^\\top+\\Delta$$",
+            "Symbols: $X_{n,k}$ stock $n$'s exposure to factor $k$, known at the start of the period (industry dummies; standardized style scores); $b_k$ the factor return; $u_n$ the specific return; $F$ the $K\\times K$ factor covariance; $\\Delta$ the diagonal matrix of specific variances.",
+            "Example (U, 10 factors): 5000 exposures (observed, not estimated) + 55 entries of $F$ + 500 specific variances, against 125,250.",
+            "Key point: the structure assumes specific returns are uncorrelated with each other and with factors."
+          ],
+          "cards": [
+            "BAG-G-03"
+          ]
+        },
+        {
+          "t": "Condition number and noisy eigenvalues",
+          "d": [
+            "Condition number $\\kappa(V)=\\lambda_{\\max}/\\lambda_{\\min}$, the ratio of the largest to the smallest eigenvalue. The larger it is, the more $V^{-1}$ reacts to small changes in $V$.",
+            "Example (A, B): eigenvalues $\\sigma^2(1\\pm\\rho)=0.076$ and $0.004$, $\\kappa=19$; with $\\rho=0.99$, $\\kappa=199$. More correlation = more need to diversify = less stable inverse.",
+            "Estimation error spreads eigenvalues (simulated: true $V=I$, 500 stocks, 756 days): sample eigenvalues run from 0.034 to 3.29, matching the random-matrix interval $[(1-\\sqrt q)^2,(1+\\sqrt q)^2]$ with $q=N/T=0.66$. True $\\kappa=1$, sample $\\kappa=97$.",
+            "Key point: the small sample eigenvalues are too small, and the optimizer bets most exactly there. In the same simulation the sample minimum-variance portfolio predicts 33% of the equal-weight variance and delivers 2.58 times it."
+          ],
+          "cards": [
+            "BAG-G-03",
+            "BAG-G-04"
+          ]
+        },
+        {
+          "t": "Shrinkage",
+          "d": [
+            "$$\\hat V=\\delta F+(1-\\delta)S,\\qquad 0\\le\\delta\\le1$$",
+            "Symbols: $S$ the sample covariance; $F$ a structured target (constant correlation, single factor); $\\delta$ the shrinkage intensity, estimated from data (Ledoit-Wolf).",
+            "Key point: it pulls large eigenvalues down and small ones up, lowering the condition number: bias traded for variance. Other tools: eigenvalue clipping, exponential weighting, constraints."
+          ],
+          "cards": [
+            "BAG-G-03"
+          ]
+        },
+        {
+          "t": "Mean-variance and where errors grow",
+          "d": [
+            "Answers: what happens when estimated inputs enter the optimizer?",
+            "$\\max_w\\ w^\\top\\mu-\\frac\\lambda2w^\\top\\Sigma w$ gives $w^*=\\frac1\\lambda\\Sigma^{-1}\\mu$: weight per unit of risk-adjusted expected return, allowing for hedges between assets.",
+            "With eigenvalues $\\lambda_k$ and eigenvectors $v_k$ of $\\Sigma$: $$w^*=\\frac1\\lambda\\sum_k\\frac{v_k^\\top\\mu}{\\lambda_k}\\,v_k$$ Each eigen-portfolio's expected return is divided by its variance.",
+            "Example (A, B scaled to 10% portfolio vol): the small eigenvalue 0.004 is the A − B spread.",
+            "$$\\begin{array}{lcccc} (\\mu_A,\\mu_B) & (5\\%,4\\%) & (5\\%,4.5\\%) & (5\\%,5\\%) & (4\\%,5\\%) \\\\ \\hline (w_A,w_B) & (72\\%,-26\\%) & (50\\%,0) & (26\\%,26\\%) & (-26\\%,72\\%) \\end{array}$$",
+            "Relationship: a 1-point change in one expected return flips the portfolio. The spread direction earns only $(5\\%-4\\%)/\\sqrt2=0.71\\%$, but after dividing by 0.004 its position is more than twice the other direction's.",
+            "Key point: small-eigenvalue directions are spreads between highly correlated assets, and they are also the ones underestimated in sample. The optimizer levers into what looks like low risk and high return but is noise (\"error maximizer\")."
+          ],
+          "cards": [
+            "BAG-G-04"
+          ]
+        },
+        {
+          "t": "Cost of a wrong covariance",
+          "d": [
+            "True covariance $V$; a manager who uses $U$ holds $U^{-1}\\alpha/(2\\lambda)$. Loss in risk-adjusted return: $$\\text{Loss}=\\frac{1}{4\\lambda}\\,\\alpha^\\top\\big[V^{-1}-2U^{-1}+U^{-1}VU^{-1}\\big]\\alpha$$",
+            "Example (A, B; true $\\rho=0.9$; best attainable value 0.01645):",
+            "$$\\begin{array}{lcccc} \\rho \\textsf{ used} & \\textsf{0.9} & \\textsf{0.8} & \\textsf{0.5} & \\textsf{0} \\\\ \\hline \\textsf{loss} & \\textsf{0} & \\textsf{0.00082} & \\textsf{0.00295} & \\textsf{0.01332} \\\\ \\textsf{share of the optimum} & \\textsf{0} & \\textsf{5\\%} & \\textsf{18\\%} & \\textsf{81\\%} \\end{array}$$",
+            "Key point: this is covariance error only. Errors in expected returns cost more (in one well-known study about 10 times errors in variances and 20 times errors in covariances)."
+          ],
+          "cards": [
+            "BAG-G-04"
+          ]
+        },
+        {
+          "t": "Error maximizer: evidence and fixes",
+          "d": [
+            "Simulated: 50 stocks, true one-factor structure, 120 months of data; annual Sharpe under the true parameters.",
+            "$$\\begin{array}{lcc} \\textsf{Portfolio} & \\textsf{true Sharpe} & \\textsf{gross leverage} \\\\ \\hline \\textsf{optimum with true parameters} & \\textsf{0.54} & \\textsf{-} \\\\ \\textsf{sample } \\mu \\textsf{, sample } \\Sigma & \\textsf{0.09} & \\textsf{19.1} \\\\ \\textsf{sample } \\mu \\textsf{, shrunk } \\Sigma & \\textsf{0.13} & \\textsf{13.8} \\\\ \\mu \\textsf{ shrunk halfway, shrunk } \\Sigma & \\textsf{0.19} & \\textsf{6.1} \\\\ \\textsf{minimum variance, sample } \\Sigma & \\textsf{0.28} & \\textsf{2.8} \\\\ \\textsf{minimum variance, shrunk } \\Sigma & \\textsf{0.34} & \\textsf{2.2} \\\\ \\textsf{equal weight} & \\textsf{0.44} & \\textsf{1.0} \\end{array}$$ The second row shows an in-sample Sharpe of 3.03.",
+            "Relationship: the less a portfolio relies on $\\hat\\mu$ and the more the covariance is shrunk, the better it does out of sample.",
+            "Fixes, all of which lower the condition number or denoise $\\mu$: shrink $\\mu$ (toward 0, a common value, or Black-Litterman); shrink $\\Sigma$ or use a factor model; constraints (long-only in a minimum-variance problem acts like covariance shrinkage); a penalty $\\gamma\\lVert w\\rVert^2$ (same as replacing $\\Sigma$ by $\\Sigma+\\frac{2\\gamma}{\\lambda}I$); robust optimization; methods that avoid inversion."
           ],
           "cards": [
             "BAG-G-04"
@@ -60,19 +231,114 @@
       "h": "Sizing & drawdowns",
       "items": [
         {
-          "t": "Continuous Kelly",
+          "t": "Long-run growth rate",
           "d": [
-            "$f^*=\\mu/\\sigma^2$, $g^*=SR^2/2$; $g(f^*/2)=\\frac34g^*$; $g(2f^*)=0$.",
-            "Full Kelly: $P(\\text{ever at fraction }x\\text{ of start})=x$."
+            "Answers: with a positive expectation, why not bet everything?",
+            "Wealth multiplies each period: $W_n=W_0\\prod_iG_i$, so by the law of large numbers $$g=\\lim_{n\\to\\infty}\\frac1n\\log\\frac{W_n}{W_0}=E[\\log G]$$",
+            "Symbols: $G_i$ the gross return in period $i$ (1.01 for $+1\\%$); $g$ the log growth rate per period.",
+            "Example: up or down 1% with probability 1/2 each. The mean return is 0, but $g=\\tfrac12\\ln1.01+\\tfrac12\\ln0.99=-0.00005$; the approximation $g\\approx m-s^2/2$ gives the same.",
+            "Example: a coin that wins 110 or loses 100 on a stake that is 10% of capital, rescaled each round: mean $+0.5\\%$ a round, yet $g=\\tfrac12\\ln1.11+\\tfrac12\\ln0.90=-0.0005$.",
+            "Key point: expected wealth and wealth on a typical path are different things. Kelly maximizes the growth of the typical path, which also means never risking ruin."
           ],
           "cards": [
             "BAG-G-05"
           ]
         },
         {
-          "t": "Drawdown diagnostics",
+          "t": "Kelly formula",
           "d": [
-            "Duration, skew/kurtosis, leverage, event concentration; Calmar = annual return / max drawdown; Sortino; CVaR."
+            "Excess return with mean $m$, standard deviation $s$; leverage $f$; risk-free rate $r$: $$g(f)=r+fm-\\frac{s^2f^2}{2}\\qquad\\Rightarrow\\qquad f^*=\\frac{m}{s^2},\\quad g(f^*)=r+\\frac{S^2}{2},\\quad S=\\frac ms$$ Several strategies: $F^*=C^{-1}M$ ($C$ covariance matrix, $M$ mean vector).",
+            "Book example (an equity index: $m=7.23\\%$, $s=16.91\\%$, $r=4\\%$):",
+            "$$\\begin{array}{llc} \\textsf{Quantity} & \\textsf{Formula} & \\textsf{Value} \\\\ \\hline \\textsf{Kelly leverage} & m/s^2 & \\textsf{2.53} \\\\ \\textsf{growth at Kelly} & r+S^2/2 & \\textsf{13.14\\%} \\\\ \\textsf{growth unlevered} & r+m-s^2/2 & \\textsf{9.80\\%} \\end{array}$$",
+            "Example (N): $f^*=0.15/0.01=15$×, $g^*=1.5^2/2=112.5\\%$. The formula says borrow 14 times your capital.",
+            "Key point: $f^*$ does not depend on the time unit (Sharpe does). It assumes normal returns and known parameters; both fail."
+          ],
+          "cards": [
+            "BAG-G-05"
+          ]
+        },
+        {
+          "t": "Fractional Kelly",
+          "d": [
+            "Bet $c$ times Kelly ($r=0$): $$g(cf^*)=g^*\\,(2c-c^2),\\qquad \\text{wealth vol}=cS,\\qquad P(\\text{wealth ever falls to a fraction } x)=x^{2/c-1}$$",
+            "$$\\begin{array}{lccccc} c \\ (\\textsf{N}) & \\textsf{leverage} & \\textsf{annual } g & \\textsf{share of } g^* & \\textsf{wealth vol} & P(\\textsf{ever halved}) \\\\ \\hline \\textsf{0.25} & \\textsf{3.75} & \\textsf{49.2\\%} & \\textsf{43.75\\%} & \\textsf{37.5\\%} & \\textsf{0.8\\%} \\\\ \\textsf{0.5} & \\textsf{7.5} & \\textsf{84.4\\%} & \\textsf{75\\%} & \\textsf{75\\%} & \\textsf{12.5\\%} \\\\ \\textsf{1} & \\textsf{15} & \\textsf{112.5\\%} & \\textsf{100\\%} & \\textsf{150\\%} & \\textsf{50\\%} \\\\ \\textsf{1.5} & \\textsf{22.5} & \\textsf{84.4\\%} & \\textsf{75\\%} & \\textsf{225\\%} & \\textsf{79.4\\%} \\\\ \\textsf{2} & \\textsf{30} & \\textsf{0} & \\textsf{0} & \\textsf{300\\%} & \\textsf{100\\%} \\end{array}$$",
+            "Relationship: growth is symmetric about $c=1$ while volatility rises with $c$. Under-betting costs a little growth; over-betting costs far more. Half Kelly keeps 3/4 of the growth and cuts the chance of ever halving from 50% to 12.5%."
+          ],
+          "cards": [
+            "BAG-G-05"
+          ]
+        },
+        {
+          "t": "Why bet less than Kelly",
+          "d": [
+            "(1) Inputs are estimated: sizing with $\\hat m$ bets $c=\\hat m/m$ times Kelly, and $c=2$ means zero growth. The standard error of an annual mean is $s/\\sqrt T$: for $s=10\\%$ over 5 years, 4.47%, about 0.45 in Sharpe.",
+            "(2) Returns are not normal: cap leverage at (largest one-period loss you can bear) ÷ (largest one-period loss in history), and take the smaller of that and half Kelly.",
+            "(3) Kelly means cutting positions after losses; when many funds do so at once, forced selling feeds on itself.",
+            "(4) A fund's objective is not log growth: drawdown limits, risk budgets, redemptions.",
+            "Example (J): the sample $m/s^2$ suggests about 12.9× (half Kelly 6.5×); the crash day would cost 452% or 226%. The loss cap with a 20% one-day tolerance: $0.20/0.35=0.57$×."
+          ],
+          "cards": [
+            "BAG-G-05"
+          ]
+        },
+        {
+          "t": "Sharpe, skewness, kurtosis",
+          "d": [
+            "Answers: what does a Sharpe ratio not show?",
+            "Sharpe $=\\mu/\\sigma$ of excess returns; annualize with $\\sqrt a$ for $a$ periods a year (valid for i.i.d. returns). N: daily mean $0.0595\\%$, daily sd $0.630\\%$, daily Sharpe 0.0945, times $\\sqrt{252}$ = 1.5.",
+            "Skewness $=E\\big[(X-\\mu)^3\\big]/\\sigma^3$ (negative = long left tail); kurtosis $=E\\big[(X-\\mu)^4\\big]/\\sigma^4$ (3 for a normal; larger = fat tails).",
+            "$$\\begin{array}{lcc} \\textsf{Daily returns} & \\textsf{skewness} & \\textsf{kurtosis} \\\\ \\hline \\textsf{N} & \\textsf{0.00} & \\textsf{3.0} \\\\ \\textsf{J (one } -35\\% \\textsf{ day in 10 years)} & \\textsf{-45} & \\textsf{2185} \\end{array}$$",
+            "Key point: Sharpe uses two moments only. And skewness is itself estimated: on the 37% of J's paths with no crash in 10 years, it looks normal. Tail risk is largest when the sample cannot show it."
+          ],
+          "cards": [
+            "BAG-G-06"
+          ]
+        },
+        {
+          "t": "Drawdown and time under water",
+          "d": [
+            "High-water mark $H_t=\\max_{s\\le t}W_s$; drawdown $DD_t=1-W_t/H_t$; maximum drawdown $=\\max_tDD_t$; time under water = time from a high-water mark until equity exceeds it.",
+            "Example: equity 100 → 120 → 90 → 110 → 130. Drawdown $1-90/120=25\\%$; under water from the 120 day to the 130 day.",
+            "$$\\begin{array}{lc} \\textsf{N over 10 years (simulated)} & \\textsf{Value} \\\\ \\hline \\textsf{median maximum drawdown} & \\textsf{12.8\\%} \\\\ \\textsf{95th percentile} & \\textsf{19.5\\%} \\\\ P(\\textsf{maximum drawdown}>35\\%) & \\textsf{0.003\\%} \\\\ \\textsf{median longest time under water} & 1.1\\textsf{ years} \\end{array}$$",
+            "Key point: maximum drawdown grows with the length of the sample, so backtests of different lengths are not comparable on it."
+          ],
+          "cards": [
+            "BAG-G-06"
+          ]
+        },
+        {
+          "t": "Same Sharpe, different paths",
+          "d": [
+            "$$\\begin{array}{lcc} \\textsf{Path medians (simulated)} & \\textsf{N} & \\textsf{J} \\\\ \\hline \\textsf{Sharpe} & \\textsf{1.51} & \\textsf{1.48} \\\\ \\textsf{maximum drawdown} & \\textsf{12.7\\%} & \\textsf{35.1\\%} \\\\ \\textsf{longest time under water} & 1.1\\textsf{ years} & 2.0\\textsf{ years} \\end{array}$$",
+            "Leverage does it too. Keep Sharpe at 1.5 and raise volatility:",
+            "$$\\begin{array}{lcccc} \\textsf{Annual vol} & \\textsf{10\\%} & \\textsf{20\\%} & \\textsf{30\\%} & \\textsf{40\\%} \\\\ \\hline \\textsf{median maximum drawdown} & \\textsf{12.8\\%} & \\textsf{24.3\\%} & \\textsf{34.9\\%} & \\textsf{44.2\\%} \\end{array}$$",
+            "Relationship: Sharpe 1.5 with a 35% drawdown has two typical sources: leverage taking volatility to about 30%, or negatively skewed jumps. The first is consistent with normal returns; the second shows only in skewness, kurtosis and the worst days.",
+            "Many small wins, few large losses: with $n$ bets a year, win probability $p$, payoffs $\\pi_+$ and $\\pi_-$, $$\\text{Sharpe}=\\frac{(\\pi_+-\\pi_-)p+\\pi_-}{(\\pi_+-\\pi_-)\\sqrt{p(1-p)}}\\sqrt n$$ With $n=260$, $\\pi_+=0.5\\%$, $\\pi_-=-1\\%$: $p=0.70$ gives 1.17 and $p=0.72$ gives 1.92. Such strategies are very sensitive to small changes in the win rate."
+          ],
+          "cards": [
+            "BAG-G-06"
+          ]
+        },
+        {
+          "t": "Probabilistic and deflated Sharpe",
+          "d": [
+            "Probabilistic Sharpe ratio: the probability that the true Sharpe exceeds a benchmark $SR^*$, given the sample: $$\\mathrm{PSR}=\\Phi\\left[\\frac{(\\widehat{SR}-SR^*)\\sqrt{T-1}}{\\sqrt{1-\\hat\\gamma_3\\widehat{SR}+\\frac{\\hat\\gamma_4-1}{4}\\widehat{SR}^2}}\\right]$$",
+            "Symbols: $\\widehat{SR}$ the sample Sharpe at the data frequency (not annualized); $T$ observations; $\\hat\\gamma_3$ skewness; $\\hat\\gamma_4$ kurtosis. Longer records and positive skew raise it; fat tails lower it.",
+            "$$\\begin{array}{lcc} \\textsf{10 years of daily data} & \\textsf{N} & \\textsf{J} \\\\ \\hline \\mathrm{PSR},\\ SR^*=0 & \\textsf{1.000} & \\textsf{0.931} \\\\ \\mathrm{PSR},\\ SR^*=1 & \\textsf{0.947} & \\textsf{0.685} \\end{array}$$",
+            "Deflated Sharpe: use as benchmark the best Sharpe expected from $N$ zero-skill trials whose Sharpe estimates have variance $v$: $$SR^*=\\sqrt v\\left((1-\\gamma)\\,\\Phi^{-1}\\Big[1-\\frac1N\\Big]+\\gamma\\,\\Phi^{-1}\\Big[1-\\frac{1}{Ne}\\Big]\\right),\\qquad \\gamma\\approx0.5772$$",
+            "$$\\begin{array}{lccc} \\textsf{Trials } N \\ (\\sqrt v=0.5) & \\textsf{10} & \\textsf{100} & \\textsf{1000} \\\\ \\hline SR^* & \\textsf{0.79} & \\textsf{1.27} & \\textsf{1.63} \\end{array}$$",
+            "Relationship: after 100 variants, a Sharpe of 1.5 is only a little above what luck gives (1.27). Report every backtest together with the number of trials behind it."
+          ],
+          "cards": [
+            "BAG-G-06"
+          ]
+        },
+        {
+          "t": "Downside measures and a checklist",
+          "d": [
+            "Downside deviation: standard deviation computed only from returns below a threshold $k$. Sortino = excess return ÷ downside deviation. Calmar = annual return ÷ maximum drawdown.",
+            "$$\\begin{array}{lcc}  & \\textsf{N} & \\textsf{J} \\\\ \\hline \\textsf{Sortino} & \\textsf{2.31} & \\textsf{1.53} \\\\ \\textsf{Calmar} & \\textsf{1.24} & \\textsf{0.50} \\end{array}$$",
+            "Checklist for \"Sharpe 1.5, drawdown 35%\": is the drawdown plausible under normal returns (no: median 12.8%)? Is leverage high (vol near 30% would explain it)? Is there a fat left tail (skewness, kurtosis, worst day and month)? How long are drawdowns? Is the drawdown one event? Is the Sharpe credible (PSR, deflated Sharpe)? Is it acceptable to the mandate (multi-manager books stop a sleeve well before 35%)?"
           ],
           "cards": [
             "BAG-G-06"
@@ -84,12 +350,84 @@
       "h": "Short side",
       "items": [
         {
-          "t": "Borrow",
+          "t": "Margin and cash flows",
           "d": [
-            "Fees, availability, recalls; correlated with short signals; use point-in-time lending data and cap shorts by supply."
+            "Answers: what does the short half of a long-short book cost, and what limits it?",
+            "Short sale: borrow the stock through a broker and sell it. Equity of a short account $E=C-\\mathrm{CMV}$, with $C$ the cash (sale proceeds + deposited margin) and CMV the current market value of the shorted stock. A margin call comes when $E/\\mathrm{CMV}$ falls below the maintenance level (30% for shorts).",
+            "Example: short 200 shares at 50 and deposit 5,000: $C=15{,}000$, CMV 10,000, $E=5{,}000$. Price rises to 60: CMV 12,000, $E=3{,}000$, $E/\\mathrm{CMV}=25\\%<30\\%$, so a call for $0.30\\times12{,}000-3{,}000=600$.",
+            "Sources of return of a long-short book (book example: equity 100M, 10% buffer, so 90M each side; 30 days; long $+7\\%$, short portfolio $-4\\%$; cash rate 2%):",
+            "$$\\begin{array}{lc} \\textsf{Source} & \\textsf{Amount} \\\\ \\hline \\textsf{long book} & 6{,}300{,}000 \\\\ \\textsf{short book} & 3{,}600{,}000 \\\\ \\textsf{interest on short proceeds} & 150{,}125 \\\\ \\textsf{interest on the buffer} & 16{,}681 \\\\ \\textsf{total} & 10{,}066{,}806\\ (10.07\\%) \\end{array}$$",
+            "Key point: a short's loss is unbounded, and margin tightens exactly as the price rises. That is the asymmetry with longs."
           ],
           "cards": [
             "BAG-G-07"
+          ]
+        },
+        {
+          "t": "Borrow fee, rebate, squeeze",
+          "d": [
+            "Rebate = cash rate − borrow fee: what the short seller earns on the sale proceeds. With a 4% cash rate: an easy-to-borrow stock (fee 0.25%) pays 3.75%; a hard-to-borrow one (fee 10%) pays $-6\\%$.",
+            "Other limits: shares may not be available at all; loans can be recalled, forcing a buy-back; short-sale restrictions after sharp falls; brokers require an extra cash buffer.",
+            "Short squeeze: buying back in thin liquidity pushes the price up further. Example: a stock that rises 1,780% in a month turns a 1M short into a 17.8M loss.",
+            "Key point: using one market rate for all short proceeds assumes every stock can be borrowed for free. Cap short positions by trading volume and penalize very low-priced names."
+          ],
+          "cards": [
+            "BAG-G-07"
+          ]
+        },
+        {
+          "t": "Borrow follows the signal",
+          "d": [
+            "Problem: short signals (rich valuation, crowding, retail attention, recent listings) pick exactly the stocks that are in heavy shorting demand and expensive or impossible to borrow. Ignoring borrow overstates short-side alpha and capacity.",
+            "Example (assumed, annual; tracking error 5%): the short book is 80% easy names (fee 0.25%, alpha 2%) and 20% hard names (fee 10%, alpha 12%); long alpha 3%.",
+            "$$\\begin{array}{lccc} \\textsf{Backtest convention} & \\textsf{short alpha} & \\textsf{total alpha} & \\textsf{Sharpe} \\\\ \\hline \\textsf{ignore borrow} & \\textsf{4.0\\%} & \\textsf{7.0\\%} & \\textsf{1.40} \\\\ \\textsf{charge fees} & \\textsf{1.8\\%} & \\textsf{4.8\\%} & \\textsf{0.96} \\\\ \\textsf{easy names only} & \\textsf{1.75\\%} & \\textsf{4.75\\%} & \\textsf{0.95} \\end{array}$$",
+            "Relationship: hard names are 20% of the short book but supply 60% of its gross alpha ($0.2\\times12\\%=2.4\\%$ of 4%). Borrow cost is not a small uniform deduction; it lands where the alpha is.",
+            "Correct approach: point-in-time lending data (fees, availability, utilization) charged daily; cap shorts at a share of available supply; exclude or penalize very expensive names; simulate recalls; report long-only, short-only and long-short separately."
+          ],
+          "cards": [
+            "BAG-G-07"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Risk aversion",
+          "d": [
+            "$h^\\top\\alpha-\\lambda h^\\top Vh$ gives $h^*=V^{-1}\\alpha/(2\\lambda)$; $w^\\top\\mu-\\frac\\lambda2w^\\top\\Sigma w$ gives $w^*=\\Sigma^{-1}\\mu/\\lambda$. Same solution, $\\lambda$ differs by a factor of 2."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Sharpe frequency",
+          "d": [
+            "The probabilistic Sharpe formula takes the Sharpe at the data frequency. Divide an annual benchmark by $\\sqrt{252}$ before using it with daily data."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Kelly fraction vs leverage",
+          "d": [
+            "$f$ is leverage (position ÷ equity); $c$ is the multiple of Kelly. Half Kelly means $c=0.5$, not $f=0.5$."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Short return sign",
+          "d": [
+            "In the cash-flow table the short portfolio's return is quoted before shorting: a $-4\\%$ return is a $+4\\%$ gain for the short."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Source erratum",
+          "d": [
+            "The reference answer to Q90 says the sample covariance is singular when $N>T$. Precisely: whenever $T\\le N$, since its rank is $\\min(N,T-1)$."
+          ],
+          "cards": [
+            "BAG-G-03"
           ]
         }
       ]
@@ -134,7 +472,7 @@
       "q": "$N$ equally weighted assets, each with vol $\\sigma$ and pairwise correlation $\\rho$. (1) Derive the portfolio variance and its limit. (2) Why is a correlation matrix hard to estimate? Give four reasons. (3) What are the fixes?",
       "pts": [
         "(1) $$\\sigma_p^2=\\frac{\\sigma^2}{N}+\\frac{N-1}{N}\\rho\\sigma^2\\ \\to\\ \\rho\\sigma^2$$ Lower correlation diversifies more; with $\\rho>0$ risk cannot fall below $\\sqrt\\rho\\,\\sigma$.",
-        "(2) Too many parameters ($N(N-1)/2$: 124,750 for 500 stocks vs about 756 daily observations in 3 years; $T<N$ makes the sample matrix singular); noise (extreme eigenvalues biased: smallest too small, largest too big); non-stationarity; tail dependence (correlations jump in crises).",
+        "(2) Too many parameters ($N(N-1)/2$: 124,750 for 500 stocks vs about 756 daily observations in 3 years; the sample matrix has rank $\\min(N,T-1)$, so it is singular whenever $T\\le N$); noise (extreme eigenvalues biased: smallest too small, largest too big); non-stationarity; tail dependence (correlations jump in crises).",
         "(3) Factor models $\\Sigma=B\\Sigma_fB^\\top+D$ ($O(NK)$ parameters); Ledoit-Wolf shrinkage; eigenvalue clipping; EWMA; robust constraints."
       ],
       "pit": "",
@@ -164,7 +502,7 @@
       "pts": [
         "(1) Maximise $g(f)=E\\log(1+fR)\\approx f\\mu-\\frac12f^2\\sigma^2$: $$f^*=\\frac{\\mu}{\\sigma^2},\\qquad g(f^*)=\\frac{\\mu^2}{2\\sigma^2}=\\frac{SR^2}{2}$$",
         "(2) $g$ falls fast right of $f^*$: $g(2f^*)=0$, and negative beyond. Overestimating $\\mu$ pushes you there.",
-        "(3) $g(f^*/2)=\\frac34 g(f^*)$ at half the volatility. Full Kelly has a 50% chance of halving wealth at some point (probability of ever falling to fraction $x$ is $x$).",
+        "(3) $g(f^*/2)=\\frac34 g(f^*)$ at half the volatility. Betting $c$ times Kelly, the probability of wealth ever falling to a fraction $x$ is $x^{2/c-1}$: ever halving is 50% at full Kelly and 12.5% at half Kelly.",
         "(4) Uncertain inputs, brutal drawdowns, mandates (drawdown limits, risk budgets, redemptions), and fat-tailed, dependent returns that break Kelly's assumptions."
       ],
       "pit": "",
