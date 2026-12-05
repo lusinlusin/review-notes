@@ -2,21 +2,102 @@
   "title": "Machine learning",
   "notes": [
     {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "What this topic is about",
+          "d": [
+            "Two questions run through the topic: how good is a model out of sample, and how do you measure that without fooling yourself? Then, once a signal exists: is it good, which part is good, and is it still good?",
+            "$$\\begin{array}{ll} \\textsf{Section} & \\textsf{Question it answers} \\\\ \\hline \\textsf{Bias \\& variance} & \\textsf{what out-of-sample error is made of; why flexible models can be worse; how shrinkage helps} \\\\ \\textsf{Leakage \\& CV} & \\textsf{how to estimate out-of-sample error; what must not enter training} \\\\ \\textsf{Model comparison} & \\textsf{is a win in validation real; does combining trees cut bias or variance} \\\\ \\textsf{Features} & \\textsf{when compression helps; which feature deserves the credit} \\\\ \\textsf{Objectives} & \\textsf{ranking right vs size right; which score to grade a model with} \\\\ \\textsf{Live models} & \\textsf{when has the model stopped working; what a complex model adds over a simple one} \\end{array}$$",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Two running examples",
+          "d": [
+            "Dataset D (time series; used for error, validation, ensembles): $T=2500$ trading days, daily returns i.i.d. with daily vol 1%. On day $t$ a feature $x_t$ predicts the next 20-day return $$y_t=\\sum_{s=t+1}^{t+20}r_s,\\qquad \\mathrm{SD}(y_t)=1\\%\\times\\sqrt{20}=4.47\\%$$ The feature is an AR(1) with coefficient 0.99 (slow, like a valuation ratio). A good signal has out-of-sample $R^2$ of about 1%.",
+            "Signal Z (cross-section; used for scoring and monitoring): each month $N=500$ stocks get a score $z$ standardized to mean 0, standard deviation 1; monthly stock volatility is 8%; the true correlation of the score with next month's return is $IC=0.05$.",
+            "Numbers marked \"simulated\" come from Monte Carlo runs; all others follow from the formulas shown."
+          ],
+          "cards": []
+        }
+      ]
+    },
+    {
       "h": "Bias & variance",
       "items": [
         {
-          "t": "Decomposition",
+          "t": "Training error, test error, overfitting",
           "d": [
-            "$E(y-\\hat f)^2=\\text{bias}^2+\\text{variance}+\\sigma_\\varepsilon^2$. Low SNR → variance dominates → prefer biased, stable models."
+            "Answers: why are more flexible models often worse out of sample on financial data? First separate two errors.",
+            "Training MSE $=\\frac1n\\sum_i\\big(y_i-\\hat f(x_i)\\big)^2$ on the data used to fit $\\hat f$. Test MSE = the same average over new observations $(x_0,y_0)$ not used in fitting.",
+            "Overfitting, precisely: small training MSE and large test MSE, where a less flexible model would have had a smaller test MSE. Training MSE below test MSE is not overfitting by itself; that is almost always true.",
+            "As flexibility rises, training MSE falls steadily while test MSE is U-shaped, and the bottom of the U never goes below the noise variance."
           ],
           "cards": [
             "BAG-D-01"
           ]
         },
         {
-          "t": "Ridge, lasso, elastic net",
+          "t": "Bias-variance decomposition",
           "d": [
-            "Orthonormal $X$: ridge $\\hat\\beta/(1+\\lambda)$; lasso soft threshold $(|\\hat\\beta|-\\lambda/2)^+$. Elastic net: sparse + grouping."
+            "Setup: $Y=f(X)+\\varepsilon$ with $E(\\varepsilon)=0$, $\\mathrm{Var}(\\varepsilon)=\\sigma_\\varepsilon^2$. At a point $x_0$: $$E\\big[(Y-\\hat f(x_0))^2\\big]=\\sigma_\\varepsilon^2+\\big[E\\hat f(x_0)-f(x_0)\\big]^2+\\mathrm{Var}\\big(\\hat f(x_0)\\big)$$ noise + bias² + variance.",
+            "Symbols: $f$ is the true, fixed function; $\\hat f(x_0)$ is random because the training set is random; $E\\hat f(x_0)$ averages over training sets. Bias = how far the fit is from the truth on average; variance = how much the fit moves with a different training set.",
+            "Proof idea: write $Y-\\hat f=\\varepsilon+[f-E\\hat f]+[E\\hat f-\\hat f]$, square, take expectations; the three cross terms vanish.",
+            "Two concrete forms. k-nearest neighbours: variance $\\sigma_\\varepsilon^2/k$ (smaller $k$ = more flexible = less bias, more variance). Linear model with $p$ parameters on $N$ samples: average variance $\\frac pN\\sigma_\\varepsilon^2$.",
+            "Ridge-type models split the bias again: model bias (best linear fit vs truth; only a richer model class reduces it) + estimation bias (accepted in exchange for less variance)."
+          ],
+          "cards": [
+            "BAG-D-01"
+          ]
+        },
+        {
+          "t": "Low vs high signal-to-noise",
+          "d": [
+            "Simulated: $f(x)=s\\,[0.1x+0.1(x^2-1)]$, noise variance 1, 500 training points. $s=1$ is the financial scale ($R^2$ ceiling 2.9%); $s=10$ is a high-signal problem.",
+            "$$\\begin{array}{llcccc} \\textsf{Signal} & \\textsf{Method} & \\textsf{bias}^2 & \\textsf{variance} & \\textsf{test MSE} & \\textsf{OOS } R^2 \\\\ \\hline \\textsf{low} & \\textsf{linear} & \\textsf{0.0135} & \\textsf{0.0044} & \\textsf{1.018} & \\textsf{1.2\\%} \\\\ \\textsf{low} & \\textsf{k-NN, } k=50 & \\textsf{0.0011} & \\textsf{0.0203} & \\textsf{1.021} & \\textsf{0.8\\%} \\\\ \\textsf{low} & \\textsf{k-NN, } k=5 & \\textsf{0.0004} & \\textsf{0.1973} & \\textsf{1.198} & \\textsf{-16.3\\%} \\\\ \\textsf{high} & \\textsf{linear} & \\textsf{1.357} & \\textsf{0.026} & \\textsf{2.383} & \\textsf{40.3\\%} \\\\ \\textsf{high} & \\textsf{k-NN, } k=50 & \\textsf{0.098} & \\textsf{0.025} & \\textsf{1.123} & \\textsf{71.9\\%} \\\\ \\textsf{high} & \\textsf{k-NN, } k=5 & \\textsf{0.001} & \\textsf{0.201} & \\textsf{1.201} & \\textsf{69.8\\%} \\end{array}$$",
+            "Relationship: the k-NN variances are $\\sigma_\\varepsilon^2/k$ (1/50 and 1/5). At low signal the whole signal variance is 0.03, and $k=5$ alone adds 0.20 of variance; at high signal the linear model's bias of 1.36 is the problem.",
+            "Example (D): with $R^2=1\\%$ the predictable part has standard deviation $4.47\\%\\times\\sqrt{0.01}=0.447\\%$, i.e. signal variance is 1% of noise variance. A linear model with 10 features on 2000 days:",
+            "$$\\begin{array}{lc} \\textsf{Setting} & \\textsf{estimation variance} / \\sigma_\\varepsilon^2 \\\\ \\hline p/N \\textsf{ (i.i.d. formula)} & \\textsf{0.005} \\\\ \\textsf{simulated, i.i.d. features and noise} & \\textsf{0.0052} \\\\ \\textsf{simulated, D's slow features and overlapping labels} & \\textsf{0.140} \\end{array}$$",
+            "Key point: under i.i.d. the estimation error of 10 features is already half the signal; under D's real structure it is 14 times the signal. So lean toward high-bias, low-variance models: linear or regularized, rank-transformed features, ensembles, shallow trees, early stopping."
+          ],
+          "cards": [
+            "BAG-D-01"
+          ]
+        },
+        {
+          "t": "Ridge and lasso",
+          "d": [
+            "Answers: with many correlated features, how do you estimate coefficients stably?",
+            "Ridge minimizes $\\mathrm{RSS}+\\lambda\\sum_j\\beta_j^2$; lasso minimizes $\\mathrm{RSS}+\\lambda\\sum_j|\\beta_j|$.",
+            "Symbols: RSS $=\\sum_i(y_i-\\beta_0-\\sum_j\\beta_jx_{ij})^2$; $\\lambda\\ge0$ is chosen by validation; the intercept is not penalized; standardize features first (the penalty depends on their scale).",
+            "Why it helps: with highly correlated features a large positive coefficient on one can be offset by a large negative one on another, so least-squares coefficients have high variance; limiting their size removes that.",
+            "Constraint form: minimize RSS subject to $\\sum|\\beta_j|\\le s$ (lasso, a diamond) or $\\sum\\beta_j^2\\le s$ (ridge, a circle). RSS contours are ellipses around the least-squares solution; the estimate is where an ellipse first touches the region. The diamond has corners on the axes, so contact often sets a coefficient exactly to 0; the circle has none."
+          ],
+          "cards": [
+            "BAG-D-02"
+          ]
+        },
+        {
+          "t": "Proportional shrinkage vs soft threshold",
+          "d": [
+            "Special case (orthonormal features, objective $\\mathrm{RSS}+$ penalty): with least-squares coefficient $\\hat\\beta_j$, $$\\hat\\beta_j^{\\text{ridge}}=\\frac{\\hat\\beta_j}{1+\\lambda},\\qquad \\hat\\beta_j^{\\text{lasso}}=\\mathrm{sign}(\\hat\\beta_j)\\big(|\\hat\\beta_j|-\\lambda/2\\big)^+$$",
+            "Example ($\\lambda=1$):",
+            "$$\\begin{array}{lccc}  & \\beta_1 & \\beta_2 & \\beta_3 \\\\ \\hline \\textsf{least squares} & \\textsf{3} & \\textsf{1} & \\textsf{0.4} \\\\ \\textsf{ridge} & \\textsf{1.5} & \\textsf{0.5} & \\textsf{0.2} \\\\ \\textsf{lasso} & \\textsf{2.5} & \\textsf{0.5} & \\textsf{0} \\end{array}$$",
+            "Relationship: ridge cuts every coefficient by the same proportion (large ones lose most); lasso cuts every coefficient by the same amount and small ones become exactly 0."
+          ],
+          "cards": [
+            "BAG-D-02"
+          ]
+        },
+        {
+          "t": "Elastic net and correlated features",
+          "d": [
+            "Elastic net: penalty $\\lambda_1\\sum|\\beta_j|+\\lambda_2\\sum\\beta_j^2$. It selects like lasso and shrinks correlated features together like ridge.",
+            "Example (simulated): $x_1,x_2$ with correlation 0.95, $y=0.5x_1+0.5x_2+\\varepsilon$, noise sd 2, $n=200$:",
+            "$$\\begin{array}{lcc} \\textsf{Method} & \\textsf{sd of } \\hat\\beta_1 & \\textsf{exactly one coefficient at 0} \\\\ \\hline \\textsf{least squares} & \\textsf{0.467} & \\textsf{0\\%} \\\\ \\textsf{lasso} & \\textsf{0.338} & \\textsf{36.6\\%} \\\\ \\textsf{elastic net} & \\textsf{0.167} & \\textsf{0.8\\%} \\\\ \\textsf{ridge} & \\textsf{0.101} & \\textsf{0\\%} \\end{array}$$ With two identical columns: ridge gives $(0.538,\\ 0.538)$, lasso $(1.032,\\ 0)$.",
+            "Key point: within a correlated group lasso keeps one more or less at random, and which one changes from sample to sample; ridge splits the weight and is more stable. Decide by out-of-sample performance and by how stable the coefficients are over time."
           ],
           "cards": [
             "BAG-D-02"
@@ -28,18 +109,60 @@
       "h": "Leakage & CV",
       "items": [
         {
-          "t": "Leakage channels",
+          "t": "Cross-validation basics",
           "d": [
-            "Labels, preprocessing, universe. Store knowledge time for every value."
+            "Answers: test error is what matters, but there is rarely a clean test set. How do you estimate it from the training data?",
+            "Validation set: split once at random, fit on one part, score on the other. Leave-one-out: leave out one observation at a time, $n$ fits. k-fold: split into $k$ folds, each in turn is the validation set, $\\mathrm{CV}_{(k)}=\\frac1k\\sum_i\\mathrm{MSE}_i$.",
+            "$$\\begin{array}{llll} \\textsf{Method} & \\textsf{training size per fit} & \\textsf{bias (overstates error)} & \\textsf{variance} \\\\ \\hline \\textsf{validation set} & n/2 & \\textsf{large} & \\textsf{large (one split)} \\\\ k\\textsf{-fold, } k=5,10 & (k-1)n/k & \\textsf{medium} & \\textsf{medium} \\\\ \\textsf{leave-one-out} & \\textsf{n-1} & \\textsf{almost none} & \\textsf{large} \\end{array}$$",
+            "Why leave-one-out is noisy: its $n$ models are trained on almost the same data, so their errors are highly correlated, and averaging correlated quantities reduces variance little (same fact as bagging below).",
+            "One-standard-error rule: pick the simplest model whose CV error is within one standard error of the minimum.",
+            "Example (D): 5 folds, each validates on 500 days and trains on 2000.",
+            "Key point: all of this assumes random splits of i.i.d. observations. The rest of this section is how that fails in finance."
+          ],
+          "cards": [
+            "BAG-D-04",
+            "BAG-D-05"
+          ]
+        },
+        {
+          "t": "Leakage",
+          "d": [
+            "Answers: when is the validation set not really unseen?",
+            "Definition: a decision at time $t$ may use only information public at or before $t$. Using anything else in features, training or backtests is leakage; measured performance then exceeds what is achievable. In CV terms: the training set contains information that also appears in the test set.",
+            "Precise condition: it needs both features and labels to be near copies across the split, $(X_i,Y_i)\\approx(X_j,Y_j)$. If the feature really predicts, leakage only inflates a good result; the damage is with irrelevant features, which become false discoveries.",
+            "Preprocessing leaks too. Book example: 50 samples, 5000 pure-noise features, true error rate 50%.",
+            "$$\\begin{array}{llc} \\textsf{Procedure} & \\textsf{Steps} & \\textsf{CV error} \\\\ \\hline \\textsf{wrong} & \\textsf{pick the 100 best features on all samples, then cross-validate} & \\textsf{3\\%} \\\\ \\textsf{right} & \\textsf{pick features inside each training fold} & \\approx50\\% \\end{array}$$ CV must wrap the whole procedure. In time series even label-free steps (standardizing, PCA) on the full sample use the future, so they go inside each training window.",
+            "$$\\begin{array}{lll} \\textsf{Layer} & \\textsf{Name} & \\textsf{Example} \\\\ \\hline \\textsf{data} & \\textsf{look-ahead} & \\textsf{restated fundamentals; fiscal period end instead of announcement date} \\\\ \\textsf{universe} & \\textsf{survivorship} & \\textsf{ten-year backtest on today's index members} \\\\ \\textsf{preprocessing} & \\textsf{data snooping} & \\textsf{full-sample z-scores, feature selection, PCA} \\end{array}$$",
+            "Key point: store for every value the time it became known, not only the period it describes."
           ],
           "cards": [
             "BAG-D-03"
           ]
         },
         {
-          "t": "Purged CV",
+          "t": "Label overlap and uniqueness",
           "d": [
-            "train | purge (label horizon) | validate | embargo | train; final untouched test; preprocessing inside folds."
+            "Answers: overlapping labels make neighbouring labels near copies. How much?",
+            "Label $i$ is determined by prices over $[t_{i,0},t_{i,1}]$. Two labels are concurrent at $t$ if both use the return over $[t-1,t]$. Let $c_t$ = number of labels alive at $t$; label $i$'s uniqueness at $t$ is $1/c_t$, and its average uniqueness $\\bar u_i$ is the mean of that over its life.",
+            "Example (D): one new 20-day label a day, so every daily return is shared by 20 labels: $c_t=20$, $\\bar u=1/20=0.05$. Labels $k$ days apart have correlation $(20-k)/20$:",
+            "$$\\begin{array}{lccccc} \\textsf{Gap } k \\textsf{ (days)} & \\textsf{1} & \\textsf{5} & \\textsf{10} & \\textsf{19} & \\textsf{20} \\\\ \\hline \\textsf{correlation} & \\textsf{0.95} & \\textsf{0.75} & \\textsf{0.50} & \\textsf{0.05} & \\textsf{0} \\end{array}$$",
+            "Relationship: 2500 labels with uniqueness 0.05 are worth about 125 independent ones. This is one reason the estimation variance above is far larger than $p/N$."
+          ],
+          "cards": [
+            "BAG-D-04"
+          ]
+        },
+        {
+          "t": "Purged k-fold",
+          "d": [
+            "Purging: remove from training every sample whose label interval overlaps a test label interval (it starts inside, ends inside, or envelops it).",
+            "Example (D): test block = days $a$ to $b$; test labels cover $[a+1,b+20]$ and training sample $i$ covers $[i+1,i+20]$. They overlap iff $a-19\\le i\\le b+19$: drop 19 days on each side of the block.",
+            "Embargo: also drop a stretch $h$ of training samples after each test block (about $0.01T$), because serially correlated features carry information forward. Not before: labels that end before the test begins use only information available at test time.",
+            "Example (D): $h=0.01\\times2500=25$ days; an interior block's training set loses $19+19+25=63$ days, 2000 → 1937.",
+            "Simulated on D with three uninformative persistent features and a random forest predicting the sign of the 20-day return (true accuracy 50%):",
+            "$$\\begin{array}{lcc} \\textsf{CV scheme} & 5 \\textsf{ folds} & 50 \\textsf{ folds} \\\\ \\hline \\textsf{shuffled } k\\textsf{-fold} & \\textsf{71.0\\%} & \\textsf{70.9\\%} \\\\ \\textsf{time blocks, no purge} & \\textsf{49.1\\%} & \\textsf{53.0\\%} \\\\ \\textsf{time blocks, purge + embargo} & \\textsf{49.2\\%} & \\textsf{50.0\\%} \\end{array}$$",
+            "Relationship: shuffling is the worst leak (every test point has a neighbour in training). With blocks, leakage happens only at block edges; more folds mean more edges, so 50 unpurged folds show 53%. A diagnostic: if performance improves just by raising $k$, there is leakage.",
+            "Layout: train | purge | validate | purge + embargo | train, plus a final period touched once. Standardization, feature selection and tuning are fit inside each training fold."
           ],
           "cards": [
             "BAG-D-04"
@@ -51,21 +174,81 @@
       "h": "Model comparison",
       "items": [
         {
-          "t": "Deploying a complex model",
+          "t": "One CV win is close to a coin flip",
           "d": [
-            "Proper CV → significance (DM) → strong baseline → stability → net Sharpe & correlation → complexity cost."
+            "Answers: the complex model beat the simple one in validation. Is that evidence?",
+            "Example (simulated, the low-signal setting above): the linear model truly has lower expected test MSE (1.0179) than k-NN with $k=50$ (1.0214). Over 1000 independent test sets of 500 points:",
+            "$$\\begin{array}{lc} \\textsf{Statistic} & \\textsf{Result} \\\\ \\hline \\textsf{test sets where k-NN has the lower MSE} & \\textsf{50.0\\%} \\\\ \\textsf{paired loss-difference test with } |t|>2 & \\textsf{8.2\\%} \\end{array}$$",
+            "Relationship: CV is an estimate with its own variance. With a true gap of 0.0035, one comparison carries almost no information: test the paired loss differences (Diebold-Mariano, or the $t$ of the IC difference) instead of comparing two averages.",
+            "Checks before deploying the complex model: time-aware CV with purge and embargo; a significant paired difference; a strong baseline (ranked or winsorized features, regularized); stability by year, size, sector, regime; net Sharpe after the extra turnover and correlation with existing signals; cost of complexity."
           ],
           "cards": [
             "BAG-D-05"
           ]
         },
         {
-          "t": "Ensembles",
+          "t": "Selection manufactures signals",
           "d": [
-            "Average of $B$ correlated models: $\\rho\\sigma^2+(1-\\rho)\\sigma^2/B$. Bagging cuts variance; boosting cuts bias."
+            "Backtest overfitting = selection bias over many backtests: a strategy that looks good because it was the best of many tries on the same history.",
+            "Example (D, simulated): 100 pure-noise features, one 5-fold CV each, keep the one with the highest CV $R^2$.",
+            "$$\\begin{array}{lc}  & R^2 \\textsf{ of the selected feature} \\\\ \\hline \\textsf{CV estimate (average)} & \\textsf{+0.38\\%} \\\\ \\textsf{on fresh data (average)} & \\textsf{-0.88\\%} \\end{array}$$ The CV estimate is positive 94% of the time.",
+            "Relationship: $+0.38\\%$ is already close to the 1% of a good signal in D. Selection alone produces something that looks useful.",
+            "Controls: record every run on a dataset and deflate the Sharpe ratio by the number of trials; keep a final period you look at once. Walk-forward has a single test path, so repeated tuning on it overfits as well."
+          ],
+          "cards": [
+            "BAG-D-05"
+          ]
+        },
+        {
+          "t": "Bagging and the variance of an average",
+          "d": [
+            "Answers: variance is expensive. How much can averaging remove?",
+            "Bagging: draw $B$ bootstrap samples from the training set, fit a deep (low-bias, high-variance) tree on each, average: $\\hat f_{\\text{bag}}(x)=\\frac1B\\sum_b\\hat f^{*b}(x)$. A large $B$ does not overfit.",
+            "Average of $B$ predictions, each with variance $\\sigma^2$ and pairwise correlation $\\rho$: $$\\mathrm{Var}=\\rho\\sigma^2+\\frac{1-\\rho}{B}\\sigma^2$$",
+            "$$\\begin{array}{lccc} \\rho \\ (\\sigma^2=1,\\ B=100) & \\textsf{0} & \\textsf{0.5} & \\textsf{0.9} \\\\ \\hline \\textsf{variance of the average} & \\textsf{0.010} & \\textsf{0.505} & \\textsf{0.901} \\end{array}$$",
+            "Relationship: as $B\\to\\infty$ only $\\rho\\sigma^2$ is left. Bagging helps only to the extent that the trees differ; it reduces variance, not bias.",
+            "Out-of-bag error: each tree sees about 2/3 of the observations; predict each observation with the trees that did not see it. With overlapping labels this is inflated, because near copies of the out-of-bag points are in the bag. Use time-ordered CV, and draw per tree a fraction equal to the average uniqueness (D: 5%)."
           ],
           "cards": [
             "BAG-D-06"
+          ]
+        },
+        {
+          "t": "Random forest",
+          "d": [
+            "Bagging plus one change: at each split only $m$ randomly chosen features out of $p$ are candidates (typically $m\\approx\\sqrt p$; $m=p$ is bagging).",
+            "Why: with one very strong feature every bagged tree splits on it first, the trees are highly correlated ($\\rho$ large) and averaging helps little. Random feature sampling hides the strong feature from $(p-m)/p$ of the splits, lowering $\\rho$.",
+            "Key point: a forest does not have lower bias than a single tree, and with many redundant samples it still overfits (many nearly identical overfit trees). Remedies: fewer candidate features, larger minimum leaf size, smaller sample per tree."
+          ],
+          "cards": [
+            "BAG-D-06"
+          ]
+        },
+        {
+          "t": "Boosting and gradient boosting",
+          "d": [
+            "Boosting grows trees one after another, each fit to what the previous ones left over. For regression: start with $\\hat f=0$ and residuals $r_i=y_i$; repeat $B$ times: fit a small tree $\\hat f^b$ (with $d$ splits) to the residuals, update $\\hat f\\leftarrow\\hat f+\\lambda\\hat f^b$ and $r_i\\leftarrow r_i-\\lambda\\hat f^b(x_i)$.",
+            "Symbols: $B$ number of trees (unlike bagging, too many overfits); $\\lambda$ the learning rate (small, e.g. 0.01); $d$ the interaction depth ($d=1$ gives an additive model). It mainly reduces bias.",
+            "Gradient boosting generalizes \"fit the residuals\": at each step fit a tree to the negative gradient of the loss at the current predictions.",
+            "$$\\begin{array}{ll} \\textsf{Loss} & \\textsf{Negative gradient} \\\\ \\hline \\textsf{squared, } \\tfrac12(y-f)^2 & y-f \\textsf{ (the residual)} \\\\ \\textsf{absolute, } |y-f| & \\mathrm{sign}(y-f) \\\\ \\textsf{Huber} & \\textsf{residual if small, capped if large} \\end{array}$$ Returns have fat tails; absolute or Huber loss caps the pull of outliers.",
+            "Regularization: a small learning rate with the number of trees set by early stopping; subsampling rows (and columns) for each tree; shallow trees; larger minimum leaf size.",
+            "Why trees suit tabular data: mixed feature types, missing values, outliers in inputs, irrelevant inputs, invariance to monotone transforms (no scaling needed), interactions. Weak point: linear combinations of features."
+          ],
+          "cards": [
+            "BAG-D-06"
+          ]
+        },
+        {
+          "t": "Trees at low signal-to-noise",
+          "d": [
+            "Example (simulated): 5 features; the true signal is the interaction $0.3\\cdot\\mathbf 1\\{x_1>0,\\,x_2>0\\}$; noise variance 1; $R^2$ ceiling 1.67%.",
+            "$$\\begin{array}{lc} \\textsf{Model} & \\textsf{OOS } R^2 \\\\ \\hline \\textsf{linear regression} & \\textsf{0.63\\%} \\\\ \\textsf{single deep tree} & \\textsf{-108.7\\%} \\\\ \\textsf{forest, deep trees} & \\textsf{-3.00\\%} \\\\ \\textsf{forest, minimum leaf 200} & \\textsf{1.31\\%} \\\\ \\textsf{boosting, rate 0.01, depth 2, early stopping} & \\textsf{0.80\\%} \\\\ \\textsf{boosting, rate 1, depth 6, 500 trees} & \\textsf{-97.3\\%} \\end{array}$$",
+            "Relationship: unconstrained trees are a disaster at this signal level; constrained ones capture an interaction the linear model misses.",
+            "Bagging or boosting in finance: bagging addresses overfitting, boosting underfitting. With low signal-to-noise, overfitting is the larger risk, which is the case for preferring bagging there; on high-signal problems boosting usually wins. If the gain comes from a few nonlinearities, adding them to the linear model explicitly is more stable."
+          ],
+          "cards": [
+            "BAG-D-06",
+            "BAG-D-05"
           ]
         }
       ]
@@ -74,18 +257,63 @@
       "h": "Features",
       "items": [
         {
-          "t": "PCA",
+          "t": "PCA: components and variance explained",
           "d": [
-            "Maximum-variance directions; unsupervised (variance ≠ prediction); standardise; fit inside training data; loadings unstable when eigenvalues are close."
+            "Answers: many features raise variance ($p/N$). Compressing them is one fix. What does PCA compress on?",
+            "First principal component: the unit-length combination $Z_1=\\phi_{11}X_1+\\dots+\\phi_{p1}X_p$ (features centered, $\\sum_j\\phi_{j1}^2=1$) with the largest variance. The second has the largest variance among combinations uncorrelated with the first, and so on.",
+            "Symbols: $\\phi_{j1}$ a loading; $\\phi_1$ the loading vector (a direction in feature space); $z_{i1}=\\sum_j\\phi_{j1}x_{ij}$ the score of observation $i$. Directions are the eigenvectors of the covariance matrix, variances its eigenvalues.",
+            "Proportion of variance explained: $\\mathrm{PVE}_m=\\dfrac{\\text{variance of component } m}{\\text{total variance}}$. Maximizing variance is the same as minimizing the error of the low-dimensional approximation.",
+            "Example: 10 features $X_j=F+0.5e_j$ (a common factor plus own noise). The covariance matrix has eigenvalues $10.25$ and nine of $0.25$: $$\\mathrm{PVE}_1=\\frac{10.25}{10.25+9\\times0.25}=0.82$$",
+            "Uses: compressing correlated features; statistical risk models (top components look like the market and sectors); denoising a covariance matrix by dropping small-eigenvalue directions."
           ],
           "cards": [
             "BAG-D-07"
           ]
         },
         {
-          "t": "Importance under correlation",
+          "t": "Variance is not prediction",
           "d": [
-            "MDI, permutation, SHAP all split or hide credit. Use grouped permutation, ablation, conditional permutation, stability checks."
+            "Principal components regression: regress $y$ on the first $M$ component scores. Its assumption: the directions in which the features vary most are the ones related to $y$. Nothing guarantees that.",
+            "Example (simulated, same 10 features): $y=0.1(X_1-X_2)+\\varepsilon$. Since $X_1-X_2=0.5(e_1-e_2)$ has nothing to do with $F$, the signal sits in the small components; true $R^2$ ceiling 0.50%.",
+            "$$\\begin{array}{lc} \\textsf{Method} & \\textsf{OOS } R^2 \\\\ \\hline \\textsf{1 component (82\\% of variance)} & \\textsf{-0.01\\%} \\\\ \\textsf{2 components} & \\textsf{0.02\\%} \\\\ \\textsf{all 10 (= least squares)} & \\textsf{0.35\\%} \\\\ \\textsf{partial least squares, 1 direction} & \\textsf{0.03\\%} \\\\ \\textsf{ceiling} & \\textsf{0.50\\%} \\end{array}$$",
+            "Relationship: the first component has most of the variance and none of the signal. Partial least squares uses $y$ to pick directions, but at this signal level its estimate is swamped by noise. In finance the high-variance direction is usually the market; alpha is often a low-variance spread."
+          ],
+          "cards": [
+            "BAG-D-07"
+          ]
+        },
+        {
+          "t": "Scaling, sign, stability",
+          "d": [
+            "Scaling: PCA depends on the units of each variable (regression does not). With different units, standardize first, or the variable with the largest variance takes the first component.",
+            "Sign: components are unique only up to a sign flip.",
+            "Stability (simulated): two uncorrelated features with true variances 1.00 and 1.05, 250 observations. The sample first component points at the wrong feature 36% of the time. The closer the eigenvalues, the less stable the directions.",
+            "Key points: rolling PCA needs sign alignment and can rotate as a whole; components are hard to interpret; fit loadings inside the training window only."
+          ],
+          "cards": [
+            "BAG-D-07"
+          ]
+        },
+        {
+          "t": "Three importance measures",
+          "d": [
+            "Answers: the model has many features. Which one deserves the credit?",
+            "MDI (mean decrease impurity): total drop in RSS or Gini from splits on feature $j$, averaged over trees. Computed in-sample, so even useless features get some; tree models only; favours features with many values.",
+            "Permutation importance (MDA): out-of-sample score minus the score after shuffling column $j$. Any model, any score; on financial data the CV must be purged. Shuffling is not the same as the feature being unavailable: on refitting, other features could stand in.",
+            "Single-feature importance: a model with one feature at a time, scored out of sample. No interference between features, but joint effects are lost.",
+            "Substitution effect: a feature's measured importance falls because related features are present (the ML version of multicollinearity). Two identical features: MDI halves each; permutation can make both look irrelevant."
+          ],
+          "cards": [
+            "BAG-D-08"
+          ]
+        },
+        {
+          "t": "A signal and its near copy",
+          "d": [
+            "Example (simulated): $y=A+C+\\varepsilon$; $B$ has correlation 0.95 with $A$ but is not in $y$; $D$ is noise. $A$ and $C$ matter equally. Random forest, test $R^2=0.603$.",
+            "$$\\begin{array}{lccc} \\textsf{Feature} & \\textsf{MDI} & \\textsf{permutation} & \\textsf{drop and retrain} \\\\ \\hline \\textsf{A} & \\textsf{0.294} & \\textsf{0.235} & \\textsf{0.023} \\\\ \\textsf{B} & \\textsf{0.256} & \\textsf{0.114} & \\textsf{-0.011} \\\\ \\textsf{C} & \\textsf{0.423} & \\textsf{0.526} & \\textsf{0.312} \\\\ \\textsf{D} & \\textsf{0.027} & \\textsf{0.001} & \\textsf{-0.012} \\\\ A \\textsf{ and } B \\textsf{ together} & \\textsf{0.550} & \\textsf{0.621} & \\textsf{0.302} \\end{array}$$",
+            "Relationship: $B$ takes part of $A$'s credit (MDI), makes shuffling $A$ less harmful (permutation), and makes dropping $A$ almost free. As a group, $A$ and $B$ are as important as $C$. After removing $B$ and refitting, $A$ and $C$ get 0.481 and 0.485.",
+            "Key point: cluster correlated features, permute or drop whole groups, cross-check with single-feature importance or orthogonalized features, and check that the ranking is stable across periods and seeds. SHAP also splits credit among correlated features."
           ],
           "cards": [
             "BAG-D-08"
@@ -97,18 +325,67 @@
       "h": "Objectives",
       "items": [
         {
-          "t": "Discrimination vs calibration",
+          "t": "Discrimination: ROC and AUC",
           "d": [
-            "Ranking (AUC, rank IC) vs level (reliability, Brier). Sizing by magnitude needs calibration."
+            "Answers: are \"ranking right\" and \"values right\" different things?",
+            "A classifier turns a score into a class with a threshold. True positive rate = share of actual positives caught; false positive rate = share of actual negatives flagged. Lowering the threshold raises both.",
+            "ROC curve: the points (false positive rate, true positive rate) over all thresholds. AUC = area under it = probability that a random positive scores above a random negative. 0.5 is chance.",
+            "Example by hand: labels $(1,1,1,0,0,0,1,0)$, scores $(0.9,0.8,0.7,0.6,0.4,0.3,0.35,0.1)$. Of the 16 positive-negative pairs, the positive is higher in 14 (0.35 loses to 0.6 and 0.4): $\\mathrm{AUC}=14/16=0.875$.",
+            "Key point: AUC depends only on the ordering; any increasing transform of the scores leaves it unchanged. For continuous targets the counterpart is rank IC."
           ],
           "cards": [
             "BAG-D-09"
           ]
         },
         {
-          "t": "Trading objectives",
+          "t": "Calibration and Brier score",
           "d": [
-            "Prefer rank IC, net Sharpe, magnitude-weighted or portfolio-utility losses over accuracy."
+            "Calibrated: among cases where the model says $p$, the event happens with frequency $p$: $P(Y=1\\mid\\hat p=p)=p$. For return forecasts: regressing realized on predicted gives slope 1, intercept 0.",
+            "Brier score $=\\frac1n\\sum_i(\\hat p_i-y_i)^2$ (smaller is better) reflects calibration and discrimination together.",
+            "Example: halve every score in the 8 samples above.",
+            "$$\\begin{array}{lcc}  & \\mathrm{AUC} & \\textsf{Brier} \\\\ \\hline \\textsf{p} & \\textsf{0.875} & \\textsf{0.148} \\\\ p/2 & \\textsf{0.875} & \\textsf{0.240} \\end{array}$$",
+            "Relationship: same ordering, same AUC; levels too low, worse Brier. Two separate properties."
+          ],
+          "cards": [
+            "BAG-D-09"
+          ]
+        },
+        {
+          "t": "From a score to a return forecast",
+          "d": [
+            "Answers: a signal gives only a ranking. How do you give it the right size?",
+            "Best linear forecast of return $r$ from a raw signal $g$: $$E(r\\mid g)-E(r)=\\mathrm{Std}(r)\\cdot\\mathrm{Corr}(r,g)\\cdot\\frac{g-E(g)}{\\mathrm{Std}(g)}$$ i.e. forecast = volatility × IC × score.",
+            "Symbols: the score is the standardized signal; IC is skill; volatility supplies units. With IC = 0 every forecast is 0. For the same score, the more volatile stock gets the larger forecast.",
+            "Example (Z): $0.08\\times0.05\\times1.5=0.6\\%$ for a score of 1.5; $-0.8\\%$ for $-2$.",
+            "What poor calibration costs (Z, simulated; one-way cost 0.5%; trade only when |forecast| exceeds the cost):",
+            "$$\\begin{array}{lcccc} \\textsf{Forecast} & \\textsf{rank IC} & \\textsf{slope} & \\textsf{share traded} & \\textsf{net per trade} \\\\ \\hline \\textsf{calibrated} & \\textsf{0.047} & \\textsf{0.98} & \\textsf{21.2\\%} & \\textsf{+0.185\\%} \\\\ 4\\times \\textsf{ too large} & \\textsf{0.047} & \\textsf{0.245} & \\textsf{75.6\\%} & \\textsf{-0.101\\%} \\end{array}$$",
+            "Relationship: identical ranking, but the over-confident forecast thinks it clears costs everywhere, over-trades and loses. A decile long-short needs only ranking; anything that sizes by magnitude or compares with costs needs calibration."
+          ],
+          "cards": [
+            "BAG-D-09"
+          ]
+        },
+        {
+          "t": "Accuracy, precision, recall, F1",
+          "d": [
+            "Answers: which score should grade a model?",
+            "$$\\text{accuracy}=\\frac{TP+TN}{\\text{all}},\\qquad \\text{precision}=\\frac{TP}{TP+FP},\\qquad \\text{recall}=\\frac{TP}{TP+FN},\\qquad F_1=\\frac{2\\cdot\\text{precision}\\cdot\\text{recall}}{\\text{precision}+\\text{recall}}$$",
+            "Symbols: TP, TN, FP, FN = counts of true positives, true negatives, false positives, false negatives.",
+            "Example: 90 negatives and 10 positives; predicting \"negative\" for everything has accuracy 90% and recall 0. Class imbalance makes accuracy meaningless."
+          ],
+          "cards": [
+            "BAG-D-10"
+          ]
+        },
+        {
+          "t": "Log loss and trading",
+          "d": [
+            "Log loss: the average of $-\\log(\\text{probability given to the true class})$.",
+            "Example: two cases with true labels 1 and 0; the model says 1 for both with probability $p$. One right, one wrong: accuracy is 50% whatever $p$ is.",
+            "$$\\begin{array}{lccccc} \\textsf{p} & \\textsf{0.5} & \\textsf{0.6} & \\textsf{0.7} & \\textsf{0.8} & \\textsf{0.9} \\\\ \\hline \\textsf{log loss} & \\textsf{0.693} & \\textsf{0.714} & \\textsf{0.780} & \\textsf{0.916} & \\textsf{1.204} \\end{array}$$",
+            "Relationship: accuracy cannot tell a confident mistake from a hesitant one; log loss rises sharply with confidence. Positions are sized by confidence, so this is what matters. Weighting each case by the size of its outcome brings the score close to P&L.",
+            "Magnitude: 55 right with an average gain of 1%, 45 wrong with an average loss of 1.5%: $55\\%-67.5\\%=-12.5\\%$. Accuracy 55%, P&L negative.",
+            "Key point: accuracy ignores magnitude, confidence, ranking and costs. Prefer rank IC, net-of-cost Sharpe, magnitude-weighted losses, or a loss built from the downstream portfolio decision."
           ],
           "cards": [
             "BAG-D-10"
@@ -120,22 +397,90 @@
       "h": "Live models",
       "items": [
         {
-          "t": "Drift",
+          "t": "Drift and PSI",
           "d": [
-            "Concept drift: $P(y\\mid x)$ moves; covariate shift: $P(x)$ moves. PSI $=\\sum(a-e)\\ln(a/e)$, >0.25 large. Pre-set de-weighting and retraining rules."
+            "Answers: after going live, how do you know the model is still good?",
+            "Write $P(x,y)=P(y\\mid x)P(x)$. Covariate shift: $P(x)$ changes, $P(y\\mid x)$ does not. Concept drift: $P(y\\mid x)$, the mapping the model learned, changes.",
+            "Example (Z): the score distribution becoming right-skewed is covariate shift; the same score of 1.5 meaning $+0.6\\%$ before and 0 now is concept drift.",
+            "Population stability index: bin a feature at training-period quantiles, expected shares $e_k$, current shares $a_k$: $$\\mathrm{PSI}=\\sum_k(a_k-e_k)\\ln\\frac{a_k}{e_k}$$ Below 0.1 stable; 0.1–0.25 watch; above 0.25 a large shift.",
+            "Example: 10 bins of 10% each; current shares $(5,5,7,8,10,10,12,13,15,15)\\%$ give PSI 0.137: watch.",
+            "Key point: PSI looks only at $P(x)$. Concept drift shows up only in prediction quality: rolling IC, hit rate, calibration, residual mean; then portfolio P&L against the backtest band, exposures, turnover, costs."
           ],
           "cards": [
             "BAG-D-11"
           ]
         },
         {
-          "t": "Evaluating text features",
+          "t": "How fast a rolling IC reacts",
           "d": [
-            "Baseline ladder, point-in-time stamps, LLM training-cutoff check, residual IC over baselines, ablations, cost."
+            "Noise first (Z): one month's cross-sectional IC has sampling standard deviation about $1/\\sqrt{500}=0.045$; a 12-month average about $0.013$.",
+            "Rule: de-weight when the $t$-stat of the rolling 12-month IC falls below 1. Simulated with the true IC dropping from 0.05 to 0 at month 60:",
+            "$$\\begin{array}{lc} \\textsf{Quantity} & \\textsf{Value} \\\\ \\hline \\textsf{months to trigger after the break, median} & \\textsf{9} \\\\ \\textsf{months to trigger, 90th percentile} & \\textsf{13} \\\\ \\textsf{false alarm in the 36 months before} & \\textsf{3.2\\%} \\end{array}$$",
+            "Relationship: false-alarm rate and speed of reaction trade off. Formal monitors work the same way (CUSUM: accumulate standardized one-step forecast errors and flag when the sum drifts outside a band).",
+            "Key point: write the de-weighting and retraining rules before going live. Deciding in the middle of a drawdown is another round of data snooping."
+          ],
+          "cards": [
+            "BAG-D-11"
+          ]
+        },
+        {
+          "t": "Baselines for text features",
+          "d": [
+            "Answers: what does a complex model add beyond a simple one?",
+            "Bag-of-words: a document becomes a 0/1 vector over a dictionary of $M$ words. It ignores context but is hard to beat.",
+            "Book example: 25,000 movie reviews, 10,000-word dictionary. A lasso logistic regression and a two-hidden-layer neural network both reach about 88% test accuracy.",
+            "Baseline ladder for an LLM score: dictionary sentiment → TF-IDF with a regularized linear model → pretrained embeddings with a linear model → known non-text signals (earnings surprise, analyst revisions, momentum). Same timestamps, universe, neutralization and costs for all.",
+            "LLM-specific look-ahead: the training text may postdate the test date. Test only after the model's training cutoff, compare before and after it, and anonymize names and dates."
           ],
           "cards": [
             "BAG-D-12"
           ]
+        },
+        {
+          "t": "Incremental information",
+          "d": [
+            "Procedure: each month regress the new score $L$ on the baseline $B$ across stocks, keep the residual $L^\\perp=L-\\hat bB$, and measure the IC of $L^\\perp$.",
+            "Example (Z as the baseline, simulated): baseline information has IC 0.05, LLM-only information IC 0.01, and the LLM score has correlation 0.90 with the baseline.",
+            "$$\\begin{array}{lccc} \\textsf{Signal} & \\textsf{average IC} & t, \\textsf{ 600 months} & t, \\textsf{ 60 months} \\\\ \\hline \\textsf{baseline} & \\textsf{0.0525} & \\textsf{28.7} & \\textsf{-} \\\\ \\textsf{LLM} & \\textsf{0.0504} & \\textsf{26.7} & \\textsf{-} \\\\ \\textsf{residual} & \\textsf{0.0070} & \\textsf{3.66} & \\approx1.2 \\end{array}$$",
+            "Relationship: the LLM's raw IC is nearly all overlap with the baseline; the increment is 0.007 and cannot be detected in 5 years of data.",
+            "Key point: the value of the complex model is the net-of-cost return of its residual over strong baselines, under the same point-in-time protocol. Also check sensitivity to prompt and model version, and API cost."
+          ],
+          "cards": [
+            "BAG-D-12"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "λ",
+          "d": [
+            "Penalty strength in ridge and lasso; learning rate in boosting. For lasso its scale depends on whether RSS carries a factor $\\tfrac12$: the soft threshold is $\\lambda/2$ without it and $\\lambda$ with it."
+          ],
+          "cards": []
+        },
+        {
+          "t": "k",
+          "d": [
+            "Number of folds in CV; number of neighbours in k-NN. More folds = more training data per fit; more neighbours = a less flexible model."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Elastic net mix",
+          "d": [
+            "Books and software differ on which end of the mixing parameter is ridge and which is lasso. Check before reading a value."
+          ],
+          "cards": []
+        },
+        {
+          "t": "OOS",
+          "d": [
+            "Out-of-sample (new data) vs out-of-bag (observations a tree did not see). Out-of-bag is not out-of-sample when labels overlap."
+          ],
+          "cards": []
         }
       ]
     }
@@ -193,10 +538,10 @@
       "pts": [
         "(1) It shuffles time, and neighbouring labels share 19 days, so validation and training share information.",
         "(2) Time-ordered splits: walk-forward, or K-fold over contiguous time blocks; plus a final test period (e.g. the last 2–3 years) touched once.",
-        "(3) Purge: drop training samples whose label window $[t+1,t+20]$ overlaps the validation block (about 20 days before it). Embargo: leave a further gap after the block so feature autocorrelation cannot carry information back. Layout: train | purge | validate | embargo | train.",
+        "(3) Purge: drop training samples whose label window $[t+1,t+20]$ overlaps the validation labels: 19 days on each side of the block. Embargo: drop a further stretch after the block (about $0.01T$) so feature autocorrelation cannot carry information forward. Layout: train | purge | validate | purge + embargo | train.",
         "(4) Standardisation, feature selection and hyperparameter tuning are fit within each training fold only."
       ],
-      "pit": "",
+      "pit": "Purging applies on both sides of the validation block; the embargo only after it. If the score improves just by raising the number of folds, there is still leakage.",
       "src": "Q49",
       "seen": []
     },
@@ -227,7 +572,7 @@
         "(3) Captures nonlinearities and interactions (cheap × high quality), invariant to monotone transforms (no scaling), handles missing values, fast.",
         "(4) Overfits noise with many rounds or deep trees; fragile across regimes. Small $\\eta$ + early stopping on a time-aware validation set, depth limits, row/column subsampling, larger minimum leaf size."
       ],
-      "pit": "",
+      "pit": "With overlapping labels the out-of-bag score is inflated: near copies of the out-of-bag points are in the bag. Use time-ordered CV instead.",
       "src": "Q51",
       "seen": []
     },
