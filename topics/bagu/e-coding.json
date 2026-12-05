@@ -2,30 +2,108 @@
   "title": "Python / SQL / data",
   "notes": [
     {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "What this topic is about",
+          "d": [
+            "One question: how do you make a research computation correct (no crossing groups, misalignment, duplication or look-ahead), fast enough, small enough to fit in memory, and repeatable six months later?",
+            "$$\\begin{array}{ll} \\textsf{Section} & \\textsf{Question it answers} \\\\ \\hline \\textsf{pandas panels} & \\textsf{how to compute within each stock or each date; how to combine two tables} \\\\ \\textsf{Performance} & \\textsf{why 200 million rows do not fit; how time grows with data; rolling statistics in one pass} \\\\ \\textsf{Python semantics} & \\textsf{when two names share one object; how to process data one piece at a time} \\\\ \\textsf{SQL \\& data hygiene} & \\textsf{previous row and rankings in SQL; why joins add rows; how to rerun a result exactly} \\end{array}$$",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Two running examples",
+          "d": [
+            "Panel P: a long table of 500 stocks × 2,520 trading days = 1,260,000 rows, with columns ticker, date, sector, adj_close, signal. Scaled up to 200 million rows where needed.",
+            "Small tables T: (a) config cfg = {\"universe\": [\"AAPL\", \"MSFT\"], \"lookback\": 20}; (b) prices(ticker, date, close): AAPL closes 100.00, 102.00, 99.96 on 11-02, 11-03, 11-05 (halted on 11-04); MSFT closes 400, 404, 398 on 11-02, 11-03, 11-04, with 11-03 entered twice; (c) signals for 25 stocks S01–S25 on one day, where S03, S04, S05 all score 0.80 and S25 is NULL; (d) fundamentals for AAPL: Q2 original (published 07-31, EPS 1.40), Q2 restated (published 09-15, EPS 1.45), Q3 (published 10-30, EPS 1.60).",
+            "Timings are measurements on one machine: read them as ratios."
+          ],
+          "cards": []
+        }
+      ]
+    },
+    {
       "h": "pandas panels",
       "items": [
         {
-          "t": "Returns per ticker",
+          "t": "shift and percent change",
           "d": [
-            "Sort by ticker, date; groupby('ticker') then pct_change(20, fill_method=None) or shift(-20) for forward returns; adjusted prices; rows ≠ trading days."
+            "Answers: how do you put \"the value $k$ rows earlier\" next to every row without a loop?",
+            "s.shift(k) moves the data $k$ positions along the index and leaves the index unchanged; vacated positions become NaN. Then $$\\text{pct\\_change}(s,k)_t=\\frac{s_t}{s_{t-k}}-1$$",
+            "Symbols: $s_t$ the value in row $t$ (a price); $k$ counts rows, which equals trading days only if every row is one trading day.",
+            "Example: prices 100, 102, 105, 103 with $k=2$ give NaN, NaN, 5.00%, 0.98%. If a stock's 01-04 row is missing, its row-based 2-day return on 01-05 is $52/50-1=4.0\\%$ and really spans 3 days; on the calendar it is $52/51-1=1.96\\%$.",
+            "On a long table do it per stock: df.sort_values([\"ticker\",\"date\"]); g = df.groupby(\"ticker\")[\"adj_close\"]; g.pct_change(20, fill_method=None) for past returns, g.shift(-20) / df[\"adj_close\"] - 1 for forward returns.",
+            "Key points: without the groupby a stock's first rows use the previous stock's last rows. shift(-k) uses the future: labels only, never features. fill_method=None stops a halt being recorded as a 0 return. For true trading-day horizons, pivot to a date × ticker table on the trading calendar first. Use adjusted prices."
           ],
           "cards": [
             "BAG-E-01"
           ]
         },
         {
-          "t": "Cross-sectional z-score",
+          "t": "Split-apply-combine: agg vs transform",
           "d": [
-            "groupby(['date','sector']).transform('mean'/'std'/'count'); neutral value for small or zero-variance groups; winsorise → z-score → clip, order fixed in advance."
+            "A group operation has three stages: split the rows by key, apply a function to each group, combine the results.",
+            "Aggregation (agg, .mean()) returns one value per group, so the result has as many rows as there are groups. transform returns a value for every original row (a group scalar is broadcast), so the result lines up with the original table.",
+            "Example: keys a, b, c repeated 4 times with values 0..11. Group means: a 4.5, b 5.5, c 6.5 (3 rows); transform('mean') gives 12 rows 4.5, 5.5, 6.5, 4.5, ... On P: groupby('date')['adj_close'].mean() has 2,520 rows; transform('mean') has 1,260,000.",
+            "Key point: \"each row minus its group's mean\" needs transform; with agg you would have to merge back."
+          ],
+          "cards": [
+            "BAG-E-02",
+            "BAG-E-03"
+          ]
+        },
+        {
+          "t": "Within-group z-score",
+          "d": [
+            "$$z_i=\\frac{x_i-\\bar x_{g(i)}}{\\mathrm{sd}_{g(i)}},\\qquad \\mathrm{sd}=\\sqrt{\\frac{1}{n-1}\\sum_{i=1}^{n}(x_i-\\bar x)^2}$$",
+            "Symbols: $g(i)$ the group (date × sector) of row $i$; pandas' std uses $n-1$, so a group of one gives NaN and a constant group gives 0.",
+            "Code: g = df.groupby(['date','sector'])['signal']; z = (df['signal'] - g.transform('mean')) / g.transform('std'). Built-in names ('mean', 'std') take a fast path; a Python function per group does not.",
+            "Example: group 0, 3, 6, 9: mean 4.5, sd $\\sqrt{15}=3.873$, z of the first value $-1.162$.",
+            "Speed on P (20-day returns): groupby pct_change 0.025 s; apply with a lambda 0.071 s; a Python loop over stocks 0.44 s.",
+            "Key point: decide and record what small or constant groups get (0 or NaN, e.g. when $n<5$ or sd is 0)."
+          ],
+          "cards": [
+            "BAG-E-02",
+            "BAG-E-01"
+          ]
+        },
+        {
+          "t": "Outliers and the z-score bound",
+          "d": [
+            "For any $n\\ge2$ values that are not all equal, z-scores using the sample sd satisfy $$\\max_i|z_i|\\le\\frac{n-1}{\\sqrt n}$$",
+            "$$\\begin{array}{lcccc} \\textsf{n} & \\textsf{5} & \\textsf{10} & \\textsf{11} & \\textsf{30} \\\\ \\hline \\textsf{largest possible } |z| & \\textsf{1.789} & \\textsf{2.846} & \\textsf{3.015} & \\textsf{5.295} \\end{array}$$",
+            "Example: a group (1, 2, 3, 4, 20). The outlier 20 gets $z=1.771$ only, and the other four are squeezed into $-0.63$ to $-0.25$. With 10 or fewer names, clipping at ±3 never fires.",
+            "Example: 30 names (1..29 and 300). z-score then clip packs the normal 29 into $-0.446$ to $0.085$; winsorizing at the 5% and 95% quantiles first and then z-scoring spreads them over $-1.518$ to $1.518$.",
+            "Key point: an outlier does its damage by inflating the sd and flattening everyone else. Winsorize the raw signal first (or use ranks or median/MAD), then z-score, then clip; fix that order in advance."
           ],
           "cards": [
             "BAG-E-02"
           ]
         },
         {
-          "t": "Joins",
+          "t": "merge and key cardinality",
           "d": [
-            "merge (columns), join (index), concat (stack), groupby (aggregate). validate='m:1'; merge_asof(direction='backward') for point-in-time."
+            "Answers: how do you combine two tables by key without gaining rows?",
+            "pd.merge(left, right, on=keys, how=...) is a database join. how: inner (keys in both), left, right, outer (union).",
+            "Rows in the result for key $k$ = $n_L(k)\\times n_R(k)$, the number of rows with that key on each side. One-to-one and many-to-one keep the left row count; many-to-many multiplies.",
+            "Example: 6 price rows; the fundamentals table has 2 records for one (ticker, date); a left merge returns 7 rows.",
+            "Checks: validate='m:1' raises an error before merging if the right-hand keys are not unique; indicator=True adds a column saying whether each row came from the left only, the right only, or both; compare row counts before and after."
+          ],
+          "cards": [
+            "BAG-E-03",
+            "BAG-E-11"
+          ]
+        },
+        {
+          "t": "join, concat, merge_asof",
+          "d": [
+            "join: merge on the index; a left join by default. Example: wide tables of returns, volume and factors, all indexed by date, put side by side.",
+            "concat: stack objects along one axis. It does not match rows by key, but it does align labels on the other axis (union by default, intersection with join='inner'). Example: yearly files stacked into one panel.",
+            "merge_asof: an ordered left join on the nearest key. For each left row take the last right row whose key is not after the left key; by= requires an exact match on another column first; both sides sorted. Example: prices with the latest published fundamentals.",
+            "groupby is the within-table counterpart: compute by key inside one table.",
+            "Key point: merge_asof includes equal keys by default. If the announcement came after the close, using it the same day is look-ahead: set allow_exact_matches=False or move the announcement date forward one day."
           ],
           "cards": [
             "BAG-E-03"
@@ -37,21 +115,93 @@
       "h": "Performance",
       "items": [
         {
-          "t": "Memory",
+          "t": "Memory per column",
           "d": [
-            "Profile → read fewer columns/rows (Parquet) → smaller dtypes, category → fewer copies → chunk → DuckDB / Polars / Spark."
+            "Answers: why does a 200-million-row table not fit?",
+            "Bytes per column ≈ rows × bytes per element: 8 for float64/int64, 4 for float32/int32, 2 for int16, 1 for int8. A column of Python strings stores an 8-byte pointer per row plus the string objects (only memory_usage(deep=True) counts those).",
+            "$$\\begin{array}{lc} \\textsf{Column, 200 million rows} & \\textsf{Memory} \\\\ \\hline \\textsf{float64} & 1.6\\textsf{ GB} \\\\ \\textsf{float32} & 0.8\\textsf{ GB} \\\\ \\textsf{ticker as strings} & \\approx10.8\\textsf{ GB} \\\\ \\textsf{ticker as category (int16 codes)} & 0.4\\textsf{ GB} \\end{array}$$ One float64 column of P is 10.08 MB.",
+            "Categorical: store each distinct value once (categories) and one small integer per row (codes): $x_i=\\text{categories}[\\text{codes}_i]$. Useful only when distinct values are few relative to rows; groupby also gets faster because it works on integers."
           ],
           "cards": [
             "BAG-E-04"
           ]
         },
         {
-          "t": "Complexity",
+          "t": "Scaling beyond memory",
           "d": [
-            "Sort $O(n\\log n)$; dict/set lookup $O(1)$ average; list membership $O(n)$. Running sum gives an $O(n)$ rolling mean; two heaps for rolling median, monotone deque for rolling max."
+            "First profile: df.memory_usage(deep=True), and find the step where memory peaks (intermediate copies).",
+            "$$\\begin{array}{ll} \\textsf{Step} & \\textsf{How} \\\\ \\hline \\textsf{load less} & \\textsf{Parquet with a column list and row filters} \\\\ \\textsf{smaller types} & \\textsf{float32, int32, category; downcast numbers} \\\\ \\textsf{fewer copies} & \\textsf{chain operations, delete intermediates, no row-wise apply} \\\\ \\textsf{chunk} & \\textsf{process by date or ticker, one piece at a time} \\\\ \\textsf{other tools} & \\textsf{DuckDB (SQL on files), Polars (lazy), Dask or Spark (distributed)} \\end{array}$$",
+            "Example: converting a text column to category, an id to a small integer and floats to float32 took a table to 0.20 of its size.",
+            "Key point: chunking suits operations that need little coordination between chunks. Rolling statistics chunked by date must carry the previous $w-1$ days."
           ],
           "cards": [
-            "BAG-E-05",
+            "BAG-E-04"
+          ]
+        },
+        {
+          "t": "Big-O",
+          "d": [
+            "Answers: if the data grows 10×, how much longer does the code take?",
+            "$f(n)=O(g(n))$ if there are constants $c>0$ and $n_0$ with $f(n)\\le c\\,g(n)$ for all $n\\ge n_0$.",
+            "Symbols: $n$ input size (rows); $f(n)$ steps taken; $g(n)$ a simple comparison function; $c$ a constant that does not depend on $n$.",
+            "Example: P grows from 1.26 million to 200 million rows (159×):",
+            "$$\\begin{array}{lcccc} \\textsf{Complexity} & O(1) & O(n) & O(n\\log n) & O(n^2) \\\\ \\hline \\textsf{time multiplier} & \\textsf{1} & \\textsf{159} & \\approx216 & \\approx25{,}000 \\end{array}$$",
+            "Key point: Big-O drops the constant. A Python loop and a numpy call are both $O(n)$ for a sum and differ by about 28× (14.6 ms vs 0.52 ms on 1 million numbers). Complexity decides whether it finishes; the constant decides how long it takes. Runtime sets how many ideas can be tested in a day."
+          ],
+          "cards": [
+            "BAG-E-05"
+          ]
+        },
+        {
+          "t": "Sorting",
+          "d": [
+            "Lower bound: sorting by comparisons must tell apart $n!$ orders and each comparison halves the candidates at best, so the worst case needs at least $\\log_2(n!)$ comparisons, which is of order $n\\log n$.",
+            "$$\\begin{array}{llll} \\textsf{Algorithm} & \\textsf{average} & \\textsf{worst} & \\textsf{stable} \\\\ \\hline \\textsf{quicksort} & n\\log n & n^2 & \\textsf{no} \\\\ \\textsf{mergesort} & n\\log n & n\\log n & \\textsf{yes} \\\\ \\textsf{heapsort} & n\\log n & n\\log n & \\textsf{no} \\end{array}$$",
+            "Stable: equal keys keep their original order. Sorting by several columns in turn relies on it.",
+            "Python's sorted and list.sort use Timsort (merge sort plus insertion sort): worst case $O(n\\log n)$, close to $O(n)$ on data with sorted runs. Measured on 1 million floats: 0.246 s in random order, 0.026 s already sorted.",
+            "Example: $n=5000$: $\\log_2(5000!)\\approx54{,}233$, $n\\log_2n\\approx61{,}439$, $n^2=25{,}000{,}000$."
+          ],
+          "cards": [
+            "BAG-E-05"
+          ]
+        },
+        {
+          "t": "Hash tables: dict and set",
+          "d": [
+            "Hashable: an object with a hash code that never changes and an equality test; equal objects must have equal hash codes. Numbers and strings are; a tuple is if all its items are; a list is not.",
+            "Lookup: compute the key's hash, turn it into a position in a table, and find the match within a few tries, even with millions of keys.",
+            "$$\\begin{array}{lcc} \\textsf{Operation} & \\textsf{average} & \\textsf{worst} \\\\ \\hline \\textsf{key in dict, x in set} & O(1) & O(n) \\\\ \\textsf{x in list} & O(n) & O(n) \\end{array}$$",
+            "Example (P): each day check 5,000 tickers against a 5,000-name universe, for 5,000 days. With a list: about 7.7 minutes. With a set: about 0.7 s.",
+            "Costs: more memory (the table is kept at least one third empty and is rebuilt as it fills); worst case $O(n)$ if many keys collide (forcing collisions, doubling the keys roughly quadruples build time).",
+            "Key point: say \"$O(1)$ on average, $O(n)$ worst case, trading memory for speed\". A membership test against a list inside a loop is the classic accidental $O(n^2)$."
+          ],
+          "cards": [
+            "BAG-E-05"
+          ]
+        },
+        {
+          "t": "Rolling windows and the running sum",
+          "d": [
+            "Rolling mean over $w$ periods: $m_i=\\frac1w\\sum_{j=i-w+1}^{i}x_j$. s.rolling(w).mean() computes it.",
+            "Missing values: by default every value in the window must be present; min_periods=m outputs once at least $m$ are. Input 1, 2, NaN, 4, 5, 6 with $w=3$: the default gives NaN five times and then 5.0; min_periods=1 gives 1.0, 1.5, 1.5, 3.0, 4.5, 5.0.",
+            "Running sum: $$S_i=S_{i-1}+x_i-x_{i-w},\\qquad m_i=\\frac{S_i}{w}$$ one addition and one subtraction per step, so $O(n)$ instead of the naive $O(nw)$. With NaNs also keep a count of non-missing values as the denominator.",
+            "$$\\begin{array}{lcc} \\textsf{200,000 points} & w=20 & w=250 \\\\ \\hline \\textsf{slice and sum each window} & 0.057\\textsf{ s} & 0.308\\textsf{ s} \\\\ \\textsf{running sum in Python} & 0.032\\textsf{ s} & 0.032\\textsf{ s} \\\\ \\textsf{pandas rolling} & 0.0035\\textsf{ s} & 0.0035\\textsf{ s} \\end{array}$$",
+            "Key point: in production use pandas' rolling (same idea, tested). Write your own only for what it lacks: rolling median with two heaps, rolling max with a monotone deque."
+          ],
+          "cards": [
+            "BAG-E-06"
+          ]
+        },
+        {
+          "t": "Floating-point drift: Kahan summation",
+          "d": [
+            "Problem: floats carry about 16 significant digits; repeated add and subtract accumulates the bits lost at each rounding, more so with large values.",
+            "Kahan: keep the sum $s$ and a correction $c$ (start at 0). For each new value $v$: $$y=v-c,\\qquad t=s+y,\\qquad c=(t-s)-y,\\qquad s=t$$",
+            "Symbols: $y$ the value corrected for the previous error; $t$ the new rounded sum; $(t-s)-y$ the bits just lost, carried into the next step.",
+            "$$\\begin{array}{lc} \\textsf{Method (10 million values near } 10^8,\\ w=20) & \\textsf{error in the last mean} \\\\ \\hline \\textsf{naive running sum} & 3.0\\times10^{-5} \\\\ \\textsf{Kahan running sum} & \\textsf{0} \\\\ \\textsf{pandas rolling} & \\textsf{0} \\\\ \\textsf{cumulative sum, then differences} & 1.0\\times10^{-3} \\end{array}$$",
+            "Key points: pandas' rolling sums use Kahan. The cumulative-sum trick looks vectorized but is the least accurate (it subtracts two huge numbers). A convolution computes a length-$w$ dot product at every position: it is $O(nw)$, not a running sum."
+          ],
+          "cards": [
             "BAG-E-06"
           ]
         }
@@ -61,18 +211,80 @@
       "h": "Python semantics",
       "items": [
         {
-          "t": "Copies",
+          "t": "Names, identity, aliases",
           "d": [
-            "Assignment shares; copy.copy copies the outer container only; copy.deepcopy recurses. Mutable defaults persist across calls."
+            "Answers: what does b = a do?",
+            "Assignment evaluates the right side to an object and binds the name to it. A variable is a label on an object, not a box holding data; one object can carry several labels.",
+            "Identity: a is b checks whether two names refer to the same object. Equality: a == b compares values. Two names for one object are aliases.",
+            "Example (T): alias = cfg; alias[\"universe\"].append(\"TSLA\"); now cfg[\"universe\"] is ['AAPL', 'MSFT', 'TSLA']. Nothing was copied.",
+            "$$\\begin{array}{lccl} \\textsf{Code} & == & \\textsf{is} & \\textsf{Meaning} \\\\ \\hline \\textsf{alias = cfg} & \\textsf{True} & \\textsf{True} & \\textsf{the same object} \\\\ \\textsf{a new dict with the same contents} & \\textsf{True} & \\textsf{False} & \\textsf{another object, equal value} \\end{array}$$",
+            "Key point: lists, dicts, arrays and DataFrames are mutable (changeable in place); str, tuple, int are not. Use is only for None."
           ],
           "cards": [
             "BAG-E-07"
           ]
         },
         {
-          "t": "Lazy iteration",
+          "t": "Shallow vs deep copy",
           "d": [
-            "Iterator: __iter__ / __next__ / StopIteration. Generator: yield, pauses with state. Single pass, no indexing."
+            "Containers hold references to objects. Shallow copy (copy.copy, list(x), dict(x), x[:]): a new outer container holding the same inner objects. Deep copy (copy.deepcopy): inner objects are copied too, recursively.",
+            "$$\\begin{array}{lcc} \\textsf{Check (T's config)} & \\textsf{shallow copy } c & \\textsf{deep copy } c \\\\ \\hline c \\textsf{ is cfg} & \\textsf{False} & \\textsf{False} \\\\ \\textsf{inner list is the same object} & \\textsf{True} & \\textsf{False} \\\\ \\textsf{cfg changes after appending to } c\\textsf{'s list} & \\textsf{yes} & \\textsf{no} \\\\ \\textsf{cfg changes after } c[\\textsf{lookback}]=60 & \\textsf{no} & \\textsf{no} \\end{array}$$",
+            "Relationship: after a shallow copy, changing a shared inner object in place reaches the original; rebinding a key to a new value does not.",
+            "Key points: a tuple can hold a mutable item, which can still change. df.copy(deep=True) copies the data and index but not Python objects stored inside cells. A deep copy can be too deep (external resources, singletons)."
+          ],
+          "cards": [
+            "BAG-E-07"
+          ]
+        },
+        {
+          "t": "Functions and shared objects",
+          "d": [
+            "Call by sharing: a parameter is an alias of the argument. A function can change a mutable object passed in; it cannot rebind the caller's name.",
+            "Example: a function that does d[\"ret\"] = d[\"ret\"] - d[\"ret\"].mean() changes the caller's table: [0.01, -0.02, 0.03] becomes [0.0033, -0.0267, 0.0233].",
+            "Mutable default: a default value is created once, when the function is defined. def add_ticker(t, universe=[]) returns ['AAPL'] on the first call and ['AAPL', 'MSFT'] on the second: the list persists between calls. Standard pattern: default None, and create the list inside.",
+            "Defensive copy: unless a function is meant to change what it receives, copy it before storing or modifying it.",
+            "Key point: habits that prevent these bugs: copy at function boundaries, immutable configs (frozen dataclass, tuples), functions that return new objects."
+          ],
+          "cards": [
+            "BAG-E-07"
+          ]
+        },
+        {
+          "t": "Views and chained assignment",
+          "d": [
+            "A numpy basic slice is a view: it shares memory with the original. arr = np.arange(10); s = arr[5:8]; s[:] = 64 changes arr to 0 1 2 3 4 64 64 64 8 9. Selecting with a list of positions returns a copy.",
+            "pandas chained assignment df[\"ret\"][0] = 99.0 is two operations; whether the intermediate object is a view or a copy is not guaranteed.",
+            "$$\\begin{array}{lcl} \\textsf{pandas version} & \\textsf{value in df afterwards} & \\textsf{Message} \\\\ \\hline \\textsf{2.2} & 99.0 \\textsf{ (original changed)} & \\textsf{warning} \\\\ \\textsf{3.0} & 0.01 \\textsf{ (unchanged)} & \\textsf{error raised} \\end{array}$$",
+            "Relationship: from pandas 3.0 copy-on-write is the default, so anything obtained by indexing behaves like a copy. The same line gives opposite results across versions.",
+            "Key point: assign in one step with df.loc[row, col] = v, and record the library versions with every result."
+          ],
+          "cards": [
+            "BAG-E-07"
+          ]
+        },
+        {
+          "t": "Iterables, iterators, generators",
+          "d": [
+            "Answers: when data does not fit in memory, how do you take one piece at a time?",
+            "Iterable: anything iter() can turn into an iterator. Iterator: an object with __next__ (returns the next item, raises StopIteration at the end) and __iter__ (returns itself).",
+            "Generator function: a function containing yield. Calling it returns a generator (an iterator); each next() runs the body to the next yield, hands out that value and pauses with its local variables intact.",
+            "Example: g = (x for x in [1, 2, 3]); sum(g) is 6, and sum(g) again is 0. An iterator is single-pass: no reset, no indexing. To start over, build it again.",
+            "Key point: a for loop is iter() once and then next() until StopIteration."
+          ],
+          "cards": [
+            "BAG-E-08"
+          ]
+        },
+        {
+          "t": "Lazy evaluation and chunked files",
+          "d": [
+            "Lazy: produce values only when asked. Eager: compute all at once.",
+            "$$\\begin{array}{lcc} \\textsf{Sum of } x^2 \\textsf{ for 1 million } x & \\textsf{object size} & \\textsf{peak memory} \\\\ \\hline \\textsf{list first, then sum} & 8.4\\textsf{ MB} & \\approx40.4\\textsf{ MB} \\\\ \\textsf{generator into sum} & 200\\textsf{ bytes} & 464\\textsf{ bytes} \\end{array}$$",
+            "Relationship: eager memory grows with the data; lazy memory depends only on the piece in hand.",
+            "Files: pd.read_csv(path, chunksize=k) returns an iterator of tables of at most $k$ rows. Clean each chunk in a generator and aggregate per chunk.",
+            "Example (VWAP per day from 10,000 trades read in 10 chunks): $\\mathrm{VWAP}_d=\\sum p_iq_i\\big/\\sum q_i$.",
+            "$$\\begin{array}{lc} \\textsf{Approach} & \\textsf{deviation from the exact VWAP} \\\\ \\hline \\textsf{sum } p_iq_i \\textsf{ and } q_i \\textsf{ per chunk, add, then divide} & \\textsf{0} \\\\ \\textsf{average the 10 chunk VWAPs} & \\textsf{0.0019} \\end{array}$$",
+            "Key point: chunking is exact only for additive quantities (sums, counts). Split ratios and means into additive numerators and denominators. Other uses: event-by-event backtests, file-by-file documents."
           ],
           "cards": [
             "BAG-E-08"
@@ -84,31 +296,130 @@
       "h": "SQL & data hygiene",
       "items": [
         {
-          "t": "Window functions",
+          "t": "Window functions and LAG",
           "d": [
-            "LAG(x) OVER (PARTITION BY ticker ORDER BY date); NTILE(10) / PERCENT_RANK() OVER (PARTITION BY date ORDER BY signal DESC)."
+            "Answers: what is each stock's previous close?",
+            "A window function computes a value for each row over a window OVER (PARTITION BY p ORDER BY o) without collapsing rows (GROUP BY returns one row per group). LAG(x) is the value of x in the previous row of the same partition; NULL for the first row.",
+            "SELECT ticker, date, close, LAG(close) OVER (PARTITION BY ticker ORDER BY date) AS prev_close, close / LAG(close) OVER (PARTITION BY ticker ORDER BY date) - 1 AS ret FROM prices. pandas: groupby(\"ticker\")[\"close\"].shift(1).",
+            "$$\\begin{array}{llcccc} \\textsf{ticker} & \\textsf{date} & \\textsf{close} & \\textsf{LAG} & \\textsf{ret} & \\textsf{days since previous row} \\\\ \\hline \\textsf{AAPL} & 11\\textsf{-}02 & \\textsf{100.00} & \\textsf{NULL} & \\textsf{NULL} & \\textsf{-} \\\\ \\textsf{AAPL} & 11\\textsf{-}03 & \\textsf{102.00} & \\textsf{100.00} & \\textsf{+2.00\\%} & \\textsf{1} \\\\ \\textsf{AAPL} & 11\\textsf{-}05 & \\textsf{99.96} & \\textsf{102.00} & \\textsf{-2.00\\%} & \\textsf{2} \\\\ \\textsf{MSFT} & 11\\textsf{-}02 & \\textsf{400} & \\textsf{NULL} & \\textsf{NULL} & \\textsf{-} \\\\ \\textsf{MSFT} & 11\\textsf{-}03 & \\textsf{404} & \\textsf{400} & \\textsf{+1.00\\%} & \\textsf{1} \\\\ \\textsf{MSFT} & 11\\textsf{-}03 & \\textsf{404} & \\textsf{404} & \\textsf{0.00\\%} & \\textsf{0} \\\\ \\textsf{MSFT} & 11\\textsf{-}04 & \\textsf{398} & \\textsf{404} & \\textsf{-1.49\\%} & \\textsf{1} \\end{array}$$",
+            "Key points: LAG is the previous row, not the previous trading day (AAPL's $-2.00\\%$ spans two days): join a trading calendar or record the gap. Without PARTITION BY, MSFT's first row would use AAPL's last close: $400/99.96-1=300.2\\%$. A duplicate row creates a fake 0 return: find them with GROUP BY ticker, date HAVING COUNT(*) > 1. Integer columns can truncate on division: write close * 1.0 / ...."
           ],
           "cards": [
-            "BAG-E-09",
+            "BAG-E-09"
+          ]
+        },
+        {
+          "t": "Ranking functions",
+          "d": [
+            "Within a partition of $n$ rows sorted by ORDER BY: let $m$ = rows strictly ahead of a row, $m_d$ = distinct values ahead. $$\\mathrm{RANK}=m+1,\\qquad \\mathrm{DENSE\\_RANK}=m_d+1,\\qquad \\mathrm{PERCENT\\_RANK}=\\frac{\\mathrm{RANK}-1}{n-1}$$ ROW_NUMBER numbers rows 1 to $n$, in arbitrary order among ties.",
+            "Example (T's signals, $n=24$ after dropping the NULL, highest first):",
+            "$$\\begin{array}{lccccc} \\textsf{ticker} & \\textsf{signal} & \\textsf{ROW\\_NUMBER} & \\textsf{RANK} & \\textsf{DENSE\\_RANK} & \\textsf{PERCENT\\_RANK} \\\\ \\hline \\textsf{S01} & \\textsf{0.90} & \\textsf{1} & \\textsf{1} & \\textsf{1} & \\textsf{0} \\\\ \\textsf{S02} & \\textsf{0.85} & \\textsf{2} & \\textsf{2} & \\textsf{2} & \\textsf{0.0435} \\\\ \\textsf{S03} & \\textsf{0.80} & \\textsf{3} & \\textsf{3} & \\textsf{3} & \\textsf{0.0870} \\\\ \\textsf{S04} & \\textsf{0.80} & \\textsf{4} & \\textsf{3} & \\textsf{3} & \\textsf{0.0870} \\\\ \\textsf{S05} & \\textsf{0.80} & \\textsf{5} & \\textsf{3} & \\textsf{3} & \\textsf{0.0870} \\\\ \\textsf{S06} & \\textsf{0.70} & \\textsf{6} & \\textsf{6} & \\textsf{4} & \\textsf{0.2174} \\end{array}$$",
+            "Five stocks are strictly ahead of S06, so RANK is 6 (4 and 5 are skipped); three distinct values are ahead, so DENSE_RANK is 4."
+          ],
+          "cards": [
             "BAG-E-10"
           ]
         },
         {
-          "t": "Duplicates",
+          "t": "NTILE and three top-decile rules",
           "d": [
-            "Check key uniqueness on both sides; cause is usually versions or IDs; fix with a point-in-time rule, never blind drop_duplicates."
+            "NTILE(k) cuts the sorted rows into $k$ buckets as equal in size as possible: with $n=qk+r$, the first $r$ buckets have $q+1$ rows and the rest $q$. It looks at row positions only, not at ties.",
+            "Example: $n=24$, $k=10$: $24=2\\times10+4$, so four buckets of 3 and six of 2. Bucket 1 = S01, S02, S03; S04 and S05 go to bucket 2 although they score the same as S03.",
+            "$$\\begin{array}{llcl} \\textsf{Rule} & \\textsf{Selected} & \\textsf{Count} & \\textsf{Ties} \\\\ \\hline \\textsf{NTILE(10) = 1} & \\textsf{S01 to S03} & \\textsf{3} & \\textsf{split} \\\\ \\textsf{PERCENT\\_RANK at most 0.1} & \\textsf{S01 to S05} & \\textsf{5} & \\textsf{kept together} \\\\ \\textsf{RANK at most } \\lceil0.1n\\rceil=3 & \\textsf{S01 to S05} & \\textsf{5} & \\textsf{kept together} \\end{array}$$",
+            "Relationship: NTILE fixes the bucket size and splits ties arbitrarily; RANK-type rules treat equal scores equally and let the size float. It is a design choice: pick one and put it in the config.",
+            "Key points: under ties NTILE and ROW_NUMBER depend on the database's internal order; add a deterministic second sort key (ORDER BY signal DESC, ticker). Drop NULLs first (where they sort differs by database). Filter to that date's universe before ranking, or deciles are computed on the wrong set."
+          ],
+          "cards": [
+            "BAG-E-10"
+          ]
+        },
+        {
+          "t": "Why a join adds rows",
+          "d": [
+            "Rows in an inner join = $\\sum_kn_L(k)\\,n_R(k)$ over key values $k$.",
+            "$$\\begin{array}{lccc} \\textsf{Type} & \\textsf{left key unique} & \\textsf{right key unique} & \\textsf{rows per key} \\\\ \\hline \\textsf{one-to-one} & \\textsf{yes} & \\textsf{yes} & \\textsf{1} \\\\ \\textsf{many-to-one} & \\textsf{no} & \\textsf{yes} & n_L(k) \\\\ \\textsf{many-to-many} & \\textsf{no} & \\textsf{no} & n_L(k)\\,n_R(k) \\end{array}$$",
+            "Example (T): 5 AAPL price rows and 3 AAPL fundamentals rows (Q2 original, Q2 restated, Q3) joined on ticker give $5\\times3=15$ rows. The join was meant to be many-to-one and is many-to-many.",
+            "Debugging order: check key uniqueness on both sides (duplicated(['ticker','date']).sum()) and look at the duplicated rows; compare row counts; add validate='m:1' so the merge fails on the spot.",
+            "Usual causes: several versions of one period (original and restated), several filing dates, annual and quarterly records together, share classes, recycled tickers. Use permanent security identifiers."
           ],
           "cards": [
             "BAG-E-11"
           ]
         },
         {
-          "t": "Reproducibility",
+          "t": "Point-in-time matching",
           "d": [
-            "Code, data version, config, environment, seeds, experiment log; pure-function pipeline."
+            "Rule: for a price date $t$, use the latest record already published: the row with the largest filing date not after $t$. In pandas: pd.merge_asof(prices, fund, left_on='date', right_on='filing_date', by='ticker').",
+            "$$\\begin{array}{lccc} \\textsf{Price date} & \\textsf{drop duplicates, keep last} & \\textsf{keep first} & \\textsf{as-of match} \\\\ \\hline 07\\textsf{-}30 & \\textsf{1.60} & \\textsf{1.40} & \\textsf{NaN (nothing published)} \\\\ 07\\textsf{-}31 & \\textsf{1.60} & \\textsf{1.40} & \\textsf{1.40} \\\\ 09\\textsf{-}14 & \\textsf{1.60} & \\textsf{1.40} & \\textsf{1.40} \\\\ 09\\textsf{-}15 & \\textsf{1.60} & \\textsf{1.40} & \\textsf{1.45} \\\\ 10\\textsf{-}30 & \\textsf{1.60} & \\textsf{1.40} & \\textsf{1.60} \\end{array}$$",
+            "Relationship: both drop-duplicates variants restore the row count, but keeping the last uses in July a number published in October, and keeping the first uses on 07-30 a number published on 07-31 and never updates. Only matching on the publication date gives the data visible at the time.",
+            "Key point: never fix a row count with a blind drop_duplicates. Equal dates match by default: for after-close releases exclude exact matches or shift the publication date one day."
+          ],
+          "cards": [
+            "BAG-E-11"
+          ]
+        },
+        {
+          "t": "Seeds and hidden randomness",
+          "d": [
+            "Answers: how do the same inputs give the same outputs?",
+            "Pseudorandom numbers come from a deterministic algorithm: the seed sets the starting state, each draw advances the state. Same seed, same sequence.",
+            "$$\\begin{array}{llc} \\textsf{Approach} & \\textsf{extra random call elsewhere} & \\textsf{strategy's draws} \\\\ \\hline \\textsf{global seed} & \\textsf{no} & 0.4967,\\ -0.1383,\\ 0.6477 \\\\ \\textsf{global seed} & \\textsf{yes} & -1.1119,\\ 0.3189,\\ 0.2790 \\\\ \\textsf{own generator, passed in} & \\textsf{yes} & \\textsf{unchanged} \\end{array}$$",
+            "Relationship: a global seed shares one state with all code, so any extra draw shifts everything after it. Create a generator (np.random.default_rng(seed)) and pass it to the functions that need it.",
+            "Two more sources: set order of strings changes between runs (sort a universe stored as a set before use); floating-point addition is not associative, so parallel sums differ in the last digits (compare with a tolerance)."
           ],
           "cards": [
             "BAG-E-12"
+          ]
+        },
+        {
+          "t": "Experiment log and pipeline design",
+          "d": [
+            "A backtest is a simulation of what would have happened, not an experiment. Being able to rerun it exactly is necessary; it is not evidence that the result is real.",
+            "$$\\begin{array}{ll} \\textsf{Field} & \\textsf{Content} \\\\ \\hline \\textsf{code} & \\textsf{commit hash} \\\\ \\textsf{data} & \\textsf{snapshot date, file hash, as-of date of queries} \\\\ \\textsf{config} & \\textsf{universe, dates, costs, ranking rule} \\\\ \\textsf{environment} & \\textsf{lock file hash (library versions change results)} \\\\ \\textsf{seed} & \\textsf{the integer given to the generator} \\\\ \\textsf{results} & \\textsf{Sharpe, turnover, drawdown; failed runs too} \\end{array}$$",
+            "Relationship: the seed makes one run repeatable; the log tells you how many runs there were, which is what is needed to judge whether the best one is luck.",
+            "Design: load → features → signal → portfolio → evaluation as pure functions (same input, same output); no global mutable state, no \"today\" in the code, no live API calls; every parameter in a config file saved with the results."
+          ],
+          "cards": [
+            "BAG-E-12"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "Rows vs days",
+          "d": [
+            "shift(k), pct_change(k), LAG and rolling(w) count rows. They mean trading days only on a complete calendar."
+          ],
+          "cards": []
+        },
+        {
+          "t": "is vs ==",
+          "d": [
+            "is compares identity (same object); == compares value. A copy is equal but not identical."
+          ],
+          "cards": []
+        },
+        {
+          "t": "RANK vs PERCENT_RANK",
+          "d": [
+            "RANK is an integer; PERCENT_RANK is in $[0,1]$. A 0.1 threshold works on PERCENT_RANK only; with RANK compare against $\\lceil0.1n\\rceil$."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Source errata",
+          "d": [
+            "Q67: the reference answer applies a 0.1 threshold to RANK(); that selects nothing (see above).",
+            "Q60: it says concat does no key matching; it aligns labels on the other axis.",
+            "Q63: it says a convolution uses the running-sum algorithm; it does not (it is $O(nw)$)."
+          ],
+          "cards": [
+            "BAG-E-10",
+            "BAG-E-03",
+            "BAG-E-06"
           ]
         }
       ]
@@ -141,7 +452,7 @@
         "(3) With 1–2 names std is NaN or 0: set z to 0 (or NaN) when n < 5 or sd == 0, and record the rule.",
         "(4) Mean and sd are themselves hit by outliers: winsorise by date first, then z-score within sector, then clip at ±3 (or use ranks or median/MAD). Winsorise before or after neutralisation give different results: fix one order in advance."
       ],
-      "pit": "",
+      "pit": "With $n$ names the largest possible $|z|$ is $(n-1)/\\sqrt n$ (1.79 for 5, 2.85 for 10), so clipping at ±3 never fires in small groups. An outlier's harm is inflating the sd and flattening the rest.",
       "src": "Q59",
       "seen": []
     },
@@ -151,11 +462,11 @@
       "k": "merge, join, concat",
       "q": "(1) What does each of merge, join, concat and groupby do? Give an investment-data example for each. (2) What check prevents the most common merge bug? (3) How do you attach fundamentals point-in-time?",
       "pts": [
-        "(1) merge: relational join on key columns (prices + fundamentals on ticker, date). join: same, on the index (two date-indexed wide tables side by side). concat: stack along an axis without key matching (yearly panel files). groupby: split-apply-combine (daily sector mean return, within-sector rank).",
+        "(1) merge: relational join on key columns (prices + fundamentals on ticker, date). join: same, on the index (two date-indexed wide tables side by side). concat: stack along an axis; no row-by-row key matching, but labels on the other axis are aligned (yearly panel files). groupby: split-apply-combine (daily sector mean return, within-sector rank).",
         "(2) Row counts before and after, and validate='m:1' (raises if the right-hand keys are not unique).",
         "(3) pd.merge_asof(prices, fund, left_on='date', right_on='announce_date', by='ticker', direction='backward'): latest value already published (both sorted by date)."
       ],
-      "pit": "",
+      "pit": "merge_asof matches equal dates by default. For an announcement made after the close that is look-ahead: use allow_exact_matches=False or shift the announcement date by one day.",
       "src": "Q60",
       "seen": []
     },
@@ -255,7 +566,7 @@
       "pts": [
         "(1) WITH ranked AS (SELECT s.date, s.ticker, s.signal, NTILE(10) OVER (PARTITION BY s.date ORDER BY s.signal DESC) AS decile FROM signals s JOIN universe u ON u.ticker = s.ticker AND u.date = s.date WHERE s.signal IS NOT NULL) SELECT date, ticker, signal FROM ranked WHERE decile = 1;",
         "(2) Before ranking, using that date's universe: otherwise deciles are computed on the wrong set and survivorship creeps in.",
-        "(3) NTILE splits equal values arbitrarily across adjacent buckets (non-deterministic). Use PERCENT_RANK() or RANK() with a threshold so ties move together, or add a deterministic tie-break (ticker).",
+        "(3) NTILE splits equal values arbitrarily across adjacent buckets (non-deterministic). Use PERCENT_RANK() <= 0.1, or RANK() <= CEIL(0.1 * n), so ties move together, or add a deterministic tie-break (ticker).",
         "(4) Exclude them first; databases differ on where NULLs sort."
       ],
       "pit": "",
