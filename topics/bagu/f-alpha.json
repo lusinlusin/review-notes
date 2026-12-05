@@ -7,24 +7,21 @@
         {
           "t": "What this topic is about",
           "d": [
-            "Every question here is about one object: a signal that ranks stocks today by how much they should outperform over the next period. The topic asks how to find one, how to tell whether it is real, and whether it makes money after trading it.",
-            "The questions come in four stages. Each section below answers one or more of them:",
+            "Every question is about one object: a signal that ranks stocks today by how much they should outperform next period. The topic asks how to find one, how to tell whether it is real, and whether it makes money after trading it.",
             "$$\\begin{array}{lll} \\textsf{Stage} & \\textsf{Question} & \\textsf{Sections} \\\\ \\hline \\textsf{1} & \\textsf{Is the backtest wrong?} & \\textsf{Backtest biases} \\\\ \\textsf{2} & \\textsf{Is the effect real?} & \\textsf{Validating results, Signal metrics, Diagnosing signals} \\\\ \\textsf{3} & \\textsf{Can it be traded?} & \\textsf{Costs \\& capacity} \\\\ \\textsf{4} & \\textsf{Does it add anything?} & \\textsf{Combining \\& new data} \\end{array}$$",
-            "The order matters: stage 1 is cheapest and catches the commonest mistakes, so it comes first. \"Research workflow\" is the whole path written as a checklist."
+            "Stage 1 is the cheapest and catches the commonest mistakes, so it comes first. \"Research workflow\" is the whole path as a checklist.",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
           ],
-          "cards": [
-            "BAG-F-01",
-            "BAG-F-06"
-          ]
+          "cards": []
         },
         {
-          "t": "Running example: signal S",
+          "t": "Four running examples",
           "d": [
-            "Used in every section so the numbers connect.",
-            "Idea: analysts revise earnings forecasts slowly and investors under-react to revisions. S = z-score of the 3-month change in the consensus EPS forecast.",
-            "Setting: universe of $N=1000$ liquid stocks, rebalanced monthly, target = next-month return, sample $T=180$ months (15 years).",
-            "In-sample results: monthly rank IC with mean $0.03$ and standard deviation $0.05$; long-short book with gross return 8% a year and vol 4%, so gross Sharpe $=8/4=2.0$.",
-            "Costs (assumed): the book trades 10× its capital a year at 10 bp per unit traded, i.e. 1% a year."
+            "Signal X (is it real?): 3 years of daily data ($T=756$), in-sample annual Sharpe 2.0, the best of $N=100$ variants tried.",
+            "Signal A (metrics, diagnosis, turnover): 500 stocks, monthly rebalancing, 10 years (120 months). Monthly IC has mean 0.03 and standard deviation 0.10; the signal's month-to-month autocorrelation is 0.9; gross alpha 4% a year; 300 small caps and 200 large caps.",
+            "Strategy M (costs, capacity, decay): 500 stocks, each with average daily volume (ADV) of USD 20M and daily vol 2%; trades 20% of gross market value (GMV) a day; gross return 8% of GMV a year with vol 4% (gross Sharpe 2); slippage 2.5 bp; daily IC 0.02 with a half-life of 5 days.",
+            "Dataset V (new data): a vendor's alternative dataset covering 1000 stocks, monthly, 2006–2025.",
+            "Numbers marked \"simulated\" come from Monte Carlo runs; all others follow from the formulas shown."
           ],
           "cards": []
         }
@@ -34,11 +31,26 @@
       "h": "Research workflow",
       "items": [
         {
+          "t": "What a backtest is and is not",
+          "d": [
+            "Answers: what can a good backtest number prove?",
+            "A backtest is a historical simulation of how a strategy would have performed. It is a hypothetical, not an experiment: history ran once and nothing can be held fixed, so it proves no cause.",
+            "Its use: a sanity check on sizing, turnover, resilience to costs, behaviour in a given scenario. Its purpose is to discard bad models, not to improve them: adjusting a model to its backtest is how overfitting happens.",
+            "$$\\begin{array}{lll} \\textsf{Segment} & \\textsf{Period} & \\textsf{Use} \\\\ \\hline \\textsf{in-sample} & \\textsf{past} & \\textsf{repeated testing, adding and dropping features} \\\\ \\textsf{out-of-sample} & \\textsf{recent past} & \\textsf{test the chosen model once} \\\\ \\textsf{live} & \\textsf{after deployment} & \\textsf{collected in real time} \\end{array}$$",
+            "Example (X): if the last of the 3 years was already used to discard 99 variants, it is no longer out-of-sample.",
+            "Key point: a model that fails out-of-sample and is then reworked on the same data has turned the out-of-sample period into in-sample data."
+          ],
+          "cards": [
+            "BAG-F-06",
+            "BAG-F-01"
+          ]
+        },
+        {
           "t": "The research pipeline",
           "d": [
-            "Question: in what order do you build and test an idea so that the result means something?",
-            "$$\\begin{array}{ll} \\textsf{Step} & \\textsf{What you decide (S)} \\\\ \\hline \\textsf{Hypothesis} & \\textsf{under-reaction to revisions} \\\\ \\textsf{Data} & \\textsf{revision dates as first seen in the database} \\\\ \\textsf{Feature} & \\textsf{3-month change, z-scored by date} \\\\ \\textsf{Target} & \\textsf{next-month return, from the next open} \\\\ \\textsf{Baselines} & \\textsf{momentum, earnings surprise} \\\\ \\textsf{Validation} & \\textsf{quintile returns, IC, walk-forward} \\\\ \\textsf{Portfolio} & \\textsf{neutralise, size, rebalance} \\\\ \\textsf{Costs} & \\textsf{turnover, impact, capacity} \\\\ \\textsf{Robustness} & \\textsf{subperiods, sizes, parameters} \\\\ \\textsf{Monitoring} & \\textsf{live IC, switch-off rule} \\end{array}$$",
-            "Why fix the definition first: every later choice you make after seeing results is another test. Write down the main definition and the pass bar before running anything, and log every variant you try."
+            "Answers: in what order do you build and test an idea so that the result means something?",
+            "$$\\begin{array}{ll} \\textsf{Step} & \\textsf{What you fix} \\\\ \\hline \\textsf{hypothesis} & \\textsf{who is wrong or paid for risk; why it is not arbitraged away} \\\\ \\textsf{data} & \\textsf{point-in-time: coverage, history, release times, revisions} \\\\ \\textsf{feature} & \\textsf{one main definition} \\\\ \\textsf{target} & \\textsf{horizon; raw, industry-adjusted or residual return; decision time and fill price} \\\\ \\textsf{baselines} & \\textsf{known related factors; a simple version of the idea} \\\\ \\textsf{validation} & \\textsf{quantile returns, IC with robust } t\\textsf{, walk-forward} \\\\ \\textsf{portfolio} & \\textsf{neutralization, sizing, rebalancing} \\\\ \\textsf{costs} & \\textsf{turnover, impact, capacity} \\\\ \\textsf{robustness} & \\textsf{subperiods, sizes, parameters, decay} \\\\ \\textsf{monitoring} & \\textsf{live IC, switch-off rule} \\end{array}$$",
+            "Key points: study what the features explain before backtesting; the backtest comes last and only discards. Write the main definition and the pass bar before running anything, and log every variant tried: each choice made after seeing results is another test."
           ],
           "cards": [
             "BAG-F-01"
@@ -47,10 +59,12 @@
         {
           "t": "Why baselines",
           "d": [
-            "Question: how do you know a complex model added something?",
+            "Answers: how do you know a complex model added something?",
             "Value of complexity = performance of the complex model − performance of the simple baseline, both out of sample under the same protocol.",
-            "Example: a neural net on 50 features gets OOS rank IC 0.032; plain momentum gets 0.030. The net added 0.002, not 0.032.",
-            "Debugging use: if the simple baseline is also suspiciously good, the problem is in the data or the alignment, not the model."
+            "Example (V with 9 useless features, true $R^2$ about 1%; simulated, 2000 training points):",
+            "$$\\begin{array}{lcc} \\textsf{Model} & \\textsf{training } R^2 & \\textsf{test } R^2 \\\\ \\hline \\textsf{predict the mean} & \\textsf{0\\%} & \\textsf{-0.04\\%} \\\\ \\textsf{linear regression} & \\textsf{1.3\\%} & \\textsf{0.50\\%} \\\\ \\textsf{nearest neighbours, } K=10 & \\textsf{11.1\\%} & \\textsf{-9.1\\%} \\\\ \\textsf{cubic polynomial} & \\textsf{14.7\\%} & \\textsf{-20.3\\%} \\\\ \\textsf{gradient boosting, 300 trees} & \\textsf{51.1\\%} & \\textsf{-9.4\\%} \\end{array}$$",
+            "Relationship: training fit rises with flexibility; test fit peaks at the simplest real model. Without the baseline rows, 51% would look like success.",
+            "Other uses: a baseline that is also suspiciously good points to a data or alignment problem; it explains what the complex model is doing; the increment must pay for maintenance, compute and model risk."
           ],
           "cards": [
             "BAG-F-02"
@@ -64,11 +78,13 @@
         {
           "t": "Look-ahead bias",
           "d": [
-            "Question: did the backtest use anything you could not have known at the time you traded?",
-            "Key idea: every number has two dates. The period it describes, and the moment it became public. A backtest may use only values whose public date is before the trade.",
-            "Example: Q4 results describe the period ending Dec 31 but are published around mid-February. A backtest that uses them on Dec 31 trades on information six weeks early.",
-            "For S: a revision must be dated when it entered the database, not when the analyst says it was made. Late-arriving records dated backwards are a classic leak.",
-            "Common entry points: fiscal-period alignment; restated data; today's index members; trading at the same close that produced the signal; z-scores or PCA fit on the whole sample; LLMs trained on later text."
+            "Answers: did the backtest use anything that was not yet known when the trade was made?",
+            "Every data point has two times: the period it describes and the moment it became knowable. A decision at time $t$ may use only data known by $t$.",
+            "Example (simulated; 500 stocks; the earnings surprise moves the price in the announcement window only, with no drift afterwards; long the top 20%, short the bottom 20%):",
+            "$$\\begin{array}{lcc} \\textsf{Alignment of the signal} & \\textsf{quarterly long-short} & \\textsf{annual Sharpe} \\\\ \\hline \\textsf{by fiscal period (window contains the announcement)} & \\textsf{1.4\\%} & \\textsf{1.65} \\\\ \\textsf{by announcement date + 1 day} & \\textsf{0} & \\textsf{0.01} \\end{array}$$",
+            "Relationship: the signal predicts nothing; the Sharpe of 1.65 comes entirely from the timestamp.",
+            "Common entry points: fiscal-period alignment; restated or backfilled values (fundamentals, macro data, estimates); today's index members used for the past; trading at the same close that produced the signal; full-sample z-scores, PCA or tuning; an LLM whose training text postdates the test.",
+            "Key point: model-level leakage has tools (purging, embargo). Pipeline-level look-ahead (alignment, universe) has none and is commoner; only data discipline prevents it."
           ],
           "cards": [
             "BAG-F-03"
@@ -77,24 +93,25 @@
         {
           "t": "Survivorship bias",
           "d": [
-            "Question: does the historical universe contain only the stocks that are still alive today?",
-            "Toy example: 100 stocks; 90 survive with average return +10%, 10 are delisted with average −60%.",
-            "$$\\text{true average}=0.9\\times10\\%+0.1\\times(-60\\%)=3\\%,\\qquad \\text{survivors only}=10\\%$$",
-            "Dropping the dead names overstates the return by 7 points. The damage is largest for strategies that buy cheap, distressed, small or levered stocks, since those are the ones that die.",
-            "Fix: a point-in-time universe that keeps dead securities, plus their delisting returns."
+            "Answers: was the sample chosen by its outcome?",
+            "Using today's universe for the past estimates $E[r\\mid\\text{survived}]$ instead of $E[r]$. Since falling stocks are the ones delisted, $E[r\\mid\\text{survived}]>E[r]$.",
+            "Example (simulated; 2000 stocks with no predictability; delisted with a $-50\\%$ final month when the price falls below 25% of its start; 10 years; about 8% delist):",
+            "$$\\begin{array}{lccc} \\textsf{Equal-weight portfolio, annual} & \\textsf{full sample} & \\textsf{survivors only} & \\textsf{bias} \\\\ \\hline \\textsf{whole market} & \\textsf{11.8\\%} & \\textsf{13.7\\%} & \\textsf{+1.9} \\\\ \\textsf{past losers (bottom 20\\%)} & \\textsf{10.7\\%} & \\textsf{15.7\\%} & \\textsf{+4.9} \\\\ \\textsf{past winners (top 20\\%)} & \\textsf{12.1\\%} & \\textsf{12.5\\%} & \\textsf{+0.4} \\end{array}$$",
+            "Relationship: the bias sits at the end that delists. The survivor sample invents a reversal premium of 3.1 points a year (losers minus winners: $-1.4$ in truth, $+3.1$ among survivors).",
+            "Key points: strategies tilted to cheap, distressed, small, levered or recent-loser stocks are hit hardest; on the short side the effect flips (missing delisted shorts understates short profits). Fix: a point-in-time universe with dead securities and their delisting returns."
           ],
           "cards": [
             "BAG-F-04"
           ]
         },
         {
-          "t": "Data snooping",
+          "t": "Data snooping and the number of trials",
           "d": [
-            "Question: how many versions were tried before this one looked good?",
-            "One honest test: $P(|t|\\ge3)\\approx0.0027$ under the null. After 200 independent null variants:",
-            "$$P(\\text{some }|t|\\ge3)=1-(1-0.0027)^{200}\\approx0.42$$",
-            "So a $t$ of 3 found after 200 tries is close to a coin flip. A Bonferroni bar for 200 tests at 5% two-sided is $|t|\\ge3.66$.",
-            "Controls: count all trials (a research log), keep an untouched holdout, raise the bar, require an economic reason, replicate elsewhere."
+            "Answers: how many versions were tried before this one looked good?",
+            "Trying many variants (definitions, parameters, periods, universes, horizons) and keeping the best turns noise into apparent alpha; the reported $t$ ignores the search.",
+            "Example (X, 100 variants): with 100 independent noise tests at 5%, the chance of at least one \"significant\" result is $1-0.95^{100}=0.994$. A Bonferroni bar for 100 tests is $|t|\\ge3.48$; X's $t$ is $2\\sqrt3=3.46$.",
+            "This is the same error as survivorship: choosing conditional on the outcome. There the stocks were chosen; here the strategy.",
+            "Controls: an untouched holdout used once; a log of every variant; a higher bar (Bonferroni, false-discovery control, deflated Sharpe); an economic reason stated first; replication in other markets, periods, data sources; a main specification fixed in advance, with robustness checks that are checks and not further selection."
           ],
           "cards": [
             "BAG-F-05"
@@ -106,11 +123,42 @@
       "h": "Validating results",
       "items": [
         {
+          "t": "How reliable is one Sharpe",
+          "d": [
+            "Answers: how much error does \"Sharpe = 2.0\" carry?",
+            "Sharpe $=\\mu/\\sigma$; annual = per-period × $\\sqrt a$ for $a$ periods a year (assumes i.i.d. returns). The $t$-stat is $\\widehat{SR}\\sqrt T$ at the data frequency, i.e. annual Sharpe × $\\sqrt{\\text{years}}$.",
+            "Example (X): daily Sharpe $2.0/\\sqrt{252}=0.126$; $t=0.126\\sqrt{756}=3.46$.",
+            "Probabilistic Sharpe ratio: probability that the true Sharpe exceeds a benchmark $SR^*$: $$\\mathrm{PSR}=\\Phi\\left[\\frac{(\\widehat{SR}-SR^*)\\sqrt{T-1}}{\\sqrt{1-\\hat\\gamma_3\\widehat{SR}+\\frac{\\hat\\gamma_4-1}{4}\\widehat{SR}^2}}\\right]$$",
+            "Symbols: $\\widehat{SR}$ at the data frequency; $\\hat\\gamma_3$ skewness; $\\hat\\gamma_4$ kurtosis (3 for a normal). It should exceed 0.95.",
+            "$$\\begin{array}{lcccc} \\textsf{Case} & \\widehat{SR} \\textsf{ (daily)} & \\textsf{T} & \\textsf{skew, kurtosis} & \\mathrm{PSR}\\ (SR^*=0) \\\\ \\hline \\textsf{X, normal} & \\textsf{0.126} & \\textsf{756} & 0,\\ 3 & \\textsf{0.9997} \\\\ \\textsf{X, left-skewed and fat-tailed} & \\textsf{0.126} & \\textsf{756} & -3,\\ 10 & \\textsf{0.9982} \\\\ \\textsf{annual Sharpe 1.0, one year} & \\textsf{0.063} & \\textsf{252} & 0,\\ 3 & \\textsf{0.841} \\end{array}$$",
+            "Key point: it corrects for a short sample and non-normal returns, not for having been picked from many tries."
+          ],
+          "cards": [
+            "BAG-F-06"
+          ]
+        },
+        {
+          "t": "Deflated Sharpe: pricing in the search",
+          "d": [
+            "Replace the benchmark by the best Sharpe expected from $N$ zero-skill trials whose Sharpe estimates have variance $v$: $$SR^*=\\sqrt v\\left((1-\\gamma)\\,\\Phi^{-1}\\Big[1-\\frac1N\\Big]+\\gamma\\,\\Phi^{-1}\\Big[1-\\frac{1}{Ne}\\Big]\\right),\\qquad \\gamma\\approx0.5772$$ The deflated Sharpe ratio is the PSR against this $SR^*$.",
+            "Example (X; under no skill the variance of a daily Sharpe estimate is about $1/T$):",
+            "$$\\begin{array}{lccc} \\textsf{N} & SR^* \\textsf{ (annual)} & \\textsf{deflated Sharpe ratio} & \\textsf{above 0.95?} \\\\ \\hline \\textsf{10} & \\textsf{0.91} & \\textsf{0.970} & \\textsf{yes} \\\\ \\textsf{100} & \\textsf{1.46} & \\textsf{0.824} & \\textsf{no} \\\\ \\textsf{1000} & \\textsf{1.88} & \\textsf{0.582} & \\textsf{no} \\end{array}$$",
+            "Relationship: for the same Sharpe of 2.0, the PSR is 0.9997 and the deflated value 0.824. The whole gap is the 99 unreported variants. (Simulated: the best of 100 noise strategies averages 1.45.)",
+            "Key point: every backtest result has to be reported with the number of trials behind it. A related measure: the probability that the in-sample best configuration ranks below the median out of sample."
+          ],
+          "cards": [
+            "BAG-F-06",
+            "BAG-F-05"
+          ]
+        },
+        {
           "t": "Sharpe 2: the order of checks",
           "d": [
-            "Question: S shows in-sample Sharpe 2.0. What next?",
-            "Wrong? Audit look-ahead, survivorship, signal-to-fill delay. Real? Count variants, run untouched OOS, check subperiods and parameter sensitivity (a plateau is good, a single spike is not). Tradeable? Subtract costs (below). Incremental? Regress on known factors and existing signals.",
-            "Expect shrinkage: in-sample Sharpe usually falls by half or more after costs and OOS. The job is to find out by how much and why."
+            "Wrong? Audit look-ahead, survivorship, signal-to-fill delay, full-sample normalization (cheapest and commonest).",
+            "Real? Count the variants (deflated Sharpe); an untouched out-of-sample period with no more tuning; subperiods, sizes, sectors; parameter sensitivity (a plateau is good, a single spike is not).",
+            "Tradeable? Turnover, net Sharpe, capacity (Costs & capacity).",
+            "Incremental? Exposures to market, size, value, momentum, industry; residual alpha; correlation with existing signals.",
+            "Key point: expect shrinkage, often by half or more. The job is to find out by how much and why."
           ],
           "cards": [
             "BAG-F-06"
@@ -119,21 +167,40 @@
         {
           "t": "Train, validation, test",
           "d": [
-            "Question: how do you split 20 years so that the final number is honest?",
-            "$$\\begin{array}{lll} \\textsf{Part} & \\textsf{Years} & \\textsf{Use} \\\\ \\hline \\textsf{Development} & 2006\\textsf{--}2021 & \\textsf{walk-forward: fit, validate next year} \\\\ \\textsf{Final test} & 2022\\textsf{--}2025 & \\textsf{looked at once} \\end{array}$$",
-            "Why the test cannot be tiny: the standard error of an annual Sharpe over $Y$ years is about $1/\\sqrt Y$. Over 3 years that is 0.58, so S's true Sharpe of 2 could show anywhere from about 0.9 to 3.1 (±2 SE)."
+            "Answers: how do you split 20 years so the final number is honest?",
+            "Two different goals: model selection (compare models to pick one: validation data) and model assessment (estimate the chosen model's error: test data, kept locked until the end).",
+            "$$\\begin{array}{lll} \\textsf{Part} & \\textsf{Years} & \\textsf{Use} \\\\ \\hline \\textsf{development} & 2006\\textsf{--}2021 & \\textsf{walk-forward: fit, validate on the next year; purge and embargo} \\\\ \\textsf{final test} & 2022\\textsf{--}2025 & \\textsf{looked at once} \\end{array}$$",
+            "How long must the test be? The standard error of an annual Sharpe over $Y$ years is about $1/\\sqrt Y$. For a true Sharpe of 0.5 (simulated):",
+            "$$\\begin{array}{lccc} \\textsf{Test length} & 3\\textsf{ years} & 4\\textsf{ years} & 10\\textsf{ years} \\\\ \\hline \\textsf{standard error} & \\textsf{0.58} & \\textsf{0.50} & \\textsf{0.32} \\\\ P(\\textsf{measured Sharpe}<0) & \\textsf{19.5\\%} & \\textsf{15.6\\%} & \\textsf{5.5\\%} \\end{array}$$",
+            "And the more configurations were searched, the higher the bar: with a 4-year validation period (standard error 0.5), the best of 10 zero-skill configurations averages 0.79 and the best of 100 averages 1.27.",
+            "Key point: no universal ratio. Keep time order; each part must span several regimes (2008, 2020); too short a test is noise, too long starves training of recent data."
           ],
           "cards": [
             "BAG-F-07"
           ]
         },
         {
-          "t": "Effective sample size",
+          "t": "Independent bets",
           "d": [
-            "Question: how many independent observations does the backtest really contain?",
-            "Daily returns of positions held for weeks are not independent: one 60-day trade appears in 60 correlated daily returns. What counts is independent bets.",
-            "$$t=SR_{\\text{bet}}\\sqrt{N_{\\text{bets}}}$$ Per-bet Sharpe 0.3 with 30 bets: $t=0.3\\sqrt{30}\\approx1.64$. A smooth curve, but not significant.",
-            "Clustering (same month, same sector) lowers the effective number further."
+            "Answers: how many independent observations does a smooth curve really contain?",
+            "A bet = a run of positions on the same side; it ends when the position is closed or flipped. Bets, not daily returns, are the sample.",
+            "Overlap: a 60-day-forward label computed every day shares its days with 59 others, so each is worth 1/60: 1800 labels are about 30 independent ones. Treating them as 1800 (simulated, no true edge) gives $|t|>2$ 81% of the time.",
+            "$$t\\approx\\widehat{SR}_{\\text{bet}}\\sqrt n,\\qquad SE(\\widehat{SR})\\approx\\sqrt{\\frac{1+\\widehat{SR}^2/2}{n}}$$",
+            "Example: per-bet Sharpe 0.3 with $n=30$: $t=1.64$; standard error 0.187, 95% interval $[-0.07,\\,0.67]$; $t=2$ needs 44 bets. PSR 0.943 (0.913 with skew $-1$, kurtosis 6): below 0.95.",
+            "Clustering: if bets come in groups of $m$ with correlation $\\rho$ inside a group, $$n_{\\text{eff}}=\\frac{n}{1+(m-1)\\rho}$$ $n=30$, $m=10$, $\\rho=0.3$: $n_{\\text{eff}}=8.1$ and $t=0.3\\sqrt{8.1}=0.85$.",
+            "Key point: overlap in time and correlation at the same time (same sector, same macro shock) both shrink the real sample. Use bet-level statistics and bootstrap by bet."
+          ],
+          "cards": [
+            "BAG-F-08"
+          ]
+        },
+        {
+          "t": "Concentration and tails",
+          "d": [
+            "Concentration of gains: with $w_t$ = each winning bet's share of total gains and $k$ winning bets, $$h^+=\\frac{\\sum_tw_t^2-1/k}{1-1/k}$$ 0 when all gains are equal, 1 when one bet made everything.",
+            "$$\\begin{array}{lcc} \\textsf{20 winning bets} & h^+ & \\textsf{share of the top 5} \\\\ \\hline \\textsf{all } +1\\% & \\textsf{0.000} & \\textsf{25\\%} \\\\ \\textsf{one } +20\\%\\textsf{, nineteen } +1\\% & \\textsf{0.237} & \\textsf{62\\%} \\\\ \\textsf{five } +5\\%\\textsf{, fifteen } +0.5\\% & \\textsf{0.076} & \\textsf{77\\%} \\end{array}$$ Look at both columns.",
+            "The tail may simply not have happened yet: say each bet earns 3% on average with standard deviation 1.55%, plus a 2% chance of an extra $-50\\%$. Thirty bets show no crash with probability $0.98^{30}=54.5\\%$. On those paths the per-bet Sharpe looks like $3/1.55=1.94$; including the crashes it is 0.28. Zero events in 30 trials only bounds the probability below about 9.5%.",
+            "Key point: an ideal record has many bets a year, gains and losses not concentrated, and bets spread over time."
           ],
           "cards": [
             "BAG-F-08"
@@ -145,13 +212,26 @@
       "h": "Signal metrics",
       "items": [
         {
-          "t": "IC, rank IC, ICIR",
+          "t": "IC and rank IC",
           "d": [
-            "Question: how strongly does the signal predict, and how steadily?",
-            "$IC_t$ = cross-sectional correlation, across the $N$ stocks in month $t$, between the signal and next-month returns. Rank IC uses ranks (Spearman), so a few extreme stocks cannot drive it.",
-            "Average over months, then ask whether the average could be luck:",
-            "$$t=\\frac{\\overline{IC}}{s_{IC}/\\sqrt T}=\\frac{0.03}{0.05/\\sqrt{180}}\\approx8.0$$",
-            "ICIR $=\\overline{IC}/s_{IC}=0.6$ per month, $0.6\\sqrt{12}\\approx2.1$ a year: a steadiness measure, close to S's Sharpe of 2."
+            "Answers: what number says \"the signal is related to returns\"?",
+            "$IC_t$ = correlation, across the $N$ stocks in period $t$, between the signal and next-period (residual) returns: one number per period. Correlation has no units, so rescaling the signal does not change it.",
+            "For up/down calls, the share called correctly is $(1+IC)/2$: IC 0.03 (A) means 51.5% right. Very little information is enough, if there are many bets.",
+            "Rank IC: the same correlation computed on ranks (Spearman). Ranks keep order, not distance, so a few extreme stocks cannot drive it.",
+            "Example (10 stocks): IC $-0.019$ and rank IC $-0.127$. Set the top-signal stock's return to $+30\\%$: IC jumps to $0.536$, rank IC only to $0.176$.",
+            "Key point: a large gap between IC and rank IC means a few names drive the result. Check that rank IC is stable first."
+          ],
+          "cards": [
+            "BAG-F-09"
+          ]
+        },
+        {
+          "t": "Information ratio and t-stat",
+          "d": [
+            "Residual return: what is left of a portfolio's excess return after its benchmark exposure, $r_P=\\alpha_P+\\beta_Pr_B+\\epsilon_P$. Information ratio (IR) = annual residual return ÷ annual residual risk; with cash as benchmark it is the Sharpe ratio.",
+            "$$t\\approx IR\\times\\sqrt Y,\\qquad SE(IR)\\approx\\frac{1}{\\sqrt Y}\\qquad(Y=\\text{years observed})$$",
+            "$$\\begin{array}{lccc} IR=0.6 & 1\\textsf{ year} & 5\\textsf{ years} & 10\\textsf{ years} \\\\ \\hline \\textsf{t} & \\textsf{0.60} & \\textsf{1.34} & \\textsf{1.90} \\\\ SE(IR) & \\textsf{1.00} & \\textsf{0.45} & \\textsf{0.32} \\end{array}$$ Over 10 years the 95% interval is about $-0.02$ to $1.22$: it contains 0.",
+            "Key point: $t$ measures statistical significance; IR measures reward per unit of risk. An IR of 0.5 over 5 years is more significant than over 1 year, but worth the same."
           ],
           "cards": [
             "BAG-F-09"
@@ -160,32 +240,38 @@
         {
           "t": "Fundamental law",
           "d": [
-            "Question: why can an IC of only 0.03 be worth a lot?",
-            "$$IR\\approx IC\\times\\sqrt{BR}$$ $BR$ (breadth) = independent bets per year. S: $1000\\times12=12{,}000$, so $IR\\le0.03\\times\\sqrt{12000}\\approx3.3$.",
-            "S actually earns about 2: stocks move together (bets are not independent), and constraints and costs bite. Read the law as an upper bound."
+            "Answers: why can an IC of 0.03 be worth a lot?",
+            "$$IR\\approx IC\\times\\sqrt{BR}$$ $BR$ (breadth) = number of independent forecasts a year.",
+            "$$\\begin{array}{lccc} \\textsf{Case} & \\textsf{IC} & \\textsf{BR} & \\textsf{IR} \\\\ \\hline \\textsf{market timing, once a quarter} & \\textsf{0.25} & \\textsf{4} & \\textsf{0.50} \\\\ \\textsf{100 stocks, updated quarterly} & \\textsf{0.025} & \\textsf{400} & \\textsf{0.50} \\\\ \\textsf{A: 500 stocks, monthly (upper bound)} & \\textsf{0.03} & \\textsf{6000} & \\textsf{2.32} \\end{array}$$",
+            "Key points: doubling IR takes twice the skill or four times the breadth. The hard word is independent: in one published example an IC of 0.01 with a realized IR of 0.27 implies $BR=729$, although there were nominally 6000 forecasts. Read the law as an upper bound and a way to think, not a calculator."
           ],
           "cards": [
             "BAG-F-09"
           ]
         },
         {
-          "t": "Sharpe and t",
+          "t": "Four numbers side by side",
           "d": [
-            "Sharpe is measured on the traded portfolio (after construction, maybe after costs); $t$ asks whether it could be noise.",
-            "$$t\\approx SR_{\\text{annual}}\\times\\sqrt{\\text{years}}$$ S: $2.0\\times\\sqrt{15}\\approx7.7$. A Sharpe 0.6 strategy over 10 years: $0.6\\sqrt{10}\\approx1.9$, not significant.",
-            "None of IC, Sharpe or $t$ is enough alone: high IC can come from a few names, high Sharpe from a factor bet, high $t$ from many tries or overlapping data."
+            "$$\\begin{array}{llcl} \\textsf{Quantity (A)} & \\textsf{Formula} & \\textsf{Value} & \\textsf{Question} \\\\ \\hline \\textsf{mean IC} & \\textsf{-} & \\textsf{0.03} & \\textsf{is there information?} \\\\ \\textsf{annual ICIR} & (0.03/0.10)\\sqrt{12} & \\textsf{1.04} & \\textsf{is it steady?} \\\\ t \\textsf{ of mean IC} & (0.03/0.10)\\sqrt{120} & \\textsf{3.29} & \\textsf{luck, at signal level?} \\\\ \\textsf{IR upper bound} & 0.03\\sqrt{6000} & \\textsf{2.32} & \\textsf{how good at best?} \\\\ t \\textsf{ if net Sharpe is 0.6} & 0.6\\sqrt{10} & \\textsf{1.90} & \\textsf{luck, at portfolio level?} \\end{array}$$",
+            "Relationship: from IC to IR, breadth is discounted (bets are not independent), then construction and constraints, then costs; from IR to $t$, multiply by $\\sqrt{\\text{years}}$. A significant signal can become an insignificant portfolio.",
+            "None is enough alone: a high IC can come from a few names, a high Sharpe from a factor bet, a high $t$ from many tries or overlapping data."
           ],
           "cards": [
             "BAG-F-09"
           ]
         },
         {
-          "t": "Alpha decay",
+          "t": "Alpha decay and horizon",
           "d": [
-            "Question: for how long after the signal date does it keep predicting?",
-            "Method: IC of S against each later month's return separately (not cumulative, to avoid overlap). Illustrative curve:",
-            "$$\\begin{array}{lcccc} \\textsf{Month ahead} & \\textsf{1} & \\textsf{2} & \\textsf{3} & \\textsf{4} \\\\ \\hline \\textsf{IC} & \\textsf{0.030} & \\textsf{0.020} & \\textsf{0.012} & \\textsf{0.006} \\end{array}$$",
-            "The IC halves within two months, so a monthly rebalance fits. A faster decay would need faster trading (more cost); a slower one would let you trade less. The best horizon balances decay against costs."
+            "Answers: for how long after the signal date does it keep predicting?",
+            "Half-life: the delay in implementation that halves the information ratio. Model: the IC with the return $n$ periods later is $IC\\cdot\\delta^n$, with $\\delta=(1/2)^{\\Delta t/HL}$.",
+            "Example (M: daily IC 0.02, half-life 5 days, $\\delta=0.8706$):",
+            "$$\\begin{array}{lccccccc} \\textsf{Return on day} & \\textsf{1} & \\textsf{2} & \\textsf{3} & \\textsf{6} & \\textsf{10} & \\textsf{20} \\\\ \\hline \\textsf{IC} & \\textsf{0.0200} & \\textsf{0.0174} & \\textsf{0.0152} & \\textsf{0.0100} & \\textsf{0.0057} & \\textsf{0.0014} \\end{array}$$",
+            "IC with the cumulative return over $t$ days: $IC(0,t)=IC\\sqrt{\\frac{\\Delta t}{t}}\\cdot\\frac{1-\\delta^{t/\\Delta t}}{1-\\delta}$.",
+            "$$\\begin{array}{lcccccc} t \\textsf{ (days)} & \\textsf{1} & \\textsf{2} & \\textsf{5} & \\textsf{9} & \\textsf{20} & \\textsf{40} \\\\ \\hline IC(0,t) & \\textsf{0.0200} & \\textsf{0.0265} & \\textsf{0.0345} & \\textsf{0.0367} & \\textsf{0.0324} & \\textsf{0.0243} \\end{array}$$",
+            "Relationship: it rises and then falls, peaking near 1.8 half-lives. That peak is not the best holding period: it ignores costs, and higher costs argue for holding longer.",
+            "Measure decay on each later period's return separately. Regressions on cumulative overlapping returns understate standard errors (simulated, 10-day returns, no true effect: a persistent signal is \"significant\" 47.5% of the time at a nominal 5%).",
+            "Key point: value added goes with $IR^2$, so its half-life is half the IR's. Averaging or differencing a signal can improve it but does not change its half-life."
           ],
           "cards": [
             "BAG-F-10"
@@ -197,36 +283,44 @@
       "h": "Diagnosing signals",
       "items": [
         {
-          "t": "Works only in small caps",
+          "t": "Works in one group only",
           "d": [
-            "Question: is the small-cap effect a real mechanism or an artefact?",
-            "Split the universe into size quintiles and compute IC within each. Illustrative:",
-            "$$\\begin{array}{lccccc} \\textsf{Size quintile} & \\textsf{small} & \\textsf{2} & \\textsf{3} & \\textsf{4} & \\textsf{large} \\\\ \\hline \\textsf{IC} & \\textsf{0.050} & \\textsf{0.035} & \\textsf{0.025} & \\textsf{0.015} & \\textsf{0.010} \\end{array}$$",
-            "Then remove the artefacts: drop prices below 5 and the least liquid names, add a one-day execution lag (kills bid-ask bounce), check borrow on the short side. Whatever survives after costs is real but small-capacity."
+            "Answers: the signal works in small caps and not in large caps. What does that mean, and how do you test it?",
+            "Additivity: with two groups, $IR^2=BR_1IC_1^2+BR_2IC_2^2$. Example (A): 300 small caps ($BR=3600$) with IC 0.05, 200 large caps with IC 0: $IR^2=3600\\times0.0025=9$, so $IR\\le3.0$. A dead group does not lower the ceiling; it lowers capacity.",
+            "Test whether two groups share one regression (Chow): $$F=\\frac{SSR_P-(SSR_1+SSR_2)}{SSR_1+SSR_2}\\cdot\\frac{n-2(k+1)}{k+1}$$ $SSR_P$ from the pooled fit, $SSR_1,SSR_2$ from separate fits, $k$ regressors. Simulated for A: small-cap slope 0.0566 ($t=10.8$), large-cap 0.0014 ($t=0.22$), $F=22.4$.",
+            "Cautions: the test assumes equal error variance in both groups (small caps are noisier) and independent observations (stocks in one month are not). Safer: compute IC by month within each group and compare the two series.",
+            "Explanations to separate: a real mechanism (less coverage, slower information, limits to arbitrage); microstructure (bid-ask bounce, stale prices, very low prices); dirtier data; a plain exposure to size or liquidity.",
+            "Investigation: IC by size bucket (does it change steadily?); drop low-priced and illiquid names; add a one-day execution lag; check borrow on the short side; then net returns and capacity."
           ],
           "cards": [
             "BAG-F-11"
           ]
         },
         {
-          "t": "Stopped working after 2020",
+          "t": "Has the signal broken?",
           "d": [
-            "Question: why did performance change?",
-            "Order of suspicion: (1) your own pipeline (vendor, field or universe changes: look for jumps in the signal's mean, spread, missing rate); (2) the IC series (fell to zero, or reversed? gradually, or a cliff?); (3) factor exposures (value and momentum swung hard after 2020); (4) costs; (5) crowding (published anomalies lose about half their returns after publication); (6) regime.",
-            "Discipline: a fix designed on the failure period must be tested on other data."
+            "Answers: performance was good before 2020 and poor after. Is that a break or noise?",
+            "Monitor: take each month's IC minus its historical average, standardize, and accumulate (CUSUM). With a constant true IC the sum wanders around 0; after a break the errors share a sign and it drifts. No break date has to be chosen in advance.",
+            "How much data a verdict needs (A: 120 months with mean 0.03, sd 0.10; afterwards true IC 0, sd 0.12; $t$ of the difference in means):",
+            "$$\\begin{array}{lccc} \\textsf{Months after the break} & \\textsf{60} & \\textsf{120} & \\textsf{240} \\\\ \\hline t \\textsf{ of the difference} & \\textsf{1.67} & \\textsf{2.10} & \\textsf{2.51} \\end{array}$$",
+            "Relationship: even if the IC truly went to zero, five years of data give $t<2$. Statistics alone rarely settle it; a mechanism does.",
+            "Order of suspicion: (1) your own pipeline: vendor, field or universe changes (jumps in the signal's mean, spread, missing rate); (2) the IC series: to zero or reversed, gradual or a cliff; (3) factor exposures (value, momentum and size swung hard after 2020); (4) costs; (5) crowding (published anomalies lose about 58% of their return afterwards, on average); (6) regime.",
+            "Key point: a fix designed on the failure period must be validated on other data."
           ],
           "cards": [
             "BAG-F-12"
           ]
         },
         {
-          "t": "Neutralisation",
+          "t": "Neutralization and partialling out",
           "d": [
-            "Question: how much of S is just a known factor?",
-            "Each month, regress S across stocks on industry dummies, log size and momentum; keep the residual:",
-            "$$S_{i}=a+\\sum_k b_k\\,\\mathrm{Ind}_{ik}+c\\log\\mathrm{MCap}_i+d\\,\\mathrm{Mom}_i+e_i,\\qquad S^{\\text{neutral}}_i=e_i$$",
-            "Example: if S's IC falls from 0.03 to 0.022 after neutralisation, about a quarter of its prediction came from known exposures.",
-            "Cost: if part of the alpha is real industry rotation, neutralising industry removes it too. Look at both versions and explain the gap."
+            "Answers: how much of the signal is just a known factor, and how do you remove it?",
+            "Regression method: each date, regress the signal across stocks on industry dummies, log size and other exposures, and keep the residual. Constraint method: require zero portfolio exposure in the optimizer.",
+            "Why the residual is the right object (Frisch-Waugh): in a multiple regression the coefficient on $x_1$ equals the slope of $y$ on the residual of $x_1$ after regressing it on the other variables. Forecasting with the residual signal = the signal's effect after controlling for those exposures.",
+            "Example (8 stocks, four in tech; signal 1.2, 0.8, 0.5, −0.1, 0.3, −0.4, −0.9, −1.4):",
+            "$$\\begin{array}{lcc} \\textsf{Version of the signal} & \\textsf{tech minus non-tech} & \\textsf{correlation with size} \\\\ \\hline \\textsf{raw} & \\textsf{1.2} & \\textsf{0.67} \\\\ \\textsf{industry mean subtracted} & \\textsf{0} & \\textsf{0.98} \\\\ \\textsf{residual on industry and size} & \\textsf{0} & \\textsf{0} \\end{array}$$",
+            "Relationship: removing industry alone leaves (here even raises) the size exposure; both must be in the regression. A weighted regression gives weighted orthogonality, so the weights should match how the portfolio is built.",
+            "Cost (simulated, signal with real industry-rotation content): industry-neutralizing cuts mean IC from 0.058 to 0.022. Decide what to neutralize beforehand; compare before and after and explain the gap."
           ],
           "cards": [
             "BAG-F-13"
@@ -238,12 +332,16 @@
       "h": "Costs & capacity",
       "items": [
         {
-          "t": "Turnover and break-even cost",
+          "t": "Turnover",
           "d": [
-            "Question: does the edge survive trading?",
-            "One-way turnover per rebalance $=\\frac12\\sum_i|w_{i,t}-w_{i,t-1}|$. Annual cost = amount traded × cost per unit.",
-            "S: trades 10× capital a year at 10 bp ⇒ cost 1%. Net return $8\\%-1\\%=7\\%$, net Sharpe $7/4=1.75$.",
-            "Break-even cost $=8\\%/10=80$ bp per unit traded: the cost level at which S earns nothing. Far above 10 bp, so S has room. A fast signal with high turnover can still be fine if its break-even cost is well above the real cost."
+            "Answers: how much is traded, and can the alpha pay for it?",
+            "One-way turnover of a rebalance $=\\frac12\\sum_i|w_i^{\\text{new}}-w_i^{\\text{old}}|$. Example: (60%, 40%) to (30%, 70%) is 30%.",
+            "What drives it: for weights proportional to a signal with period-to-period autocorrelation $\\rho$, turnover per period is about $\\sqrt{2(1-\\rho)}$.",
+            "$$\\begin{array}{lccc} \\rho & \\textsf{0.5} & 0.9\\ (\\textsf{A}) & \\textsf{0.98} \\\\ \\hline \\textsf{one-way turnover per period} & \\textsf{100\\%} & \\textsf{44.7\\%} & \\textsf{20\\%} \\end{array}$$ A: 44.7% a month, 5.37 times a year.",
+            "Break-even cost = gross alpha ÷ annual turnover:",
+            "$$\\begin{array}{lccc}  & \\textsf{gross alpha} & \\textsf{annual turnover} & \\textsf{break-even round-trip cost} \\\\ \\hline \\textsf{A} & \\textsf{4\\%} & \\textsf{5.37} & \\textsf{0.75\\%} \\\\ \\textsf{daily fast signal } (\\rho=0.5) & \\textsf{20\\%} & \\textsf{252} & \\textsf{0.079\\%} \\end{array}$$",
+            "Trading less: doing half of every trade toward the optimum keeps at least $2x-x^2=75\\%$ of the value added ($x=0.5$).",
+            "Why fast signals can still be worth it: large gross alpha per trade; low correlation with slow signals (slow Sharpe 0.6 plus fast net Sharpe 0.5 at correlation 0.1, optimally weighted, gives 0.75); inside one book they can time the slow signal's trades. Judge on net alpha, capacity and marginal contribution, not on turnover alone."
           ],
           "cards": [
             "BAG-F-14"
@@ -252,9 +350,25 @@
         {
           "t": "Cost components",
           "d": [
-            "Fees and taxes; half the bid-ask spread; market impact; borrow and financing on shorts; delay between signal and fill.",
-            "Impact grows with the square root of the trade's share of daily volume:",
-            "$$\\text{impact}\\approx Y\\,\\sigma_{\\text{daily}}\\sqrt{Q/V}$$ $Q$ = shares traded, $V$ = average daily volume, $Y\\approx1$. Example: $\\sigma=2\\%$, trading 4% of ADV ⇒ impact $\\approx2\\%\\times0.2=0.4\\%$ (40 bp)."
+            "Answers: what is a trade's cost made of, and which part grows with size?",
+            "Cost is measured against a benchmark price (arrival price, VWAP, close); the forecast must use the same one. Implementation shortfall = return of the paper portfolio (executed instantly at no cost) − return of the actual portfolio; it includes orders that never filled.",
+            "Example: an order to buy USD 1M fills half; the stock then rises 3%. Opportunity cost $0.5\\times1\\text{M}\\times3\\%=$ USD 15,000, against USD 25 of commission on the filled half.",
+            "Size-independent part (slippage): fees and taxes plus about half the bid-ask spread. M: $0.5\\times4$ bp $+\\,0.5$ bp $=2.5$ bp per dollar traded.",
+            "Size-dependent part: market impact (next item). Also borrow and financing on shorts, and delay between signal and fill.",
+            "Key point: a constant cost per dollar understates large trades badly; cost per unit depends on participation. Stress-test (costs ×1.5, ×2) and put costs inside the sizing decision (cost term, no-trade buffers)."
+          ],
+          "cards": [
+            "BAG-F-15"
+          ]
+        },
+        {
+          "t": "Market impact: square-root law",
+          "d": [
+            "Why impact exists: the other side cannot tell whether you are informed, and must carry the inventory until an offsetting trade arrives. Clearing $V_{\\text{trade}}$ takes about $V_{\\text{trade}}/V_{\\text{daily}}$ days, and the risk carried over that time grows with its square root: $$\\text{cost per dollar}\\approx\\text{slippage}+Y\\,\\sigma_{\\text{daily}}\\sqrt{\\frac{V_{\\text{trade}}}{V_{\\text{daily}}}}$$ Rule of thumb ($Y\\approx1$): trading one day's volume costs about one day's volatility.",
+            "$$\\begin{array}{lcccc} \\textsf{Trade (M's stock)} & \\textsf{share of ADV} & \\textsf{impact} & \\textsf{total cost} & \\textsf{in USD} \\\\ \\hline 0.2\\textsf{M} & \\textsf{1\\%} & 20.0\\textsf{ bp} & 22.5\\textsf{ bp} & \\textsf{450} \\\\ 1\\textsf{M} & \\textsf{5\\%} & 44.7\\textsf{ bp} & 47.2\\textsf{ bp} & 4{,}722 \\\\ 2\\textsf{M} & \\textsf{10\\%} & 63.2\\textsf{ bp} & 65.7\\textsf{ bp} & 13{,}149 \\\\ 4\\textsf{M} & \\textsf{20\\%} & 89.4\\textsf{ bp} & 91.9\\textsf{ bp} & 36{,}777 \\end{array}$$",
+            "Relationship: doubling the trade multiplies cost per dollar by $\\sqrt2=1.41$ and total cost by $2^{1.5}=2.83$. This is where capacity comes from, and why small-cap alpha often has little left (45% annual vol, 0.30% half-spread, trading 20% of daily volume: 1.57% one way).",
+            "A linear model (cost per dollar proportional to size) fitted at 5% of ADV gives 8.9 bp at 1% and 178.9 bp at 20%, against 20.0 and 89.4: similar near the fitting point, far apart elsewhere.",
+            "Key point: impact is hard to measure (no controlled experiment; trades not made because they were too costly are missing from the data, so realized costs understate expected ones)."
           ],
           "cards": [
             "BAG-F-15"
@@ -263,11 +377,12 @@
         {
           "t": "Capacity",
           "d": [
-            "Question: how much money can run the strategy before costs eat it?",
-            "Each trade scales with AUM $A$, so impact per unit scales with $\\sqrt A$: impact cost as a share of capital is $k\\sqrt A$, in dollars $kA^{1.5}$. Gross profit only grows like $A$.",
-            "S: net of spreads 7%, and suppose impact costs 1% a year at USD 100M, so $k\\sqrt{100}=1\\%$, $k=0.1\\%$ ($A$ in USD millions):",
-            "$$\\begin{array}{lcccc} A\\ (\\textsf{USD}) & \\textsf{10M} & \\textsf{100M} & \\textsf{1B} & \\textsf{2.2B} \\\\ \\hline \\textsf{net return} & \\textsf{6.7\\%} & \\textsf{6.0\\%} & \\textsf{3.8\\%} & \\textsf{2.3\\%} \\\\ \\textsf{net Sharpe} & \\textsf{1.67} & \\textsf{1.50} & \\textsf{0.96} & \\textsf{0.58} \\end{array}$$",
-            "Dollar profit $0.07A-0.001A^{1.5}$ peaks at $A^*=(2\\times0.07/(3\\times0.001))^2\\approx2.2$B, but by then the Sharpe is 0.58. Capacity defined as net Sharpe ≥ 1 is about USD 900M. Going from 10M to 1B also forces slower trading in more liquid names, which changes S itself."
+            "Answers: how much money can run the strategy before costs eat it?",
+            "With GMV $G$ spread over $N$ stocks and daily turnover $\\tau$, each stock trades $\\tau G/N$ a day. Under square-root impact, daily profit is $$\\mathrm{pnl}(G)=aG-kG^{3/2},\\qquad a=\\text{gross}-\\text{slippage}\\times\\tau,\\qquad k=\\frac{Y\\sigma\\,\\tau^{3/2}}{\\sqrt{N\\cdot\\mathrm{ADV}}}$$ Profit peaks at $G^*=\\big(\\frac{2a}{3k}\\big)^2$ and is zero at $G_0=\\frac94G^*$.",
+            "$$\\begin{array}{lcccc} \\textsf{GMV (M)} & \\textsf{share of ADV} & \\textsf{net return} & \\textsf{net Sharpe} & \\textsf{annual profit, USD} \\\\ \\hline 10\\textsf{M} & \\textsf{0.02\\%} & \\textsf{5.31\\%} & \\textsf{1.33} & 0.53\\textsf{M} \\\\ 100\\textsf{M} & \\textsf{0.20\\%} & \\textsf{2.23\\%} & \\textsf{0.56} & 2.23\\textsf{M} \\\\ 200\\textsf{M} & \\textsf{0.40\\%} & \\textsf{0.36\\%} & \\textsf{0.09} & 0.73\\textsf{M} \\\\ 1\\textsf{B} & \\textsf{2.00\\%} & \\textsf{-7.52\\%} & \\textsf{-1.88} & -75\\textsf{M} \\end{array}$$ $G^*=$ USD 99.4M; break-even at 223.5M; net Sharpe falls to 1 at about 37M.",
+            "Another view: gross alpha per dollar traded is $8\\%/252/0.2=15.9$ bp. At 1B each stock trades 400K a day and impact alone is 28.3 bp.",
+            "Extrapolating from data at 10M: assuming square-root impact gives $G^*=99.4$M; assuming linear impact gives 23.6M. The further the extrapolation, the more the impact assumption decides the answer.",
+            "Key points: capacity grows with $N\\times\\mathrm{ADV}$ and falls fast with turnover (halving turnover multiplies it by about 8 if gross alpha is unchanged, which it is not). \"Largest dollar profit\" and \"net Sharpe above a bar\" give very different capacities: say which. Scaling 100× forces slower trading in liquid names, which changes the alpha itself; keep participation under a few percent of ADV."
           ],
           "cards": [
             "BAG-F-16"
@@ -279,23 +394,55 @@
       "h": "Combining & new data",
       "items": [
         {
-          "t": "Combining correlated signals",
+          "t": "Combining two forecasts",
           "d": [
-            "Question: a second signal R is 0.8 correlated with S. Is it worth adding?",
-            "Two signals with equal Sharpe $SR$ and correlation $\\rho$, equally weighted:",
-            "$$SR_{\\text{comb}}=SR\\sqrt{\\frac{2}{1+\\rho}}$$ $\\rho=0.8$: $2.0\\to2.11$ (+5%). $\\rho=0$: $2.0\\to2.83$ (+41%).",
-            "Better test: regress R on S each month and check the residual's IC. If it is 0.005 with the same spread 0.05: $t=0.005/(0.05/\\sqrt{180})\\approx1.3$, not significant, so R is mostly a copy of S.",
-            "Optimised weights $\\propto\\Sigma^{-1}\\mu$ are unstable when $\\rho$ is high (big offsetting positions), so shrink toward equal weights."
+            "Answers: a candidate B (IC 0.025) is 0.8 correlated with signal A (IC 0.03). Is it worth adding, and with what weight?",
+            "Each signal's effective weight is its IC corrected for the overlap: $$IC^*_A=\\frac{IC_A-\\rho\\,IC_B}{1-\\rho^2},\\qquad IC^*_B=\\frac{IC_B-\\rho\\,IC_A}{1-\\rho^2},\\qquad IC_{\\text{comb}}=\\sqrt{\\frac{IC_A^2+IC_B^2-2\\rho\\,IC_AIC_B}{1-\\rho^2}}$$",
+            "$$\\begin{array}{lc} \\textsf{Combination} & \\textsf{IC} \\\\ \\hline \\textsf{A alone} & \\textsf{0.0300} \\\\ \\textsf{optimal } (IC^*_A=0.0278,\\ IC^*_B=0.0028) & \\textsf{0.0300} \\\\ \\textsf{equal weight} & \\textsf{0.0290} \\end{array}$$",
+            "Relationship: with high correlation and unequal strength, equal weighting is worse than the stronger signal alone, and the optimal mix adds almost nothing.",
+            "The increment is the residual: regress B on A; the residual's IC is $(IC_B-\\rho\\,IC_A)/\\sqrt{1-\\rho^2}=0.0017$, and $0.03^2+0.0017^2=0.0300^2$. Uncorrelated signals add in squares: $IC_{\\text{comb}}^2=IC_A^2+IC_B^2$.",
+            "What else to know: each signal's turnover, capacity and stability, and whether they work in different regimes or stocks."
           ],
           "cards": [
             "BAG-F-17"
           ]
         },
         {
+          "t": "Combined Sharpe and negative weights",
+          "d": [
+            "Two books with Sharpes $S_1,S_2$ and correlation $\\rho$, optimally weighted: $$S=\\sqrt{\\frac{S_1^2-2\\rho S_1S_2+S_2^2}{1-\\rho^2}},\\qquad \\text{weights}\\ \\propto\\ \\frac{S_1-\\rho S_2}{\\sigma_1},\\ \\frac{S_2-\\rho S_1}{\\sigma_2}$$",
+            "Examples: uncorrelated Sharpes 3 and 4 combine to 5. Equal Sharpes: $S\\sqrt{2/(1+\\rho)}$, i.e. $+5\\%$ at $\\rho=0.8$ and $+41\\%$ at $\\rho=0$.",
+            "The weaker book gets a negative weight when $\\rho>S_2/S_1$, even though it makes money alone: it is then worth more as a hedge of the stronger book's noise. For ICs 0.03 and 0.025 the threshold is 0.833; $\\rho=0.8$ sits right next to it.",
+            "Averaging $N$ strategies with pairwise correlation $\\rho$: Sharpe grows at most by $1/\\sqrt\\rho$. 1000 strategies at correlation 0.1 are worth about 10 independent ones.",
+            "Key point: with high correlation the optimal weights flip sign on small changes in the inputs (the standard error of an IC, about 0.006 here, exceeds the gap between the two ICs). Shrink toward equal weights or forbid negative weights, and judge by out-of-sample net performance."
+          ],
+          "cards": [
+            "BAG-F-17"
+          ]
+        },
+        {
+          "t": "Fresh and stale signals",
+          "d": [
+            "Today's signal and last period's are two correlated signals, so the same rule applies. \"Now\" has IR 1.5; \"Later\" (the same portfolio one month late) has IR 1.2, so the decay rate is $1.2/1.5=0.8$.",
+            "$$\\begin{array}{lccc} \\rho \\textsf{ between them} & \\textsf{weight on Now} & \\textsf{weight on Later} & \\textsf{combined IR} \\\\ \\hline \\textsf{0.5} & \\textsf{66.7\\%} & \\textsf{33.3\\%} & \\textsf{1.587} \\\\ \\textsf{0.7} & \\textsf{81.5\\%} & \\textsf{18.5\\%} & \\textsf{1.515} \\\\ \\textsf{0.8} & \\textsf{100\\%} & \\textsf{0} & \\textsf{1.500} \\\\ \\textsf{0.85} & \\textsf{118.5\\%} & \\textsf{-18.5\\%} & \\textsf{1.507} \\end{array}$$",
+            "Relationship: if the correlation is below the decay rate, add some of the old signal (diversify the noise); if above, subtract some (hedge the noise); if equal, the latest signal has everything.",
+            "Key point: mixing lags raises the IR but leaves the half-life unchanged."
+          ],
+          "cards": [
+            "BAG-F-10",
+            "BAG-F-17"
+          ]
+        },
+        {
           "t": "Evaluating new data",
           "d": [
-            "Question: is a new dataset worth paying for?",
-            "Three gates, in order. (1) Veto checks: legal source, true point-in-time history (not backfilled), coverage over time, dead companies kept. (2) Mechanism: what does it measure, why would it lead prices, who else has it? (3) Increment: extra IC or return beyond existing signals, under the same OOS protocol, after data fees and trading costs, and its expected decay as the vendor sells to more funds."
+            "Answers: is a new dataset worth paying for?",
+            "Gate 1, checks that can veto. Source and legality (personal data, site terms, non-public information). Point-in-time history: is the date the availability time or the period end; are values backfilled or overwritten by later revisions? Coverage over time. Dead companies: a vendor history built backwards from today's names contains only survivors (simulated: 2000 stocks with zero true return, delisted below 20% of the start; the 61.5% that survive show $+7.3\\%$ a year).",
+            "Gate 2, mechanism. What does it measure, why would it lead prices, who else already has it? Alternative data is valuable when it is first-hand information not yet in filings or analyst reports; the easier it is to buy, the less is left.",
+            "Gate 3, increment. Regress the new signal on existing ones across stocks and measure the residual's IC:",
+            "$$\\begin{array}{lcc} \\textsf{New signal } s=0.8f+0.6u & \\textsf{raw IC} & \\textsf{incremental IC} \\\\ \\hline u \\textsf{ unrelated to returns} & \\textsf{0.024} & \\textsf{0} \\\\ u \\textsf{ has IC } 0.02 & \\textsf{0.036} & \\textsf{0.020} \\end{array}$$ Here $f$ is an existing factor with IC 0.03.",
+            "Relationship: in the first row the raw IC is nonzero only because the signal overlaps a known factor. Control for everything already in use, not only textbook factors.",
+            "Then value it: an incremental IC of 0.02 with a breadth of 700 gives $IR\\approx0.02\\sqrt{700}=0.53$, before data fees, processing and trading costs, capacity, and decay as the vendor sells to more funds. Use the same out-of-sample protocol as for any signal."
           ],
           "cards": [
             "BAG-F-18"
@@ -309,28 +456,35 @@
         {
           "t": "IC vs IR vs ICIR",
           "d": [
-            "IC: one month's correlation. ICIR: mean IC / sd of IC (steadiness). IR: active return / active risk of the portfolio. The fundamental law links IC and IR."
+            "IC: one period's cross-sectional correlation. ICIR: mean IC ÷ sd of IC (steadiness). IR: residual return ÷ residual risk of the portfolio. The fundamental law links IC and IR."
           ],
           "cards": []
         },
         {
-          "t": "Annualising",
+          "t": "Turnover and spread conventions",
           "d": [
-            "Monthly Sharpe × $\\sqrt{12}$, daily × $\\sqrt{252}$. Valid only without autocorrelation in returns."
+            "One-way ($\\frac12\\sum|\\Delta w|$) vs two-way turnover differ by a factor of 2. One-way cost against the mid price uses half the spread; a round trip uses the whole spread. Say which."
           ],
           "cards": []
         },
         {
-          "t": "Turnover conventions",
+          "t": "Capacity",
           "d": [
-            "One-way ($\\frac12\\sum|\\Delta w|$) vs two-way ($\\sum|\\Delta w|$) differ by a factor of 2; costs are quoted per unit traded. Always say which."
+            "\"Size with the largest dollar profit\" ($G^*$), \"size where profit is zero\" ($G_0$) and \"size where net Sharpe meets a bar\" are three different numbers."
           ],
           "cards": []
         },
         {
-          "t": "\"Alpha\"",
+          "t": "Sharpe frequency",
           "d": [
-            "Either a forecast of expected (excess) return, or the intercept left after regressing returns on factors. The second is what survives neutralisation."
+            "PSR and the deflated Sharpe take the Sharpe at the data frequency. Annual 2.0 is 0.126 daily."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Alpha",
+          "d": [
+            "Either a forecast of expected residual return, or the intercept left after regressing returns on factors. The second is what survives neutralization."
           ],
           "cards": []
         }
