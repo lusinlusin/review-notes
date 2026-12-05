@@ -2,32 +2,131 @@
   "title": "Time series",
   "notes": [
     {
+      "h": "Big picture",
+      "items": [
+        {
+          "t": "What this topic is about",
+          "d": [
+            "Every question asks one thing: does something estimated from history still hold in the future? The sections go from what that means, to when it fails, to how not to fool yourself when checking it:",
+            "$$\\begin{array}{ll} \\textsf{Section} & \\textsf{Question it answers} \\\\ \\hline \\textsf{Stationarity} & \\textsf{what \"history represents the future\" means; what breaks without it; how two wandering series can still be tied} \\\\ \\textsf{ARMA} & \\textsf{what the memory of a stationary series looks like; how fast a deviation dies} \\\\ \\textsf{Volatility} & \\textsf{direction is unpredictable; is risk predictable} \\\\ \\textsf{Time-aware CV} & \\textsf{how not to leak the future; how much history to use; can a t-stat be trusted} \\\\ \\textsf{Regimes \\& reversion} & \\textsf{when did the relationship change; can mean reversion be turned into money} \\end{array}$$",
+            "Each item: what it answers → definition → symbols → worked example with numbers → key points."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Running example: pair A/B",
+          "d": [
+            "Used in every section so the numbers connect.",
+            "Stock A: log price $x_t$ is a random walk; its daily return has standard deviation 1%. In the Volatility section that return follows GARCH(1,1) with $\\alpha=0.08$, $\\beta=0.90$, $\\omega=2\\times10^{-6}$ (unconditional daily vol still 1%).",
+            "Spread: $s_t=0.9\\,s_{t-1}+e_t$, an AR(1) with mean 0 and shock standard deviation 0.5%.",
+            "Stock B: log price $y_t=x_t+s_t$. A and B each wander, but their difference is the spread.",
+            "Numbers marked \"simulated\" come from Monte Carlo runs; all others follow from the formulas shown."
+          ],
+          "cards": []
+        }
+      ]
+    },
+    {
       "h": "Stationarity",
       "items": [
         {
-          "t": "Weak stationarity",
+          "t": "Strict and weak stationarity",
           "d": [
-            "Constant mean, finite constant variance, $\\gamma_k$ depends only on $k$."
+            "Answers: how do you write \"the past and the future have the same distribution\" in math?",
+            "Strict: for any times $t_1,\\dots,t_k$ and any shift $h$, $(r_{t_1},\\dots,r_{t_k})$ and $(r_{t_1+h},\\dots,r_{t_k+h})$ have the same joint distribution. Very strong and hard to verify, so the weak version is used.",
+            "Weak (covariance) stationarity: (a) $E(r_t)=\\mu$ is constant; (b) $\\mathrm{Var}(r_t)=\\gamma_0<\\infty$ is constant; (c) $\\mathrm{Cov}(r_t,r_{t-\\ell})=\\gamma_\\ell$ depends only on the lag $\\ell$, not on $t$.",
+            "Symbols: $\\mu$ a number; $\\ell$ the lag (an integer); $\\gamma_\\ell$ the lag-$\\ell$ autocovariance, with $\\gamma_0$ the variance and $\\gamma_{-\\ell}=\\gamma_\\ell$.",
+            "$$\\begin{array}{ll} \\textsf{Given} & \\textsf{Implies} \\\\ \\hline \\textsf{strict + finite first two moments} & \\textsf{weak} \\\\ \\textsf{weak} & \\textsf{not strict in general} \\\\ \\textsf{weak + normal} & \\textsf{strict (a normal is fixed by two moments)} \\end{array}$$",
+            "Example (pair): the spread has standard deviation $0.5\\%/\\sqrt{1-0.9^2}=1.147\\%$ for every $t$ and $\\gamma_\\ell=0.9^\\ell\\gamma_0$: weakly stationary. A's log price has $\\mathrm{Var}(x_t)=t\\times(1\\%)^2$: standard deviation 15.8% on day 250, 31.6% on day 1000. The variance depends on $t$: not stationary.",
+            "Weak dependence: $\\mathrm{Corr}(x_t,x_{t+h})\\to0$ fast enough as $h\\to\\infty$. It replaces random sampling, so the LLN and CLT behind t-stats still hold. Stationary and weakly dependent are different conditions.",
+            "Key point: prices are not stationary, returns roughly are, but their volatility and correlations shift, so markets are only locally stationary. Check by comparing estimates across subsamples or rolling windows."
           ],
           "cards": [
             "BAG-C-01"
           ]
         },
         {
-          "t": "Unit root",
+          "t": "Shocks and ψ-weights",
           "d": [
-            "$\\phi=1$: shocks permanent, $\\mathrm{Var}(x_t)=t\\sigma^2$. ADF $H_0$ unit root; KPSS $H_0$ stationary.",
-            "Spurious regression: high $R^2$, low DW, diverging $t$."
+            "A linear series writes today's value as a sum of past shocks: $$r_t=\\mu+\\sum_{i=0}^{\\infty}\\psi_ia_{t-i},\\qquad \\psi_0=1$$",
+            "Symbols: $a_t$ is white noise, the shock (new information at $t$); $\\psi_i$ is the effect today of the shock from $i$ periods ago.",
+            "$\\mathrm{Var}(r_t)=\\sigma_a^2\\sum_i\\psi_i^2$. A finite variance needs $\\psi_i\\to0$: the effect of remote shocks vanishes. That is the intuitive meaning of stationarity.",
+            "Example (pair): the spread has $\\psi_i=0.9^i$, so a shock 10 days ago keeps $0.9^{10}=0.35$ of its effect. A's log price has $\\psi_i=1$ for every $i$: shocks never fade."
+          ],
+          "cards": [
+            "BAG-C-01",
+            "BAG-C-02"
+          ]
+        },
+        {
+          "t": "Random walk and unit root",
+          "d": [
+            "Answers: stationarity of an AR(1) needs $|\\phi|<1$. What happens at exactly 1?",
+            "Random walk: $p_t=p_{t-1}+a_t$. As an AR(1) its coefficient is 1: unit-root non-stationary.",
+            "Three properties: (1) every forecast is today's value, $E(p_{h+\\ell}\\mid F_h)=p_h$: no mean reversion; (2) the forecast-error variance $\\ell\\sigma_a^2$ grows without bound; (3) shocks are permanent, and sample autocorrelations are near 1 at every lag.",
+            "With drift: $p_t=\\mu+p_{t-1}+a_t=t\\mu+p_0+\\sum_{i\\le t}a_i$, a time trend plus a pure random walk.",
+            "Differencing: a series is I(1) if its first difference is stationary (I(0)). Log prices are I(1), log returns I(0).",
+            "Example (pair, one simulated path of A's log price, $T=1000$): sample autocorrelation 0.995 at lag 1 and 0.947 at lag 10."
           ],
           "cards": [
             "BAG-C-02"
           ]
         },
         {
-          "t": "Cointegration and ECM",
+          "t": "Dickey-Fuller test",
           "d": [
-            "$y_t-\\beta x_t\\sim I(0)$. ECM: $\\Delta y_t=\\alpha(y_{t-1}-\\beta x_{t-1})+\\dots$, $\\alpha<0$.",
-            "Engle-Granger needs its own critical values; Johansen for several series."
+            "Answers: how do you test for a unit root?",
+            "From $y_t=\\alpha+\\rho y_{t-1}+e_t$, subtract $y_{t-1}$ and set $\\theta=\\rho-1$: $$\\Delta y_t=\\alpha+\\theta\\,y_{t-1}+e_t,\\qquad H_0:\\theta=0\\ \\ \\text{vs}\\ \\ H_1:\\theta<0$$",
+            "Symbols: $\\Delta y_t=y_t-y_{t-1}$; $H_0$ is \"unit root, I(1)\"; $H_1$ is \"stationary, I(0)\".",
+            "Why normal critical values fail: under $H_0$ the regressor $y_{t-1}$ is I(1), the usual CLT does not apply, and the t-statistic of $\\hat\\theta$ follows the Dickey-Fuller distribution.",
+            "$$\\begin{array}{lcccc} \\textsf{Level} & \\textsf{1\\%} & \\textsf{2.5\\%} & \\textsf{5\\%} & \\textsf{10\\%} \\\\ \\hline \\textsf{DF critical value (no trend)} & \\textsf{-3.43} & \\textsf{-3.12} & \\textsf{-2.86} & \\textsf{-2.57} \\end{array}$$ Reject when the statistic is below the critical value. Using the normal $-1.645$ by mistake rejects a true $H_0$ 44% of the time (simulated), not 5%.",
+            "ADF (augmented): add lagged differences $\\sum_i\\phi_i\\Delta y_{t-i}$ to absorb serial correlation; the deterministic part can be nothing, a constant, or a constant plus trend.",
+            "Example (pair): A's log price has ADF p-value 0.58, so a unit root cannot be rejected; the spread has ADF statistic $-7.13$, rejected.",
+            "Key points: failing to reject is not proof of a unit root; power is low in small samples. KPSS takes stationarity as $H_0$ and is a useful complement."
+          ],
+          "cards": [
+            "BAG-C-02"
+          ]
+        },
+        {
+          "t": "Spurious regression",
+          "d": [
+            "Answers: what goes wrong when one random walk is regressed on another, independent one?",
+            "Setup: $x_t=x_{t-1}+a_t$, $y_t=y_{t-1}+e_t$, shocks independent, and you run $y_t=\\beta_0+\\beta_1x_t+u_t$.",
+            "Why it fails: under the truth $\\beta_1=0$ the error is $u_t=y_t=\\sum_{j\\le t}e_j$, itself a random walk. The t-statistic grows with $n$ instead of settling, and $R^2$ converges to a random variable, not to 0.",
+            "$$\\begin{array}{lccc} \\textsf{n} & \\textsf{rejection at nominal 5\\%} & \\textsf{median } R^2 & \\textsf{median DW} \\\\ \\hline \\textsf{50} & \\textsf{66\\%} & \\textsf{0.17} & \\textsf{0.30} \\\\ \\textsf{250} & \\textsf{85\\%} & \\textsf{0.17} & \\textsf{0.06} \\end{array}$$ (simulated) Regressing differences $\\Delta y$ on $\\Delta x$ with $n=250$: 5.3%.",
+            "Key points: the red flag is a large $t$ and $R^2$ with a Durbin-Watson near 0. Adding a time trend does not fix it. Fix: regress differences (returns), or test for cointegration if theory suggests a long-run link."
+          ],
+          "cards": [
+            "BAG-C-02"
+          ]
+        },
+        {
+          "t": "Cointegration",
+          "d": [
+            "Answers: levels regressions of I(1) series are usually spurious. Is there an exception?",
+            "Definition: $y_t$ and $x_t$ are both I(1). If some $\\beta\\ne0$ makes $y_t-\\beta x_t$ stationary (I(0)), they are cointegrated and $\\beta$ is the cointegration parameter. Each can wander, but they cannot wander apart.",
+            "Book example: the 6-month and 3-month T-bill rates each look like unit-root processes, but their difference has a DF statistic of $-7.71$: cointegrated with $\\beta=1$. Arbitrage pulls the spread back.",
+            "Example (pair): $y_t-x_t=s_t$ is stationary, so A and B are cointegrated with $\\beta=1$; the spread has standard deviation 1.147% and half-life 6.58 days.",
+            "Versus correlation: correlation is about same-period co-movement of returns; cointegration is a long-run tie between levels. Neither implies the other (simulated):",
+            "$$\\begin{array}{lcc} \\textsf{Case} & \\textsf{daily return corr} & \\textsf{cointegrated?} \\\\ \\hline \\textsf{pair A/B} & \\textsf{0.885} & \\textsf{yes} \\\\ \\Delta y=0.9\\Delta x+\\textsf{independent noise} & \\textsf{0.91} & \\textsf{no} \\\\ \\textsf{fast, noisy spread } (\\phi=0.5,\\ \\sigma_e=2\\%) & \\textsf{0.39} & \\textsf{yes} \\end{array}$$",
+            "Theory for the pair: $\\mathrm{Var}(\\Delta s)=2\\gamma_0(1-\\rho_1)=2\\times(1.147\\%)^2\\times0.1=(0.513\\%)^2$, so $$\\mathrm{Corr}(\\Delta x,\\Delta y)=\\frac{(1\\%)^2}{\\sqrt{(1\\%)^2\\big((1\\%)^2+(0.513\\%)^2\\big)}}=0.890$$",
+            "Relationship: the faster the spread reverts and the noisier it is, the lower the return correlation, yet the tighter the cointegration. Pairs trading needs cointegration: in the second row the spread's standard deviation is 2.2% over the first 250 days and 4.5% over the last 250."
+          ],
+          "cards": [
+            "BAG-C-03"
+          ]
+        },
+        {
+          "t": "Engle-Granger test and ECM",
+          "d": [
+            "Engle-Granger: (1) OLS $y_t=\\hat\\alpha+\\hat\\beta x_t$; (2) DF or ADF on the residuals. $H_0$: not cointegrated (the residual has a unit root).",
+            "$$\\begin{array}{lcccc} \\textsf{Level} & \\textsf{1\\%} & \\textsf{2.5\\%} & \\textsf{5\\%} & \\textsf{10\\%} \\\\ \\hline \\textsf{Engle-Granger} & \\textsf{-3.90} & \\textsf{-3.59} & \\textsf{-3.34} & \\textsf{-3.04} \\\\ \\textsf{ordinary DF} & \\textsf{-3.43} & \\textsf{-3.12} & \\textsf{-2.86} & \\textsf{-2.57} \\end{array}$$",
+            "Relationship: the Engle-Granger values are more negative because OLS picks $\\hat\\beta$ to make the residuals look as stationary as possible. If $\\beta$ is known in advance (e.g. $\\beta=1$), apply the ordinary DF values to $y_t-\\beta x_t$. Several series: Johansen.",
+            "Example (pair): $\\hat\\beta=1.031$, statistic $-7.53$, far below $-3.34$.",
+            "Error-correction model: add yesterday's gap to a regression in differences, $$\\Delta y_t=\\alpha_0+\\gamma_0\\Delta x_t+\\delta\\,(y_{t-1}-\\beta x_{t-1})+u_t$$",
+            "Symbols: $y_{t-1}-\\beta x_{t-1}$ is yesterday's deviation from equilibrium; $\\delta$ is the speed of adjustment. $\\delta<0$: if $y$ was above equilibrium, today's $\\Delta y$ is pushed down.",
+            "Example (pair): $\\hat\\delta=-0.098$ ($t=-7.13$); the true value is $\\phi-1=-0.1$. Book example: T-bill yields, $\\hat\\delta=-0.84$, i.e. 84% of a gap closes within a quarter."
           ],
           "cards": [
             "BAG-C-03"
@@ -39,9 +138,14 @@
       "h": "ARMA",
       "items": [
         {
-          "t": "Identification",
+          "t": "ACF and its sampling error",
           "d": [
-            "AR($p$): PACF cuts at $p$. MA($q$): ACF cuts at $q$. ARMA: both decay. MA(1): $\\rho_1=\\theta/(1+\\theta^2)$, $|\\rho_1|\\le\\frac12$."
+            "Answers: the correlation structure of a stationary series is in $\\gamma_\\ell$. How do you see it in data?",
+            "$$\\rho_\\ell=\\frac{\\gamma_\\ell}{\\gamma_0},\\qquad \\hat\\rho_\\ell=\\frac{\\sum_{t=\\ell+1}^{T}(r_t-\\bar r)(r_{t-\\ell}-\\bar r)}{\\sum_{t=1}^{T}(r_t-\\bar r)^2}$$",
+            "Symbols: $T$ sample length; $\\bar r$ sample mean; $\\hat\\rho_\\ell$ is random (another sample gives another value).",
+            "If $r_t$ is i.i.d., $\\hat\\rho_\\ell$ is approximately $N(0,1/T)$, so the band is $\\pm2/\\sqrt T$. With $T=500$: $\\pm0.089$.",
+            "Ljung-Box tests $H_0:\\rho_1=\\dots=\\rho_m=0$ jointly: $$Q(m)=T(T+2)\\sum_{\\ell=1}^{m}\\frac{\\hat\\rho_\\ell^2}{T-\\ell}\\ \\sim\\chi^2_m$$ with $m\\approx\\ln T$. For $m=10$ the 5% critical value is 18.31.",
+            "Key point: the $\\chi^2$ distribution assumes i.i.d. data, not merely uncorrelated data (see Volatility)."
           ],
           "cards": [
             "BAG-C-04"
@@ -50,11 +154,60 @@
         {
           "t": "AR(1)",
           "d": [
-            "Stationary iff $|\\phi|<1$; $\\mu=c/(1-\\phi)$, $\\mathrm{Var}=\\sigma^2/(1-\\phi^2)$, $\\rho_k=\\phi^k$.",
-            "Half-life $\\ln0.5/\\ln\\phi$ ($\\phi=0.9$: 6.6). Downward bias $\\approx-(1+3\\phi)/T$."
+            "Model: $x_t=\\phi_0+\\phi_1x_{t-1}+a_t$, with $a_t$ white noise of variance $\\sigma_a^2$.",
+            "Step 1 (mean): take expectations; under stationarity $\\mu=\\phi_0+\\phi_1\\mu$, so $\\mu=\\phi_0/(1-\\phi_1)$ and the model is $x_t-\\mu=\\phi_1(x_{t-1}-\\mu)+a_t$.",
+            "Step 2 (shocks): substitute repeatedly, $x_t-\\mu=\\sum_{i\\ge0}\\phi_1^ia_{t-i}$. This converges only if $|\\phi_1|<1$: the stationarity condition.",
+            "Step 3 (variance): $a_t$ is uncorrelated with $x_{t-1}$, so $\\gamma_0=\\phi_1^2\\gamma_0+\\sigma_a^2$.",
+            "Step 4 (ACF): multiply by $x_{t-\\ell}-\\mu$ and take expectations: $\\gamma_\\ell=\\phi_1\\gamma_{\\ell-1}$.",
+            "$$\\mu=\\frac{\\phi_0}{1-\\phi_1},\\qquad \\mathrm{Var}(x_t)=\\frac{\\sigma_a^2}{1-\\phi_1^2},\\qquad \\rho_\\ell=\\phi_1^\\ell$$",
+            "$$\\begin{array}{lccc} \\textsf{Series} & \\rho_1 & \\rho_5 & \\rho_{10} \\\\ \\hline \\textsf{spread, } \\phi_1=0.9 & \\textsf{0.9} & \\textsf{0.590} & \\textsf{0.349} \\\\ \\phi_1=0.5 & \\textsf{0.5} & \\textsf{0.031} & \\textsf{0.001} \\end{array}$$ The ACF decays geometrically; with $\\phi_1<0$ it alternates in sign."
           ],
           "cards": [
-            "BAG-C-05"
+            "BAG-C-05",
+            "BAG-C-04"
+          ]
+        },
+        {
+          "t": "MA(1) and ARMA(1,1)",
+          "d": [
+            "MA(1): $x_t=c+a_t+\\theta a_{t-1}$. A finite sum of white noise, so always stationary. $$\\mathrm{Var}(x_t)=(1+\\theta^2)\\sigma_a^2,\\qquad \\rho_1=\\frac{\\theta}{1+\\theta^2},\\qquad \\rho_\\ell=0\\ (\\ell\\ge2)$$",
+            "Example: $\\theta=0.5$ gives $\\rho_1=0.5/1.25=0.4$, then 0. Since $|\\rho_1|\\le0.5$ for any $\\theta$, a lag-1 autocorrelation above 0.5 rules out MA(1).",
+            "Invertible if $|\\theta|<1$: then the MA(1) equals an infinite-order AR, which is why its PACF never cuts off.",
+            "ARMA(1,1): $x_t-\\phi x_{t-1}=\\phi_0+a_t+\\theta a_{t-1}$. Stationary iff $|\\phi|<1$; $\\rho_\\ell=\\phi\\rho_{\\ell-1}$ for $\\ell\\ge2$. Both ACF and PACF decay.",
+            "Example ($\\phi=\\theta=0.5$): ACF $0.714,\\ 0.357,\\ 0.179$; PACF $0.714,\\ -0.313,\\ 0.152$."
+          ],
+          "cards": [
+            "BAG-C-04"
+          ]
+        },
+        {
+          "t": "PACF and choosing the order",
+          "d": [
+            "PACF at lag $j$: the last coefficient $\\phi_{jj}$ in a regression of $x_t$ on its first $j$ lags. It is the added contribution of lag $j$ once lags $1,\\dots,j-1$ are included.",
+            "$$\\begin{array}{lcccc} \\textsf{PACF (theory)} & \\textsf{lag 1} & \\textsf{lag 2} & \\textsf{lag 3} & \\textsf{lag 4} \\\\ \\hline \\textsf{AR(1), } \\phi=0.5 & \\textsf{0.5} & \\textsf{0} & \\textsf{0} & \\textsf{0} \\\\ \\textsf{MA(1), } \\theta=0.5 & \\textsf{0.4} & \\textsf{-0.190} & \\textsf{0.094} & \\textsf{-0.047} \\end{array}$$",
+            "$$\\begin{array}{lll} \\textsf{Model} & \\textsf{ACF} & \\textsf{PACF} \\\\ \\hline \\textsf{AR}(p) & \\textsf{decays} & \\textsf{cuts off after lag } p \\\\ \\textsf{MA}(q) & \\textsf{cuts off after lag } q & \\textsf{decays} \\\\ \\textsf{ARMA}(p,q) & \\textsf{decays} & \\textsf{decays} \\end{array}$$",
+            "Finite samples (one simulation, $T=500$, AR(1) with $\\phi=0.5$): sample ACF $0.46,\\ 0.18,\\ 0.06$. Lag 3 is already inside $\\pm0.089$, so the plot looks like a cut-off at lag 2.",
+            "Key point: the patterns are heuristics. Compare candidates by AIC or BIC (penalty per parameter 2 vs $\\ln T$) and run Ljung-Box on the residuals."
+          ],
+          "cards": [
+            "BAG-C-04"
+          ]
+        },
+        {
+          "t": "Mean reversion and half-life",
+          "d": [
+            "Answers: how fast does a deviation from the mean die out?",
+            "For AR(1) the forecast of the deviation $\\ell$ steps ahead is $\\phi_1^\\ell(x_h-\\mu)$. Half-life = steps for it to halve: $$\\phi_1^\\ell=\\tfrac12\\ \\Rightarrow\\ \\ell_{1/2}=\\frac{\\ln0.5}{\\ln|\\phi_1|}$$",
+            "Continuous-time version: regress $\\Delta y_t$ on $y_{t-1}$, slope $\\lambda=\\phi_1-1$; as an Ornstein-Uhlenbeck process the half-life is $-\\ln2/\\lambda$.",
+            "$$\\begin{array}{lccc} \\phi_1 & \\textsf{0.5} & 0.9\\ (\\textsf{spread}) & \\textsf{0.98} \\\\ \\hline \\ln0.5/\\ln\\phi_1 & \\textsf{1.00} & \\textsf{6.58} & \\textsf{34.31} \\\\ -\\ln2/(\\phi_1-1) & \\textsf{1.39} & \\textsf{6.93} & \\textsf{34.66} \\end{array}$$ Near $\\phi_1=1$ the two agree.",
+            "Small-sample bias: OLS $\\hat\\phi_1$ is biased down by about $(1+3\\phi_1)/T$. Simulated with $T=250$: true 0.9 is estimated as 0.885 on average (half-life read as 5.66 instead of 6.58); true 0.98 as 0.962 (18.0 instead of 34.3). Reversion looks faster than it is.",
+            "Telling $\\phi_1=0.98$ from a unit root (ADF with constant, 5% level, simulated):",
+            "$$\\begin{array}{lccc} \\textsf{Sample} & 252\\textsf{ days} & 756\\textsf{ days} & 2520\\textsf{ days} \\\\ \\hline \\textsf{rejection rate} & \\textsf{13\\%} & \\textsf{64\\%} & \\textsf{100\\%} \\end{array}$$",
+            "Key point: \"cannot reject a unit root\" often just means low power. In trading, a small multiple of the half-life is a natural look-back and holding period."
+          ],
+          "cards": [
+            "BAG-C-05",
+            "BAG-C-12"
           ]
         }
       ]
@@ -63,19 +216,57 @@
       "h": "Volatility",
       "items": [
         {
-          "t": "Clustering",
+          "t": "Conditional mean and variance",
           "d": [
-            "$r_t$ uncorrelated, $r_t^2$ autocorrelated: predictable variance, not predictable mean."
+            "Answers: return autocorrelations are near 0, yet squared returns are strongly autocorrelated. Where does that come from?",
+            "$$\\mu_t=E(r_t\\mid F_{t-1}),\\qquad \\sigma_t^2=\\mathrm{Var}(r_t\\mid F_{t-1}),\\qquad r_t=\\mu_t+a_t$$",
+            "Symbols: $F_{t-1}$ is the information available at $t-1$; $\\mu_t$ and $\\sigma_t^2$ are known at $t-1$; $a_t$ is the shock.",
+            "Four facts about volatility: it clusters; it evolves continuously (jumps are rare); it stays in a range (it is stationary); it reacts more to large falls than to large rises (the leverage effect).",
+            "Example (A, simulated, 2520 days): $\\hat\\rho_1(r)=-0.0005$ and $\\hat\\rho_1(r^2)=0.174$ (theory 0 and 0.205). $\\mu_t$ is constant, so returns are uncorrelated; $\\sigma_t^2$ moves persistently, so squared returns are correlated. Uncorrelated but not independent.",
+            "$$\\begin{array}{lc} \\textsf{Ljung-Box } Q(10) \\textsf{ on} & \\textsf{rejections at nominal 5\\%} \\\\ \\hline r_t & \\textsf{25\\%} \\\\ r_t^2 & \\textsf{100\\%} \\end{array}$$",
+            "Key point: A's returns are truly uncorrelated but the test rejects 25% of the time. Changing variance makes $\\mathrm{Var}(\\hat\\rho_\\ell)$ larger than $1/T$. To test return autocorrelation, use a robust version or first divide returns by $\\hat\\sigma_t$."
           ],
           "cards": [
             "BAG-C-06"
           ]
         },
         {
+          "t": "ARCH and tests for it",
+          "d": [
+            "Tests (on the residuals $a_t$ of the mean equation): Ljung-Box on $a_t^2$; or Engle's LM test: regress $a_t^2$ on its first $m$ lags and compare $T R^2$ with $\\chi^2_m$.",
+            "ARCH(1): $a_t=\\sigma_t\\epsilon_t$, $\\sigma_t^2=\\omega+\\alpha a_{t-1}^2$, with $\\epsilon_t$ i.i.d., mean 0, variance 1, and $\\omega>0$, $\\alpha\\ge0$.",
+            "Properties: unconditional variance $\\omega/(1-\\alpha)$ (needs $\\alpha<1$); kurtosis $3(1-\\alpha^2)/(1-3\\alpha^2)>3$ (needs $\\alpha^2<1/3$): fatter tails than normal even with normal $\\epsilon_t$. Example: $\\alpha=0.5$ gives kurtosis 9.",
+            "Key point: a large $\\sigma_t^2$ makes a large move likely, not certain."
+          ],
+          "cards": [
+            "BAG-C-06",
+            "BAG-C-07"
+          ]
+        },
+        {
           "t": "GARCH(1,1)",
           "d": [
-            "$\\sigma_t^2=\\omega+\\alpha\\varepsilon_{t-1}^2+\\beta\\sigma_{t-1}^2$; $\\bar\\sigma^2=\\omega/(1-\\alpha-\\beta)$; forecast gap decays as $(\\alpha+\\beta)^{h-1}$.",
-            "Extensions: GJR / EGARCH (asymmetry), Student-$t$ (tails), DCC (many assets)."
+            "$$a_t=\\sigma_t\\epsilon_t,\\qquad \\sigma_t^2=\\omega+\\alpha a_{t-1}^2+\\beta\\sigma_{t-1}^2,\\qquad \\omega>0,\\ \\alpha,\\beta\\ge0,\\ \\alpha+\\beta<1$$",
+            "Symbols: $\\alpha$ is the reaction to yesterday's shock; $\\beta$ the memory of yesterday's variance; $\\alpha+\\beta$ the persistence.",
+            "Squared shocks are an ARMA(1,1): with $\\eta_t=a_t^2-\\sigma_t^2$, $$a_t^2=\\omega+(\\alpha+\\beta)a_{t-1}^2+\\eta_t-\\beta\\eta_{t-1}$$ so the unconditional variance is $\\bar\\sigma^2=\\omega/(1-\\alpha-\\beta)$.",
+            "Forecasts revert geometrically: $$\\sigma_h^2(\\ell)=\\bar\\sigma^2+(\\alpha+\\beta)^{\\ell-1}\\big(\\sigma_h^2(1)-\\bar\\sigma^2\\big)$$",
+            "$$\\begin{array}{llc} \\textsf{Quantity (A)} & \\textsf{Formula} & \\textsf{Value} \\\\ \\hline \\textsf{unconditional daily vol} & \\sqrt{\\omega/(1-\\alpha-\\beta)} & \\textsf{1\\%} \\\\ \\textsf{kurtosis} & 3[1-(\\alpha+\\beta)^2]/[1-(\\alpha+\\beta)^2-2\\alpha^2] & \\textsf{4.43} \\\\ \\textsf{half-life of a variance gap} & \\ln0.5/\\ln(\\alpha+\\beta) & 34.3\\textsf{ days} \\\\ \\textsf{vol after a } -3\\% \\textsf{ day (from 1\\%)} & \\sqrt{\\omega+\\alpha(0.03)^2+\\beta(0.01)^2} & \\textsf{1.28\\%} \\end{array}$$",
+            "Forecast path starting from 2% daily vol:",
+            "$$\\begin{array}{lcccccc} \\ell & \\textsf{1} & \\textsf{5} & \\textsf{20} & \\textsf{34} & \\textsf{100} & \\textsf{250} \\\\ \\hline \\textsf{forecast vol} & \\textsf{2.00\\%} & \\textsf{1.94\\%} & \\textsf{1.74\\%} & \\textsf{1.59\\%} & \\textsf{1.19\\%} & \\textsf{1.01\\%} \\end{array}$$",
+            "Relationship: the AR coefficient of $a_t^2$ is $\\alpha+\\beta$, so the half-life formula from the ARMA section applies to variance unchanged."
+          ],
+          "cards": [
+            "BAG-C-07"
+          ]
+        },
+        {
+          "t": "Asymmetry and other limits",
+          "d": [
+            "GARCH reacts the same way to positive and negative shocks. Two fixes:",
+            "GJR (threshold GARCH): $\\sigma_t^2=\\omega+(\\alpha+\\gamma N_{t-1})a_{t-1}^2+\\beta\\sigma_{t-1}^2$, where $N_{t-1}=1$ if $a_{t-1}<0$ and 0 otherwise. A negative shock contributes $(\\alpha+\\gamma)a^2$; $\\gamma>0$ is the leverage effect.",
+            "EGARCH: models $\\ln\\sigma_t^2$ (no positivity constraints) driven by $g(\\epsilon_t)=\\theta\\epsilon_t+\\gamma\\big(|\\epsilon_t|-E|\\epsilon_t|\\big)$, whose slope is $\\theta+\\gamma$ for positive and $\\theta-\\gamma$ for negative shocks.",
+            "Book example (monthly stock returns, GJR with $\\alpha=0.0658$, $\\gamma=0.0843$, $\\beta=0.8182$): for a shock of $-2$ versus $+2$ standard deviations, $$\\frac{(0.0658+0.0843)\\times4+0.8182}{0.0658\\times4+0.8182}=\\frac{1.4186}{1.0814}=1.31$$ A fall raises next-period variance 31% more than an equal rise.",
+            "$$\\begin{array}{ll} \\textsf{Limitation} & \\textsf{Extension} \\\\ \\hline \\textsf{symmetric response} & \\textsf{GJR, EGARCH} \\\\ \\textsf{tails too thin with normal } \\epsilon_t & \\textsf{Student-t innovations} \\\\ \\textsf{jumps, overnight gaps} & \\textsf{jump models} \\\\ \\textsf{many assets} & \\textsf{DCC, factor models} \\end{array}$$"
           ],
           "cards": [
             "BAG-C-07"
@@ -87,28 +278,82 @@
       "h": "Time-aware CV",
       "items": [
         {
-          "t": "Purge and embargo",
+          "t": "Why shuffled CV leaks",
           "d": [
-            "Purge: drop training samples whose label window overlaps the test block. Embargo: skip a gap after the test block.",
-            "Keep a final untouched test period."
+            "Answers: how does serial correlation break ordinary cross-validation?",
+            "k-fold CV assumes observations are i.i.d.: split into $k$ parts, train on $k-1$, test on the one left out.",
+            "Leakage: the training set contains information that is also in the test set. Mechanism: features are serially correlated ($X_t\\approx X_{t+1}$) and labels overlap ($Y_t\\approx Y_{t+1}$). Put $t$ and $t+1$ on opposite sides and the model can score well even if $X$ is irrelevant. Both parts are needed.",
+            "Example: 20-day forward returns $Y_t=\\sum_{i=1}^{20}r_{t+i}$ with i.i.d. daily returns have $\\mathrm{Corr}(Y_t,Y_{t+1})=19/20=0.95$. Simulated with 5 irrelevant persistent features and a 1-nearest-neighbour model: shuffled 5-fold reports 85.8% accuracy, time-ordered splits about 50%.",
+            "Second problem: a test set reused during development becomes multiple testing. Keep a final period that is touched once."
           ],
           "cards": [
             "BAG-C-08"
           ]
         },
         {
-          "t": "Window choice",
+          "t": "Purging, embargo, walk-forward",
           "d": [
-            "Rolling: low bias, high variance. Expanding: the reverse. Window / EWMA half-life is a hyperparameter."
+            "Purging: drop every training sample whose label interval overlaps a test label interval.",
+            "Example: test set = days 400–799, labels use the next 20 days. Training samples 381–399 have labels ending inside the test period: dropped. After the test set, samples up to 818 have labels starting inside the test labels' range $[401,819]$: dropped too.",
+            "Embargo: also drop training samples in a gap of length $h$ after each test set (about $0.01T$), since feature autocorrelation carries information forward. Not needed before the test set: those labels use only information available when testing starts.",
+            "Walk-forward: every decision uses only earlier data. It needs purging but no embargo.",
+            "Its drawbacks: it tests one historical path; results depend on the order of events; early decisions use little data. With a warm-up of $t_0$ out of $T$ observations, the first half of the decisions use on average $\\tfrac34t_0+\\tfrac14T$: for $T=2000$, $t_0=200$ that is 650, or 32.5%.",
+            "A check: if performance keeps improving as $k$ grows toward $T$, there is still leakage."
+          ],
+          "cards": [
+            "BAG-C-08"
+          ]
+        },
+        {
+          "t": "Rolling, expanding, EWMA",
+          "d": [
+            "Answers: every walk-forward step must decide how much history to estimate on.",
+            "Expanding window: all past observations, equal weight. Rolling window: the last $W$, equal weight. EWMA: weight on the observation $j$ periods back proportional to $\\lambda^{j-1}$, which gives the recursion $$\\hat\\sigma_t^2=(1-\\lambda)\\,a_{t-1}^2+\\lambda\\,\\hat\\sigma_{t-1}^2$$",
+            "Symbols: $\\lambda\\in(0,1)$ is the decay factor; the weights halve every $\\ln0.5/\\ln\\lambda$ periods. $\\lambda=0.94$: 11.2 days.",
+            "Example: yesterday's return $-3\\%$, previous estimate $(1\\%)^2$: $0.06\\times9+0.94\\times1=1.48$ (in $\\%^2$), so $\\hat\\sigma_t=1.22\\%$."
           ],
           "cards": [
             "BAG-C-09"
           ]
         },
         {
+          "t": "Window: bias vs variance",
+          "d": [
+            "Stable period (true daily vol 1%): compare noise. The standard error of a sample standard deviation is about $\\sigma/\\sqrt{2n}$.",
+            "$$\\begin{array}{lccc} \\textsf{Estimator} & \\textsf{effective } n & \\textsf{SE (theory)} & \\textsf{RMSE (simulated)} \\\\ \\hline \\textsf{expanding, 1000 days} & \\textsf{1000} & \\textsf{0.022\\%} & \\textsf{0.022\\%} \\\\ \\textsf{rolling 250} & \\textsf{250} & \\textsf{0.045\\%} & \\textsf{0.045\\%} \\\\ \\textsf{rolling 60} & \\textsf{60} & \\textsf{0.091\\%} & \\textsf{0.093\\%} \\\\ \\textsf{EWMA 0.94} & \\approx32 & \\textsf{-} & \\textsf{0.126\\%} \\end{array}$$",
+            "After a break (vol jumps from 1% to 2% on day 1000): compare bias. Average estimates (simulated):",
+            "$$\\begin{array}{lcccc} \\textsf{Days after break} & \\textsf{rolling 60} & \\textsf{rolling 250} & \\textsf{expanding} & \\textsf{EWMA 0.94} \\\\ \\hline \\textsf{20} & \\textsf{1.40\\%} & \\textsf{1.11\\%} & \\textsf{1.03\\%} & \\textsf{1.75\\%} \\\\ \\textsf{60} & \\textsf{1.99\\%} & \\textsf{1.31\\%} & \\textsf{1.08\\%} & \\textsf{1.97\\%} \\\\ \\textsf{250} & \\textsf{1.99\\%} & \\textsf{2.00\\%} & \\textsf{1.26\\%} & \\textsf{1.99\\%} \\end{array}$$",
+            "Relationship: a shorter window has less bias and more variance. The expanding window still reads $\\sqrt{(1000\\times1+250\\times4)/1250}=1.265\\%$ after 250 days.",
+            "Key point: rolling or EWMA for things that drift (vol, correlations, betas); expanding for stable, data-scarce quantities (long-run premia). The window or half-life is a hyperparameter: choose it on validation data."
+          ],
+          "cards": [
+            "BAG-C-09"
+          ]
+        },
+        {
+          "t": "HAC standard errors",
+          "d": [
+            "Answers: the errors of a time-series regression are autocorrelated. Can the t-stat be trusted?",
+            "All three covariance estimators are sandwiches with the same bread; only the middle changes: $$\\mathrm{Cov}(\\hat\\beta)=\\Big(\\sum x_tx_t'\\Big)^{-1}\\hat C\\,\\Big(\\sum x_tx_t'\\Big)^{-1}$$",
+            "$$\\begin{array}{ll} \\textsf{Estimator} & \\textsf{Middle } \\hat C \\textsf{ allows for} \\\\ \\hline \\textsf{usual OLS} & \\textsf{constant variance, no autocorrelation} \\\\ \\textsf{White (HC)} & \\textsf{changing variance: } \\sum\\hat e_t^2x_tx_t' \\\\ \\textsf{Newey-West (HAC)} & \\textsf{also autocorrelation: adds lag-}j \\textsf{ cross terms} \\end{array}$$",
+            "Newey-West weights lag $j$ by $w_j=1-\\frac{j}{\\ell+1}$ (Bartlett), which keeps the estimate positive; $\\ell$ is the number of lags allowed.",
+            "Book example (weekly interest-rate changes): the same coefficient has $t=107.9$ with usual errors, 48.4 with HC, 39.9 with HAC.",
+            "Key points: the default $\\ell=\\lfloor4(T/100)^{2/9}\\rfloor$ is 8 for $T=2520$, but 20-day overlapping labels need at least 19. Durbin-Watson $\\approx2(1-\\hat\\rho_1)$ looks at lag 1 only; use Ljung-Box on the residuals."
+          ],
+          "cards": [
+            "BAG-C-10"
+          ]
+        },
+        {
           "t": "Overlapping labels",
           "d": [
-            "$\\mathrm{Cov}(R_{t,t+h},R_{t+k,t+k+h})=(h-k)\\sigma^2$; effective $n\\approx T/h$; naive $t$ inflated ≈ $\\sqrt h$. NW lag $\\ge h-1$ or Hansen-Hodrick."
+            "Setup: daily samples, label $R_{t,t+h}=\\sum_{j=1}^{h}r_{t+j}$, daily returns i.i.d. with variance $\\sigma^2$.",
+            "Two labels $k<h$ days apart share $h-k$ days: $$\\mathrm{Cov}(R_{t,t+h},R_{t+k,t+k+h})=(h-k)\\sigma^2,\\qquad \\rho_e(k)=1-\\frac kh$$ so the errors are MA($h-1$).",
+            "Inflation: under $\\beta=0$ the true variance of $\\hat\\beta$ is about $1+2\\sum_{k=1}^{h-1}\\rho_e(k)\\rho_x(k)$ times the usual formula, where $\\rho_x(k)$ is the predictor's autocorrelation.",
+            "$$\\begin{array}{lcccc} \\textsf{Predictor} & t \\textsf{ inflation (theory)} & \\textsf{OLS} & \\textsf{NW, 19 lags} & \\textsf{non-overlapping} \\\\ \\hline \\textsf{AR(1), } \\phi_x=0.99 & \\textsf{4.33} & \\textsf{64.8\\%} & \\textsf{11.8\\%} & \\textsf{5.6\\%} \\\\ \\textsf{i.i.d.} & \\textsf{1} & \\textsf{5.7\\%} & \\textsf{5.6\\%} & \\textsf{4.8\\%} \\end{array}$$ Rejection rates at nominal 5%, $h=20$, $T=2520$, true $\\beta=0$ (simulated).",
+            "Relationship: inflation = error autocorrelation × predictor autocorrelation. A persistent predictor (valuation, momentum, slow factors) pushes it toward $\\sqrt h=4.47$; a predictor that is fresh every day has none.",
+            "Same idea in ML: with one new 20-day label a day, each label shares every day of its life with 19 others, so its average uniqueness is $1/20$ and the independent sample is about $T/h$. Use uniqueness as sample weights, and purged CV.",
+            "Fixes: non-overlapping samples; Newey-West or Hansen-Hodrick with at least $h-1$ lags; regress one-period returns and aggregate."
           ],
           "cards": [
             "BAG-C-10"
@@ -120,21 +365,114 @@
       "h": "Regimes & reversion",
       "items": [
         {
-          "t": "Break tests",
+          "t": "Noise benchmark first",
           "d": [
-            "Chow (known date), sup-F (one unknown), Bai-Perron (several), CUSUM; HMM / Markov switching; Kalman for time-varying parameters."
+            "Answers: before calling a regime change, how noisy is a rolling metric when nothing has changed?",
+            "For a strategy with true annual Sharpe $SR$ and roughly normal returns, $$P(\\text{mean of the last } n \\text{ days}<0)=\\Phi\\big(-SR\\sqrt{n/252}\\big)$$",
+            "$$\\begin{array}{lcc} \\textsf{n} & SR=1 & SR=2 \\\\ \\hline \\textsf{60} & \\textsf{31.3\\%} & \\textsf{16.5\\%} \\\\ \\textsf{252} & \\textsf{15.9\\%} & \\textsf{2.3\\%} \\end{array}$$",
+            "Relationship: a Sharpe-1 strategy has a losing quarter almost a third of the time with no change at all. Judge \"it got worse\" against this table before using formal tools."
           ],
           "cards": [
             "BAG-C-11"
           ]
         },
         {
-          "t": "Roll model",
+          "t": "Break tests: CUSUM, sup-F",
           "d": [
-            "Bid-ask bounce: $\\mathrm{Cov}(\\Delta p_t,\\Delta p_{t-1})=-s^2/4$ with full spread $s$."
+            "CUSUM on recursive residuals: re-estimate $\\hat\\beta_{t-1}$ on data up to $t-1$, form the standardized one-step-ahead forecast error $\\hat\\omega_t$, and accumulate $S_t=\\sum_{j\\le t}\\hat\\omega_j/\\hat\\sigma_\\omega$. With constant $\\beta$, $S_t$ behaves like a random walk around 0; after a change the errors become one-signed and $S_t$ drifts away.",
+            "CUSUM on levels: for log price $y_t$ and a reference point $y_n$, $$S_{n,t}=\\frac{y_t-y_n}{\\hat\\sigma_t\\sqrt{t-n}},\\qquad c_{0.05}=\\sqrt{4.6+\\ln(t-n)}$$",
+            "$$\\begin{array}{lccc} \\textsf{t-n} & \\textsf{20} & \\textsf{100} & \\textsf{250} \\\\ \\hline c_{0.05} & \\textsf{2.76} & \\textsf{3.03} & \\textsf{3.18} \\end{array}$$",
+            "Known break date: Chow F-test. Unknown date: compute the statistic at every candidate date and take the largest (sup-F, Quandt-Andrews); the critical values are larger because it is a maximum over many tests, and both ends are trimmed. Several breaks: Bai-Perron.",
+            "Key point: the starting or reference point is arbitrary and results can depend on it."
+          ],
+          "cards": [
+            "BAG-C-11"
+          ]
+        },
+        {
+          "t": "State models",
+          "d": [
+            "Threshold AR (TAR): the regime is set by an observable lagged value, e.g. one AR coefficient when $x_{t-1}<0$ and another when $x_{t-1}\\ge0$.",
+            "Markov switching: the regime $s_t$ is a hidden two-state Markov chain with $w_1=P(1\\to2)$ and $w_2=P(2\\to1)$; only its probability given the data can be inferred. Expected time in state $i$ is $1/w_i$.",
+            "Example: $w_1=0.02$, $w_2=0.05$: state 1 lasts 50 days on average, state 2 lasts 20; the long-run share of time in state 1 is $w_2/(w_1+w_2)=71.4\\%$.",
+            "Key points: a Markov-switching forecast is the probability-weighted average of the per-state forecasts. Regimes are easy to see after the fact; real-time detection lags. The test that matters is whether adapting to regimes detected in real time improves out-of-sample results."
+          ],
+          "cards": [
+            "BAG-C-11"
+          ]
+        },
+        {
+          "t": "Roll model: bid-ask bounce",
+          "d": [
+            "Answers: can apparent mean reversion be an artefact of how prices are recorded?",
+            "Observed trade price: $P_t=P_t^*+I_t\\frac S2$.",
+            "Symbols: $P_t^*$ the fundamental value; $S$ the bid-ask spread; $I_t=+1$ (buyer-initiated) or $-1$ (seller-initiated) with probability 1/2 each, independent over time.",
+            "With $P_t^*$ fixed, $\\Delta P_t=(I_t-I_{t-1})\\frac S2$: $$\\mathrm{Var}(\\Delta P_t)=\\frac{S^2}{2},\\qquad \\mathrm{Cov}(\\Delta P_t,\\Delta P_{t-1})=-\\frac{S^2}{4},\\qquad \\rho_1=-0.5$$",
+            "If the fundamental also moves with standard deviation $\\sigma$ per bar, $\\rho_1=-\\frac{S^2/4}{\\sigma^2+S^2/2}$. With $S=2$ cents:",
+            "$$\\begin{array}{lcccc} \\sigma \\textsf{ per bar (cents)} & \\textsf{0} & \\textsf{1} & \\textsf{2} & \\textsf{5} \\\\ \\hline \\rho_1 & \\textsf{-0.5} & \\textsf{-0.333} & \\textsf{-0.167} & \\textsf{-0.037} \\end{array}$$",
+            "Example (simulated, $\\sigma=1$ cent): the rule \"buy if the last bar fell\" earns $+0.475$ cents a bar at trade prices, about 0 at midprices, and $-1.23$ cents after paying half the spread on each change of position.",
+            "Key point: recompute the signal on midprices and with a one-bar execution delay. High-frequency, low-priced, wide-spread instruments are the easiest to be fooled by."
           ],
           "cards": [
             "BAG-C-12"
+          ]
+        },
+        {
+          "t": "Trading the spread",
+          "d": [
+            "Answers: the spread is statistically mean reverting. Does it make money?",
+            "Spread $w_t=p_{1t}-\\gamma p_{2t}$ (log prices). Long 1 unit of stock 1 and short $\\gamma$ of stock 2 for $i$ periods earns $w_{t+i}-w_t$.",
+            "Rule: with equilibrium $\\mu_w$, target deviation $\\Delta$ and cost per round trip $\\eta$, enter at $\\mu_w-\\Delta$ and exit at $\\mu_w+\\Delta$ for $2\\Delta-\\eta$; or exit at $\\mu_w$ for $\\Delta-\\eta$ (more trades, shorter holds).",
+            "Example (the pair's spread, enter at 1 standard deviation, exit at the mean; simulated):",
+            "$$\\begin{array}{lc} \\textsf{Quantity} & \\textsf{Value} \\\\ \\hline \\textsf{trades per year} & \\textsf{10.7} \\\\ \\textsf{gross per trade} & \\textsf{1.72\\%} \\\\ \\textsf{holding period, median / mean} & 10 / 13.6 \\textsf{ days} \\\\ \\textsf{gross per trade, one-day delay} & \\textsf{1.54\\%} \\\\ \\textsf{annual net at 0.1\\% cost per trade} & \\textsf{17.3\\%} \\\\ \\textsf{annual net at 0.5\\%} & \\textsf{13.0\\%} \\\\ \\textsf{annual net at 1\\%} & \\textsf{7.7\\%} \\end{array}$$",
+            "The 1.72% is the 1.147% entry threshold plus the overshoot; holds are longer than the 6.6-day half-life.",
+            "Checklist: stationary by test → half-life fits the trading frequency → survives midprices and delayed execution → positive in walk-forward after costs → can withstand a permanent break. One permanent 5% jump in the spread equals about 2.9 trades of gross profit.",
+            "Typical failures: reversion that is real but smaller than costs; or that works most of the time and then breaks for good (takeover, business change)."
+          ],
+          "cards": [
+            "BAG-C-12"
+          ]
+        }
+      ]
+    },
+    {
+      "h": "Notation traps",
+      "items": [
+        {
+          "t": "MA sign",
+          "d": [
+            "Some books write MA(1) as $a_t-\\theta a_{t-1}$, giving $\\rho_1=-\\theta/(1+\\theta^2)$; here it is $a_t+\\theta a_{t-1}$. Say which."
+          ],
+          "cards": []
+        },
+        {
+          "t": "White noise",
+          "d": [
+            "Defined as i.i.d. in some books and only as uncorrelated with constant variance in others. A GARCH return is white noise under the second definition, not the first."
+          ],
+          "cards": []
+        },
+        {
+          "t": "GARCH parameters",
+          "d": [
+            "$\\omega,\\alpha,\\beta$ here are written $\\alpha_0,\\alpha_1,\\beta_1$ in many books. $\\alpha$ multiplies the squared shock, $\\beta$ the lagged variance."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Half-life",
+          "d": [
+            "$\\ln0.5/\\ln\\phi$ (discrete) and $-\\ln2/(\\phi-1)$ (continuous) differ when $\\phi$ is far from 1. $\\lambda$ is also both the EWMA decay factor and the regression slope $\\phi-1$."
+          ],
+          "cards": []
+        },
+        {
+          "t": "Source erratum",
+          "d": [
+            "The reference answer to Q42 says the naive $t$ is inflated by about $\\sqrt h$ with no condition. That needs a persistent predictor; with an i.i.d. predictor there is no inflation."
+          ],
+          "cards": [
+            "BAG-C-10"
           ]
         }
       ]
@@ -197,7 +535,7 @@
         "(3) AR(1): $\\rho_k=\\phi^k$, PACF nonzero only at lag 1. MA(1) $x_t=\\varepsilon_t+\\theta\\varepsilon_{t-1}$: $\\rho_1=\\frac{\\theta}{1+\\theta^2}$, so $|\\rho_1|\\le\\frac12$; $\\rho_k=0$ for $k\\ge2$.",
         "(4) Sample ACFs are noisy (SE $\\approx1/\\sqrt T$ under white noise), so cut-offs blur. Compare models by AIC/BIC and run Ljung-Box on the residuals."
       ],
-      "pit": "",
+      "pit": "Sign convention: some books write MA(1) as $a_t-\\theta a_{t-1}$, which flips the sign of $\\rho_1$. Say which one you use.",
       "src": "Q35",
       "seen": []
     },
@@ -227,7 +565,7 @@
         "(3) ARCH / GARCH.",
         "(4) Vol forecasts drive vol targeting, risk models and option pricing."
       ],
-      "pit": "",
+      "pit": "Ljung-Box on raw returns assumes i.i.d. data: with GARCH-type returns it over-rejects (about 25% at a nominal 5%), even though the returns are uncorrelated.",
       "src": "Q40",
       "seen": []
     },
@@ -280,14 +618,14 @@
       "id": "BAG-C-10",
       "g": "Time-aware CV",
       "k": "Overlapping labels",
-      "q": "Daily data, label $R_{t,t+h}=\\sum_{j=1}^{h}r_{t+j}$ (the $h$-day forward return). (1) Why are residuals autocorrelated even with i.i.d. daily returns? (2) How much is the naive $t$ inflated? (3) What extra bias appears with a persistent predictor? (4) List the fixes.",
+      "q": "Daily data, label $R_{t,t+h}=\\sum_{j=1}^{h}r_{t+j}$ (the $h$-day forward return). (1) Why are residuals autocorrelated even with i.i.d. daily returns? (2) How much is the naive $t$ inflated, and what does that depend on? (3) What extra bias appears with a persistent predictor? (4) List the fixes.",
       "pts": [
         "(1) $\\mathrm{Cov}(R_{t,t+h},R_{t+k,t+k+h})=(h-k)\\sigma^2$ for $k<h$: errors are at least MA($h-1$).",
-        "(2) Effective sample $\\approx T/h$, so the naive $t$ is inflated by about $\\sqrt h$ (4.5× for $h=20$).",
+        "(2) The variance of $\\hat\\beta$ is understated by a factor of about $1+2\\sum_{k=1}^{h-1}(1-\\tfrac kh)\\rho_x(k)$, with $\\rho_x(k)$ the predictor's autocorrelation. Persistent predictor: $t$ inflated by close to $\\sqrt h$ (4.33 for $h=20$, $\\phi_x=0.99$; effective sample $\\approx T/h$). Predictor that is fresh every day: no inflation.",
         "(3) Stambaugh small-sample bias when the predictor is highly persistent (valuation ratios).",
         "(4) Non-overlapping samples (average over start dates); Newey-West with lag $\\ge h-1$ or Hansen-Hodrick; regress single-period returns and aggregate; in Fama-MacBeth apply NW to $\\hat\\gamma_t$."
       ],
-      "pit": "",
+      "pit": "\"Inflated by $\\sqrt h$\" is not unconditional: it needs error autocorrelation and predictor autocorrelation together.",
       "src": "Q42",
       "seen": []
     },
